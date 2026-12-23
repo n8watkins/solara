@@ -21,8 +21,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-/** Generated files that are not ours to fix (RELEASING.md is release-kit's; apply rewrites it). */
-const SKIP_FILES = new Set(['AGENTS.md', 'RELEASING.md'])
+/** Files that are not ours to fix (release-kit's apply rewrites its block in AGENTS.md). */
+const SKIP_FILES = new Set(['AGENTS.md'])
 const ARCHIVE_PREFIX = 'docs/archive/'
 const FILE_EXTENSIONS = new Set([
   'md',
