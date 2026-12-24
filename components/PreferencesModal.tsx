@@ -36,14 +36,16 @@ interface Props {
 export default function PreferencesModal({ prefs, onSave, onClose, initialTab, user }: Props) {
   const id = useId()
   const [tab, setTab] = useState<SettingsTab>(initialTab || 'general')
-  const [draft, setDraft] = useState(() => settingsDraftFrom(prefs))
+  // The plan as Settings opened on it: another device's change may arrive meanwhile.
+  const [opened, setOpened] = useState(prefs)
+  const [draft, setDraft] = useState(() => settingsDraftFrom(opened))
   const [joinedWaitlist, setJoinedWaitlist] = useState(false)
   // The plans dialog, from any Pro offer in Settings (Alerts and Account).
   const [showPricing, setShowPricing] = useState(false)
   const waitlisted = joinedWaitlist || !!prefs.upgradeInterest
   const tier = prefs.tier || 'anonymous'
-  const updated = applySettingsDraft(prefs, draft)
-  const dirty = isSettingsDraftDirty(prefs, draft)
+  const updated = applySettingsDraft(prefs, draft, undefined, opened)
+  const dirty = isSettingsDraftDirty(opened, draft)
   const section = settingsSection(tab)
   const titleId = `${id}-title`
   const tabId = (t: SettingsTab) => `${id}-tab-${t}`
@@ -63,6 +65,7 @@ export default function PreferencesModal({ prefs, onSave, onClose, initialTab, u
       ...updated,
       upgradeInterest: { email: email || undefined, createdAt: new Date().toISOString() },
     })
+    setOpened(updated)
     setJoinedWaitlist(true)
   }
 

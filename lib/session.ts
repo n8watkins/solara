@@ -11,6 +11,7 @@ import { clearGuestData, loadGuestPrefs } from './guest'
 import { clearReplacedGuestPlan, replacedGuestPlan, saveReplacedGuestPlan } from './guest-replaced'
 import { createAccountPrefs, loadFirestorePrefs } from './account-prefs'
 import { clearLocalPrefs } from './local-prefs'
+import { clearPendingChanges } from './pending-changes'
 import { loadLocalPrefs } from './prefs'
 import { ACCOUNT_OWNER_KEY } from './app-routes'
 import { adoptGuestVitaminDLog } from './vitamin-d-owner'
@@ -18,6 +19,8 @@ import type { UserPreferences } from './types'
 
 // Part of the signed-in account code: the device's language on an account on Automatic.
 export { syncDeviceLanguage } from './device-language'
+// And what saves its changes and picks up other devices'.
+export { startAccountSync } from './account-sync'
 
 /** Sign-out stopped because this device could not be unsubscribed from notifications. */
 export class SignOutBlockedError extends Error {
@@ -49,6 +52,7 @@ function writeOwner(uid: string): void {
  */
 export function clearAccountData(): void {
   clearLocalPrefs()
+  clearPendingChanges()
   // A visit and "Not now" areas belong to whoever was signed in (lib/travel-place.ts).
   clearTravel()
   clearWeatherCache()
@@ -149,6 +153,8 @@ async function loadOrCreateAccount(
   if (result.status === 'error') return { status: 'error', stage: 'load', error: result.error }
   if (result.status === 'found') return { status: 'ready', prefs: result.prefs }
 
+  // Changes made to an account that is gone do not carry over to a new one.
+  clearPendingChanges()
   const guest = await loadGuestPrefs()
   const local = loadLocalPrefs()
   const seed = guest ?? (local && (!local.uid || local.uid === uid) ? local : null)

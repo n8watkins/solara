@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react'
 import { samePlace } from '@solara/core/coordinates'
-import { saveLocalPrefs } from '@/lib/local-prefs'
 import { syncErrorFor, type SyncError } from '@/lib/sync-error'
 import { SIGN_IN_PARAM } from '@/lib/app-routes'
 import { guestPlanHasActivities, loadGuestPrefs, saveGuestPrefs } from '@/lib/guest'
@@ -108,6 +107,7 @@ function SignedInApp() {
     screen,
     setScreen,
     accountError,
+    saveAccount,
     reload,
     continueAsGuest,
   } = useAccount({
@@ -117,6 +117,13 @@ function SignedInApp() {
       setForegroundNotice(false)
       setSelectedDay(null)
       setView('dashboard')
+    },
+    onSyncError: error => setSyncError(syncErrorFor(error)),
+    onSaved: account => {
+      setSyncError(null)
+      // Not before the save, so a reload into a new language never cuts it short or
+      // leaves someone offline without the app.
+      followLanguagePreference(account.language)
     },
     signInRequested,
     prepareSignedIn: preloadSignedInParts,
@@ -191,8 +198,8 @@ function SignedInApp() {
 
   // The language of the plan that opened (a signed-in account's synced choice, which
   // may come from another device, or the guest plan's): the page reloads in it when it
-  // differs from the one this page opened in (lib/i18n.ts). Saving Settings follows it
-  // in handlePrefsUpdate, once the save has gone through.
+  // differs from the one this page opened in (lib/i18n.ts). A choice made in Settings is
+  // followed once it is saved (onSaved, and handlePrefsUpdate for a guest).
   const planReady = prefs !== null
   const followLanguage = useEffectEvent(() => followLanguagePreference(prefs?.language))
   useEffect(() => {
@@ -216,7 +223,7 @@ function SignedInApp() {
   } = useWeather(screen === 'dashboard' ? shownPrefs?.location : null)
   const units = unitFormatters(resolveUnits(prefs))
 
-  async function handlePrefsUpdate(updated: UserPreferences) {
+  function handlePrefsUpdate(updated: UserPreferences) {
     setPrefs(updated)
     setSyncError(null)
     // A guest's plan stays in this browser (lib/guest.ts).
@@ -225,15 +232,7 @@ function SignedInApp() {
       followLanguagePreference(updated.language)
       return
     }
-    saveLocalPrefs({ ...updated, uid: user.uid })
-    try {
-      const { saveFirestorePrefs } = await import('@/lib/account-prefs')
-      await saveFirestorePrefs(user.uid, updated)
-    } catch (error) {
-      setSyncError(syncErrorFor(error))
-    }
-    // After the save, so a reload into the new language never cuts it short.
-    followLanguagePreference(updated.language)
+    if (prefs) saveAccount(prefs, updated)
   }
 
   function handleSignedIn(account: UserPreferences | null) {
@@ -289,7 +288,7 @@ function SignedInApp() {
   /** Saves the plan; a new home ends a visit, as the new home shows. */
   const savePrefs = (p: UserPreferences) => {
     if (visiting && !samePlace(p.location, home)) saveVisit(owner, null, p.location)
-    void handlePrefsUpdate(p)
+    handlePrefsUpdate(p)
   }
   // The parts that show the visited place hand back the plan with it as `location`: home
   // stays home.

@@ -359,8 +359,8 @@ describe('typed and size-capped preference fields', () => {
   })
 
   // The rules engine evaluates at most 1,000 expressions per request. Each list is checked
-  // at its cap on its own (the client saves one change at a time), and a realistic Pro
-  // account changing several lists in one write must also fit.
+  // at its cap on its own, as the client writes it (nextChanges in lib/pending-changes.ts),
+  // and a realistic Pro account changing several lists in one write must also fit.
   test('each list can be saved at its cap within the expression budget', async () => {
     // The caps are Pro's; a downgraded account keeps its lists, so the absolute caps
     // must fit too (profiles: 12 is above Pro's 6).
@@ -389,12 +389,59 @@ describe('typed and size-capped preference fields', () => {
     )
   })
 
+  test('the other writes of changes made offline fit the expression budget', async () => {
+    // After activities and saved places, each on their own, the client writes the people
+    // with the settings about them, and then everything else at once (nextChanges in
+    // lib/pending-changes.ts). A write the rules refuse would lose those changes.
+    const profiles = (count, name) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: `profile_${i}`,
+        name: name.repeat(40),
+        skinType: 'dark',
+        icon: '👶',
+      }))
+    const people = count => ({
+      activeProfileId: 'profile_1',
+      skinType: 'dark',
+      groupMode: true,
+      groupProfileIds: profiles(count, 'N').map(p => p.id),
+    })
+    const downgraded = await seededRef('bob', { tier: 'free', profiles: profiles(12, 'N') })
+    await assertSucceeds(downgraded.update({ profiles: profiles(12, 'M'), ...people(12) }))
+    const place = { lat: 1, lon: 2, city: 'C'.repeat(120), region: 'R'.repeat(120) }
+    const rest = {
+      ...people(6),
+      location: { ...place, timezone: 'America/Los_Angeles' },
+      sunscreen: true,
+      onboardingComplete: true,
+      calendarHours: { from: 6, to: 20 },
+      showSunPath: false,
+      hiddenActivitySuggestionIds: ['run', 'jog', 'dog'],
+      collapsedActivityCategories: ['Water sports'],
+      upgradeInterest: { email: 'someone@example.com', createdAt: '2026-01-01T00:00:00.000Z' },
+      notificationHour: 8,
+      uvAlertThreshold: 6,
+      quietHours: { from: 22, to: 6 },
+      eventHeadsUp: false,
+      dailyUv: false,
+      temperatureUnit: 'celsius',
+      clockFormat: '24h',
+      language: 'es',
+      deviceLanguage: 'es',
+    }
+    const ref = await seededRef('alice', { tier: 'paid', onboardingComplete: false })
+    await assertSucceeds(ref.update(rest))
+    // The saved "Me" can change with them, when their skin type changed before it was saved.
+    const family = await seededRef('carol', { tier: 'paid', profiles: profiles(6, 'N') })
+    await assertSucceeds(family.update({ ...rest, profiles: profiles(6, 'M') }))
+  })
+
   test('a realistic multi-list write fits the expression budget', async () => {
     const ref = await seededRef('alice', { tier: 'paid' })
     const location = { lat: 1, lon: 2, city: 'Seattle', region: 'WA', timezone: 'UTC' }
     // Since saved places are range-checked (ROADMAP item 54), 8 activities fit with 3 saved
-    // places in one write (4 before); the app writes what changed, so lists change together
-    // only after edits made offline.
+    // places in one write (4 before); the app writes each long list on its own, but a tab
+    // from before that (ROADMAP item 58) writes them together after edits made offline.
     await assertSucceeds(
       ref.update({
         activities: Array.from({ length: 8 }, (_, i) => fullActivity(i)),
