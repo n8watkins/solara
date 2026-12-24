@@ -28,7 +28,7 @@ async function openCalendar(page: Page) {
 /** Adds today's 6pm-8pm running window to Google Calendar from the calendar view. */
 async function scheduleRunningToday(page: Page) {
   const main = await openCalendar(page)
-  await main.getByRole('button', { name: 'Running, Today, 6pm–8pm, peak UV 3.1' }).click()
+  await main.getByRole('button', { name: 'Running, Today, 6pm–8pm, peak UV 3.2' }).click()
   await page
     .getByRole('dialog', { name: 'Running' })
     .getByRole('button', { name: /Add to Google Calendar/ })
