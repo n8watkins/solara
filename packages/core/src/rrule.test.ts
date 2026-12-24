@@ -76,6 +76,21 @@ describe('parseRrule', () => {
   })
 })
 
+describe('repeated rule values', () => {
+  it('are kept once', () => {
+    const parsed = parseRrule(
+      'FREQ=MONTHLY;BYDAY=MO,1MO,MO,+1MO;BYMONTH=2,2;BYSETPOS=1,-1,1',
+      () => null,
+    )
+    expect(parsed?.byDay).toEqual([
+      { weekday: 1, ordinal: 0 },
+      { weekday: 1, ordinal: 1 },
+    ])
+    expect(parsed?.byMonth).toEqual([2])
+    expect(parsed?.bySetPos).toEqual([1, -1])
+  })
+})
+
 describe('expandRrule', () => {
   it('repeats daily with an interval and a count', () => {
     expect(dates('FREQ=DAILY;INTERVAL=2;COUNT=3', '2026-06-14T09:00')).toEqual([

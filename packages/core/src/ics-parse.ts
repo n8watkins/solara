@@ -49,6 +49,10 @@ export const ICS_IMPORT_LIMITS = Object.freeze({
   maxWorkPerSeries: 20_000,
   /** Most RDATE values one VTIMEZONE observance keeps. */
   maxZoneDates: 200,
+  /** Most STANDARD and DAYLIGHT observances one VTIMEZONE keeps. */
+  maxZoneObservances: 500,
+  /** Most distinct TZIDs one file resolves; any other reads as an unknown time zone. */
+  maxTimeZones: 200,
   /** Recurring events are expanded this many days ahead (the longest forecast). */
   recurrenceDays: APP_FORECAST_DAYS,
   /** One-off events further ahead than this are skipped. */
@@ -451,6 +455,7 @@ function vtimezoneZone(
 ): Zone | null {
   const observances: Observance[] = []
   for (const child of component.children) {
+    if (observances.length >= ICS_IMPORT_LIMITS.maxZoneObservances) break
     if (child.name !== 'STANDARD' && child.name !== 'DAYLIGHT') continue
     const start = parseTimeValue(first(child, 'DTSTART')?.value ?? '')
     const offsetTo = parseOffset(first(child, 'TZOFFSETTO')?.value)
@@ -510,12 +515,16 @@ interface ZoneContext {
   cache: Map<string, Zone | null>
   /** The file's work allowance (ICS_IMPORT_LIMITS.maxWork). */
   work: ExpansionBudget
+  /** How many more TZIDs the file may resolve (ICS_IMPORT_LIMITS.maxTimeZones). */
+  zones: { left: number }
 }
 
 /** The zone a TZID names, or null when it cannot be resolved. */
 function resolveTzid(tzid: string, context: ZoneContext): Zone | null {
   const cached = context.cache.get(tzid)
   if (cached !== undefined) return cached
+  if (context.zones.left <= 0) return null
+  context.zones.left -= 1
   const name: string = tzid.trim()
   const lower = name.toLowerCase()
   let zone: Zone | null = null
@@ -718,6 +727,7 @@ export function parseIcs(text: string, { now, defaultTimeZone }: IcsParseOptions
   let tooComplex = 0
   let unknownTimeZone = 0
   const work = new ExpansionBudget(ICS_IMPORT_LIMITS.maxWork)
+  const zones = { left: ICS_IMPORT_LIMITS.maxTimeZones }
   const cancelled: IcsCancellation[] = []
   const series: IcsSeriesCoverage[] = []
   const horizon = now + ICS_IMPORT_LIMITS.recurrenceDays * 86_400_000
@@ -738,6 +748,7 @@ export function parseIcs(text: string, { now, defaultTimeZone }: IcsParseOptions
       defaultZone: fallback === 'UTC' ? UTC_ZONE : ianaZone(fallback),
       cache: new Map(),
       work,
+      zones,
     }
 
     // Masters and their RECURRENCE-ID overrides, by UID.

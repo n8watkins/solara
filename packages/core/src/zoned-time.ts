@@ -22,11 +22,24 @@ export interface LocalDateTime {
   second: number
 }
 
+/**
+ * Most formatters kept at once, about as many as there are time zones. Zone names come
+ * from calendar files, and each formatter takes about 30 KB, so the number is held here.
+ */
+export const MAX_CLOCK_FORMATTERS = 500
+
+/** By lower-case zone name: names ignore (ASCII) case, so every spelling shares one. */
 const formatters = new Map<string, Intl.DateTimeFormat>()
+
+const asciiLowerCase = (text: string) => text.replace(/[A-Z]+/g, letters => letters.toLowerCase())
+
+/** How many formatters are kept now (tests). */
+export const clockFormatterCount = (): number => formatters.size
 
 /** "06/15/2026, 17:05:09": en-US with Latin digits, the one pattern read here. */
 function clockFormatter(timeZone: string): Intl.DateTimeFormat {
-  let formatter = formatters.get(timeZone)
+  const key = asciiLowerCase(timeZone)
+  let formatter = formatters.get(key)
   if (!formatter) {
     formatter = new Intl.DateTimeFormat('en-US-u-nu-latn', {
       timeZone,
@@ -38,7 +51,11 @@ function clockFormatter(timeZone: string): Intl.DateTimeFormat {
       second: '2-digit',
       hour12: false,
     })
-    formatters.set(timeZone, formatter)
+    if (formatters.size >= MAX_CLOCK_FORMATTERS) {
+      const oldest = formatters.keys().next()
+      if (!oldest.done) formatters.delete(oldest.value)
+    }
+    formatters.set(key, formatter)
   }
   return formatter
 }

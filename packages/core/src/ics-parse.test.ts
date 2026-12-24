@@ -12,6 +12,12 @@ import {
   unescapeText,
   unfoldLines,
 } from './ics-parse'
+import {
+  MAX_CLOCK_FORMATTERS,
+  clockFormatterCount,
+  isIanaTimeZone,
+  wallClockAt,
+} from './zoned-time'
 
 // "Now" for every test: Monday 2026-06-15, 10:30 in Los Angeles.
 const NOW = Date.parse('2026-06-15T17:30:00Z')
@@ -649,6 +655,75 @@ describe('hostile input', () => {
     )
     expect(ms).toBeLessThan(3000)
     expect(result.events).toHaveLength(ICS_IMPORT_LIMITS.maxEvents)
+  })
+
+  /** One event that never matches: BYSETPOS picks a position no month has. */
+  const neverPicked = (uid: string, parts: string) =>
+    vevent(`UID:${uid}`, 'DTSTART:20200101T120000Z', `RRULE:BYSETPOS=300;${parts}`).join('\r\n')
+
+  it('bounds a rule that repeats its weekdays or positions', () => {
+    const room = ICS_IMPORT_LIMITS.maxBytes - 400
+    const days = Array(Math.floor(room / 3))
+      .fill('MO')
+      .join(',')
+    expect(timed(calendar(neverPicked('d', `FREQ=MONTHLY;BYDAY=${days}`))).ms).toBeLessThan(3000)
+    const positions = Array(Math.floor(room / 4))
+      .fill('300')
+      .join(',')
+    const rule = `RRULE:FREQ=DAILY;BYSETPOS=${positions}`
+    expect(timed(calendar(...vevent('UID:p', 'DTSTART:20200101T120000Z', rule))).ms).toBeLessThan(
+      3000,
+    )
+  })
+
+  it('bounds rules that list every distinct weekday, month day and position', () => {
+    const names = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
+    const ordinals = Array.from({ length: 107 }, (_, i) => i - 53)
+    const days = ordinals.flatMap(n => names.map(d => `${n || ''}${d}`)).join(',')
+    for (const freq of ['MONTHLY', 'YEARLY', 'YEARLY;BYMONTH=1,2,3,4,5,6,7,8,9,10,11,12']) {
+      const { result, ms } = timed(filled(i => neverPicked(`a${i}`, `FREQ=${freq};BYDAY=${days}`)))
+      expect(ms).toBeLessThan(3000)
+      expect(result.tooComplex).toBeGreaterThan(0)
+    }
+  })
+
+  it('bounds a VTIMEZONE with thousands of observances', () => {
+    const observance = [
+      'BEGIN:STANDARD',
+      'DTSTART:19700101T000000',
+      'TZOFFSETTO:+0000',
+      'END:STANDARD',
+    ].join('\r\n')
+    const zone = `BEGIN:VTIMEZONE\r\nTZID:X\r\n${`${observance}\r\n`.repeat(5500)}END:VTIMEZONE`
+    const events = filled(
+      i => vevent(`UID:${i}`, 'DTSTART;TZID=X:20260620T090000').join('\r\n'),
+      zone.length + 2,
+    )
+    const { result, ms } = timed(
+      events.replace('PRODID:-//Test//EN', `PRODID:-//Test//EN\r\n${zone}`),
+    )
+    expect(ms).toBeLessThan(3000)
+    expect(result.events).toHaveLength(ICS_IMPORT_LIMITS.maxEvents)
+  })
+
+  it('keeps one time zone formatter however a file spells the zone, and few in all', () => {
+    /** The zone's name with the letters picked by the bits of `n` in upper case. */
+    const spelled = (n: number) =>
+      Array.from('america/new_york', (c, bit) => ((n >> bit) & 1 ? c.toUpperCase() : c)).join('')
+    const before = clockFormatterCount()
+    const lines = Array.from(
+      { length: 5000 },
+      (_, i) => `EXDATE;TZID=${spelled(i)}:20270101T000000`,
+    )
+    parse(calendar(...vevent('UID:z', 'DTSTART:20260601T120000Z', 'RRULE:FREQ=DAILY', ...lines)))
+    expect(clockFormatterCount() - before).toBeLessThanOrEqual(2)
+    // Other zones and offsets are held to the limit, and a dropped zone still reads right.
+    for (let i = 0; i < MAX_CLOCK_FORMATTERS + 50; i += 1) {
+      const offset = `${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`
+      expect(isIanaTimeZone(`+${offset}`)).toBe(true)
+    }
+    expect(clockFormatterCount()).toBe(MAX_CLOCK_FORMATTERS)
+    expect(wallClockAt(Date.UTC(2026, 5, 15, 12), 'America/New_York').hour).toBe(8)
   })
 
   it('bounds deep nesting and unmatched ENDs', () => {
