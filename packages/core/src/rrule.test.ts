@@ -91,6 +91,34 @@ describe('repeated rule values', () => {
   })
 })
 
+describe('work of a rule', () => {
+  /** Units each of 12 periods draws from the allowance, on average. */
+  const unitsPerPeriod = (value: string) => {
+    const budget = new ExpansionBudget(1_000_000)
+    const parsed = parseRrule(value, () => null)
+    const start = { year: 2026, month: 1, day: 5, hour: 9, minute: 0, second: 0 }
+    const dates = [...expandRrule(parsed as Rrule, start, { budget, maxPeriods: 12 })]
+    return { units: (1_000_000 - budget.left) / 12, dates: dates.length }
+  }
+
+  it.each([
+    ['FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 6],
+    ['FREQ=WEEKLY;BYDAY=SU,MO,TU,WE,TH,FR,SA', 8],
+    ['FREQ=MONTHLY;BYMONTHDAY=1,15', 3],
+    ['FREQ=MONTHLY;BYDAY=2TU', 2],
+    ['FREQ=YEARLY;BYMONTH=3;BYDAY=SU;BYMONTHDAY=8,9,10,11,12,13,14', 2],
+  ])('counts only the period and its dates for %s', (value, units) => {
+    expect(unitsPerPeriod(value).units).toBe(units)
+  })
+
+  it('counts long lists that give few or no dates', () => {
+    const ordinals = Array.from({ length: 53 }, (_, i) => `${i + 1}MO,-${i + 1}MO`).join(',')
+    const positions = Array.from({ length: 366 }, (_, i) => i + 1).join(',')
+    expect(unitsPerPeriod(`FREQ=MONTHLY;BYDAY=${ordinals}`).units).toBeGreaterThan(50)
+    expect(unitsPerPeriod(`FREQ=DAILY;BYSETPOS=${positions}`).units).toBeGreaterThan(40)
+  })
+})
+
 describe('expandRrule', () => {
   it('repeats daily with an interval and a count', () => {
     expect(dates('FREQ=DAILY;INTERVAL=2;COUNT=3', '2026-06-14T09:00')).toEqual([

@@ -56,15 +56,15 @@ const KNOWN_PARTS = new Set([
 ])
 
 function integers(value: string, min: number, max: number, allowNegative: boolean) {
-  const out: number[] = []
+  // A set: a repeated value adds no date, only work.
+  const out = new Set<number>()
   for (const piece of value.split(',')) {
     if (!/^[+-]?\d{1,3}$/.test(piece)) return null
     const n = Number(piece)
     if (n === 0 || Math.abs(n) < min || Math.abs(n) > max || (!allowNegative && n < 0)) return null
-    // A repeated value adds no date, only work.
-    if (!out.includes(n)) out.push(n)
+    out.add(n)
   }
-  return out
+  return [...out]
 }
 
 /**
@@ -122,6 +122,8 @@ export function parseRrule(
   }
   const byDay = parts.get('BYDAY')
   if (byDay !== undefined) {
+    // By weekday and ordinal: a repeated weekday adds no date, only work.
+    const days = new Map<number, ByDay>()
     for (const piece of byDay.split(',')) {
       const match = /^([+-]?\d{1,2})?(SU|MO|TU|WE|TH|FR|SA)$/.exec(piece)
       if (!match) return null
@@ -130,11 +132,9 @@ export function parseRrule(
       // Ordinals only mean something for monthly and yearly rules.
       if (ordinal !== 0 && rule.freq !== 'MONTHLY' && rule.freq !== 'YEARLY') return null
       const weekday = WEEKDAYS.indexOf(match[2] as (typeof WEEKDAYS)[number])
-      // A repeated weekday adds no date, only work.
-      if (!rule.byDay.some(b => b.weekday === weekday && b.ordinal === ordinal)) {
-        rule.byDay.push({ weekday, ordinal })
-      }
+      days.set(ordinal * 7 + weekday, { weekday, ordinal })
     }
+    rule.byDay = [...days.values()]
   }
   const byMonthDay = parts.get('BYMONTHDAY')
   if (byMonthDay !== undefined) {
@@ -340,25 +340,27 @@ function fixedPerPeriod(rule: Rrule): number | null {
 const LIST_STEPS_PER_UNIT = 8
 
 /**
- * The work one period costs for going through the rule's lists, whether or not they give
- * any date: a rule may list hundreds of weekdays that all fall on the same few days. 0 or
- * a few units for the rules calendars send.
+ * The work one period takes to go through the rule's lists, whatever dates they give: a
+ * rule may list hundreds of weekdays that all fall on the same few days, or on none.
  */
-function listWork(rule: Rrule): number {
-  const { byDay, byMonth, byMonthDay, bySetPos } = rule
-  const wholeYear =
-    rule.freq === 'YEARLY' && byDay.length > 0 && !byMonth.length && !byMonthDay.length
-  const months = rule.freq === 'YEARLY' ? Math.max(1, byMonth.length) : 1
-  // A weekday is looked up about 5 times a month and 53 times a year.
-  const dates = wholeYear ? byDay.length * 53 : months * (byDay.length * 5 + byMonthDay.length)
-  return Math.floor((dates + byMonth.length + bySetPos.length) / LIST_STEPS_PER_UNIT)
+function listWork({ freq, byDay, byMonth, byMonthDay, bySetPos }: Rrule): number {
+  let steps = byMonth.length + bySetPos.length
+  if (freq === 'YEARLY' && byDay.length && !byMonth.length && !byMonthDay.length) {
+    // Each weekday is followed through the year, a week at a time.
+    steps += byDay.length * 53
+  } else if (freq === 'YEARLY' || freq === 'MONTHLY') {
+    const months = freq === 'YEARLY' ? Math.max(1, byMonth.length) : 1
+    steps += months * (byDay.length * 5 + byMonthDay.length)
+  } else {
+    steps += byDay.length + byMonthDay.length
+  }
+  return Math.floor(steps / LIST_STEPS_PER_UNIT)
 }
 
 /**
- * A shared allowance of expansion work (periods stepped, the rule's lists gone through in
- * each and candidate dates made), so
- * no input can make a parse slow: once it is spent, expansion stops early and the
- * caller sees `exhausted`.
+ * A shared allowance of expansion work (periods stepped, and in each the candidate dates
+ * made or the lists gone through, whichever is more), so no input can make a parse slow:
+ * once it is spent, expansion stops early and the caller sees `exhausted`.
  */
 export class ExpansionBudget {
   exhausted = false
@@ -404,7 +406,7 @@ export function* expandRrule(
   const skip = fromDay === undefined ? 0 : periodsBefore(rule, start, fromDay)
   const perPeriod = rule.count === null ? null : fixedPerPeriod(rule)
   const begin = rule.count === null ? skip : 0
-  const periodWork = 1 + listWork(rule)
+  const lists = listWork(rule)
   let emitted = 0
   if (begin === 0) {
     yield dtstart
@@ -419,9 +421,10 @@ export function* expandRrule(
       if (emitted >= (rule.count as number)) return
       period = skip
     }
-    if (budget && !budget.spend(periodWork)) return
+    // The lists are paid for before they are gone through, and cover as many dates.
+    if (budget && !budget.spend(1 + lists)) return
     const candidates = periodCandidates(rule, period, start)
-    if (budget && !budget.spend(candidates.length)) return
+    if (budget && !budget.spend(Math.max(0, candidates.length - lists))) return
     candidates.sort((a, b) => civilDay(a.year, a.month, a.day) - civilDay(b.year, b.month, b.day))
     for (const date of applySetPos(candidates, rule.bySetPos)) {
       const local: LocalDateTime = {

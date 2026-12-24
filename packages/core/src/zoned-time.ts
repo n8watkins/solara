@@ -23,22 +23,35 @@ export interface LocalDateTime {
 }
 
 /**
- * Most formatters kept at once, about as many as there are time zones. Zone names come
- * from calendar files, and each formatter takes about 30 KB, so the number is held here.
+ * One formatter per zone, about 40 KB each, by its lower-case name: names come from
+ * calendar files and ignore (ASCII) case. They are kept for good. There are only about 600
+ * names, and dropping formatters to make new ones takes far more memory than keeping
+ * them, because engines are slow to free them.
  */
-export const MAX_CLOCK_FORMATTERS = 500
-
-/** By lower-case zone name: names ignore (ASCII) case, so every spelling shares one. */
 const formatters = new Map<string, Intl.DateTimeFormat>()
-
-const asciiLowerCase = (text: string) => text.replace(/[A-Z]+/g, letters => letters.toLowerCase())
 
 /** How many formatters are kept now (tests). */
 export const clockFormatterCount = (): number => formatters.size
 
+/**
+ * A fixed offset as a zone name (+05:30, -0800 or +01), in the forms engines that take
+ * offsets read; \u2212 is the minus sign.
+ */
+const OFFSET_NAME = /^([+\u2212-])([01]\d|2[0-3])(?::?([0-5]\d))?$/
+
+/** The offset in ms of a zone named by it, or null for any other name. */
+function fixedOffsetMs(timeZone: string): number | null {
+  const match = OFFSET_NAME.exec(timeZone)
+  if (!match) return null
+  const ms = (Number(match[2]) * 60 + Number(match[3] ?? 0)) * 60_000
+  return match[1] === '+' ? ms : -ms
+}
+
 /** "06/15/2026, 17:05:09": en-US with Latin digits, the one pattern read here. */
 function clockFormatter(timeZone: string): Intl.DateTimeFormat {
-  const key = asciiLowerCase(timeZone)
+  // Only an ASCII name is put in lower case: that of the Kelvin sign is a plain "k", which
+  // would make a zone of a name the engine refuses.
+  const key = /^[ -~]*$/.test(timeZone) ? timeZone.toLowerCase() : timeZone
   let formatter = formatters.get(key)
   if (!formatter) {
     formatter = new Intl.DateTimeFormat('en-US-u-nu-latn', {
@@ -51,10 +64,6 @@ function clockFormatter(timeZone: string): Intl.DateTimeFormat {
       second: '2-digit',
       hour12: false,
     })
-    if (formatters.size >= MAX_CLOCK_FORMATTERS) {
-      const oldest = formatters.keys().next()
-      if (!oldest.done) formatters.delete(oldest.value)
-    }
     formatters.set(key, formatter)
   }
   return formatter
@@ -64,7 +73,8 @@ function clockFormatter(timeZone: string): Intl.DateTimeFormat {
 export function isIanaTimeZone(timeZone: unknown): timeZone is string {
   if (typeof timeZone !== 'string' || !timeZone || timeZone.length > 64) return false
   try {
-    clockFormatter(timeZone)
+    // Whether the engine takes offsets is asked once per sign: there are thousands of them.
+    clockFormatter(fixedOffsetMs(timeZone) === null ? timeZone : `${timeZone.charAt(0)}01:00`)
     return true
   } catch {
     return false
@@ -75,6 +85,8 @@ const CLOCK_PATTERN = /(\d+)\/(\d+)\/(\d+)\D+(\d+):(\d+):(\d+)/
 
 /** The wall clock in `timeZone` at `epochMs`. */
 export function wallClockAt(epochMs: number, timeZone: string): LocalDateTime {
+  const offset = fixedOffsetMs(timeZone)
+  if (offset !== null) return utcAsLocal(epochMs + offset)
   const text = clockFormatter(timeZone).format(new Date(epochMs))
   const match = CLOCK_PATTERN.exec(text)
   if (!match) throw new RangeError(`Unreadable date in ${timeZone}: ${text}`)

@@ -12,12 +12,6 @@ import {
   unescapeText,
   unfoldLines,
 } from './ics-parse'
-import {
-  MAX_CLOCK_FORMATTERS,
-  clockFormatterCount,
-  isIanaTimeZone,
-  wallClockAt,
-} from './zoned-time'
 
 // "Now" for every test: Monday 2026-06-15, 10:30 in Los Angeles.
 const NOW = Date.parse('2026-06-15T17:30:00Z')
@@ -687,43 +681,80 @@ describe('hostile input', () => {
     }
   })
 
-  it('bounds a VTIMEZONE with thousands of observances', () => {
-    const observance = [
-      'BEGIN:STANDARD',
-      'DTSTART:19700101T000000',
-      'TZOFFSETTO:+0000',
-      'END:STANDARD',
-    ].join('\r\n')
-    const zone = `BEGIN:VTIMEZONE\r\nTZID:X\r\n${`${observance}\r\n`.repeat(5500)}END:VTIMEZONE`
-    const events = filled(
-      i => vevent(`UID:${i}`, 'DTSTART;TZID=X:20260620T090000').join('\r\n'),
-      zone.length + 2,
+  it.each(['', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU'])(
+    'bounds a VTIMEZONE with thousands of observances (%s)',
+    rule => {
+      const observances = Array.from({ length: 4500 }, (_, i) => [
+        'BEGIN:STANDARD',
+        `DTSTART:${1500 + Math.floor(i / 12)}${String(1 + (i % 12)).padStart(2, '0')}01T000000`,
+        ...(rule ? [rule] : []),
+        'TZOFFSETTO:+0000',
+        'END:STANDARD',
+      ])
+      const zone = ['BEGIN:VTIMEZONE', 'TZID:X', ...observances.flat(), 'END:VTIMEZONE'].join(
+        '\r\n',
+      )
+      const events = filled(
+        i => vevent(`UID:${i}`, 'DTSTART;TZID=X:20260620T090000').join('\r\n'),
+        zone.length + 2,
+      )
+      const { result, ms } = timed(
+        events.replace('PRODID:-//Test//EN', `PRODID:-//Test//EN\r\n${zone}`),
+      )
+      expect(ms).toBeLessThan(3000)
+      expect(result.events).toHaveLength(ICS_IMPORT_LIMITS.maxEvents)
+    },
+  )
+
+  it('reads the same zone in any number of joined calendars', () => {
+    const count = ICS_IMPORT_LIMITS.maxTimeZones + 50
+    const { result } = timed(
+      Array.from({ length: count }, (_, i) =>
+        calendar(...vevent(`UID:j${i}`, 'DTSTART;TZID=America/New_York:20260620T090000')),
+      ).join('\r\n'),
     )
-    const { result, ms } = timed(
-      events.replace('PRODID:-//Test//EN', `PRODID:-//Test//EN\r\n${zone}`),
+    expect(result.unknownTimeZone).toBe(0)
+    expect(new Set(result.events.map(e => e.start))).toEqual(
+      new Set([Date.parse('2026-06-20T13:00:00Z')]),
     )
-    expect(ms).toBeLessThan(3000)
-    expect(result.events).toHaveLength(ICS_IMPORT_LIMITS.maxEvents)
   })
 
-  it('keeps one time zone formatter however a file spells the zone, and few in all', () => {
-    /** The zone's name with the letters picked by the bits of `n` in upper case. */
-    const spelled = (n: number) =>
-      Array.from('america/new_york', (c, bit) => ((n >> bit) & 1 ? c.toUpperCase() : c)).join('')
-    const before = clockFormatterCount()
-    const lines = Array.from(
-      { length: 5000 },
-      (_, i) => `EXDATE;TZID=${spelled(i)}:20270101T000000`,
+  it('reports events in more zones than a file may use', () => {
+    const count = ICS_IMPORT_LIMITS.maxTimeZones + 5
+    const events = Array.from({ length: count }, (_, i) =>
+      vevent(`UID:o${i}`, `DTSTART;TZID=Office ${i}:20260620T090000`),
     )
-    parse(calendar(...vevent('UID:z', 'DTSTART:20260601T120000Z', 'RRULE:FREQ=DAILY', ...lines)))
-    expect(clockFormatterCount() - before).toBeLessThanOrEqual(2)
-    // Other zones and offsets are held to the limit, and a dropped zone still reads right.
-    for (let i = 0; i < MAX_CLOCK_FORMATTERS + 50; i += 1) {
-      const offset = `${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`
-      expect(isIanaTimeZone(`+${offset}`)).toBe(true)
-    }
-    expect(clockFormatterCount()).toBe(MAX_CLOCK_FORMATTERS)
-    expect(wallClockAt(Date.UTC(2026, 5, 15, 12), 'America/New_York').hour).toBe(8)
+    const zones = Array.from({ length: count }, (_, i) => [
+      'BEGIN:VTIMEZONE',
+      `TZID:Office ${i}`,
+      'BEGIN:STANDARD',
+      'DTSTART:19700101T000000',
+      'TZOFFSETTO:+0100',
+      'END:STANDARD',
+      'END:VTIMEZONE',
+    ])
+    expect(parse(calendar(...zones.flat(), ...events.flat())).unknownTimeZone).toBe(5)
+  })
+
+  it('reads a VTIMEZONE that lists every change for centuries, newest last', () => {
+    const changes = Array.from({ length: 331 }, (_, i) => [
+      'BEGIN:DAYLIGHT',
+      `DTSTART:${1700 + i}0310T020000`,
+      'TZOFFSETTO:-0400',
+      'END:DAYLIGHT',
+      'BEGIN:STANDARD',
+      `DTSTART:${1700 + i}1103T020000`,
+      'TZOFFSETTO:-0500',
+      'END:STANDARD',
+    ])
+    const starts = parse(
+      calendar(
+        ...['BEGIN:VTIMEZONE', 'TZID:Office', ...changes.flat(), 'END:VTIMEZONE'],
+        ...vevent('UID:summer', 'DTSTART;TZID=Office:20260620T090000'),
+        ...vevent('UID:winter', 'DTSTART;TZID=Office:20261220T090000'),
+      ),
+    ).events.map(e => new Date(e.start).toISOString())
+    expect(starts).toEqual(['2026-06-20T13:00:00.000Z', '2026-12-20T14:00:00.000Z'])
   })
 
   it('bounds deep nesting and unmatched ENDs', () => {
