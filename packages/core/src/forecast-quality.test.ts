@@ -64,12 +64,12 @@ describe('parseHourlyRows', () => {
   it('reads the clear-sky UV when requested', () => {
     const rows = parseHourlyRows({
       hourly: {
-        time: ['2026-06-15T12:00', '2026-06-15T13:00'],
-        uv_index: [4.04, 5],
-        uv_index_clear_sky: [7.26, null],
+        time: ['2026-06-15T12:00', '2026-06-15T13:00', '2026-06-15T14:00'],
+        uv_index: [3, 4.04, 5],
+        uv_index_clear_sky: [6, 7.26, null],
       },
     })
-    expect(rows.map(r => r.clearSkyUV)).toEqual([7.3, null])
+    expect(rows.map(r => r.clearSkyUV)).toEqual([7.3, null, null])
   })
 })
 

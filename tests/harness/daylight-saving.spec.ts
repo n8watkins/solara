@@ -21,7 +21,7 @@ function forecastFetchedFriday() {
   for (let i = 0; i < 10 * 24; i++) {
     const instant = start + i * HOUR
     time.push(new Date(instant - 8 * HOUR).toISOString().slice(0, 16))
-    const fromNoon = Math.abs(new Date(instant).getUTCHours() - 20)
+    const fromNoon = Math.abs(new Date(instant - HOUR).getUTCHours() - 20) // The label ends its hour.
     // A whole number at the peak, a step lower each hour away from it.
     uv.push(Math.max(0, 6 - Math.min(fromNoon, 24 - fromNoon)))
     temperature.push(16)

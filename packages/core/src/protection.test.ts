@@ -103,14 +103,14 @@ describe('one protection window for every surface (REVIEW9 QA M1)', () => {
     const hourly = FIXTURES['a clear day']
     const briefing = briefingOf(hourly, 6)
     expect(briefing.lines.window).toBe(
-      'UV is low from 6:30am\u00a0to\u00a09:05am and 4:40pm\u00a0to\u00a06:12pm',
+      'UV is low from 6:30am\u00a0to\u00a09:35am and 5:10pm\u00a0to\u00a06:12pm',
     )
     expect(briefing.lines.tip).toBe(
-      'Wear a hat, sunglasses and sunscreen while UV is moderate or higher, from 9:05am\u00a0to\u00a04:40pm',
+      'Wear a hat, sunglasses and sunscreen while UV is moderate or higher, from 9:35am\u00a0to\u00a05:10pm',
     )
     const window = protectionWindow(hourly, daylight)!
     expect(dailyUvMessage({ window, city: 'Los Angeles', localHour: 7 })).toEqual({
-      title: '☀️ Protect from 9:05am to 4:40pm today',
+      title: '☀️ Protect from 9:35am to 5:10pm today',
       body: 'UV peaks at 6.8 (High) around 1pm in Los Angeles. Sunscreen, a hat, sunglasses and shade while the UV is moderate or higher. Recheck current conditions.',
     })
   })
@@ -139,7 +139,7 @@ describe('protection leans on the clear sky (REVIEW9 QA M2)', () => {
     expect(fully.lines.peak).toBe('UV peaks at 2.0 (Low) around 1pm, or 6.8 if the sky clears')
     expect(fully.lines.window).toBe('UV stays low the rest of the day unless the sky clears')
     expect(fully.lines.tip).toBe(
-      'Wear a hat, sunglasses and sunscreen from 9:05am\u00a0to\u00a04:40pm, as UV can be moderate or higher if the sky clears',
+      'Wear a hat, sunglasses and sunscreen from 9:35am\u00a0to\u00a05:10pm, as UV can be moderate or higher if the sky clears',
     )
     expect(fully.lines.tip).not.toContain('little sun protection')
   })
@@ -149,7 +149,7 @@ describe('protection leans on the clear sky (REVIEW9 QA M2)', () => {
     const window = protectionWindow(overcast, daylight)!
     expect(window.forecastReaches).toBe(false)
     expect(dailyUvMessage({ window, city: 'Los Angeles', localHour: 7 })).toEqual({
-      title: '☀️ Protect from 9:05am to 4:40pm today',
+      title: '☀️ Protect from 9:35am to 5:10pm today',
       body: 'UV peaks at 2.0 (Low) around 1pm in Los Angeles, or 6.8 if the sky clears. Sunscreen, a hat, sunglasses and shade in case the sky clears. Recheck current conditions.',
     })
   })

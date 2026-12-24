@@ -13,6 +13,7 @@ import { formatClock12 } from './clock'
 import m from './messages/server'
 import { dailyBriefing } from './briefing'
 import { uvSpanAtOrAbove } from './protection'
+import { peakHour } from './uv-peak'
 import { formatUV } from './uv-scale'
 import type { ExposureSetting } from './exposure'
 import { isSkinType, type PreferredHours, type SkinType } from './recommendation'
@@ -98,6 +99,9 @@ export interface AlertHour extends Partial<WeatherHour> {
   uv: number
   /** UV under a clear sky, when the forecast has it: morning plans count clouds once (planningUV). */
   clearSkyUV?: number | null
+  /** The highest UV within the hour, and under a clear sky (SkyHour). */
+  highUV?: number | null
+  clearSkyHighUV?: number | null
 }
 
 /** When today's UV is at or above a threshold. */
@@ -107,6 +111,7 @@ export interface UvAlertPlan {
   from: number
   /** Fractional local hour it last drops below it. */
   to: number
+  /** The highest forecast UV in that time and the whole hour nearest it (peakHour in uv-peak.ts). */
   peak: { uv: number; hour: number }
 }
 
@@ -123,7 +128,12 @@ export function planUvAlert(hourly: readonly AlertHour[], threshold: number): Uv
   )
   const peak = inside.reduce<AlertHour | null>((max, h) => (!max || h.uv > max.uv ? h : max), null)
   if (!peak) return null
-  return { threshold, from: span.from, to: span.to, peak: { uv: peak.uv, hour: peak.hour } }
+  return {
+    threshold,
+    from: span.from,
+    to: span.to,
+    peak: { uv: peak.uv, hour: peakHour(hourly, peak.hour) },
+  }
 }
 
 /** Whether the UV alert is due at this local hour. */

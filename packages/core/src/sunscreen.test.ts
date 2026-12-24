@@ -92,16 +92,16 @@ describe('spfAdvice', () => {
 
   it('says why in one sentence', () => {
     expect(spfAdviceText(spfAdvice(1.8, 'fair'), 1.8, 'fair')).toBe(
-      'UV peaks at 1.8 (Low) today: most people need no sunscreen below UV 3.',
+      'Even under a clear sky, UV peaks at 1.8 (Low) today: most people need no sunscreen below UV 3.',
     )
     expect(spfAdviceText(spfAdvice(6.2, 'medium'), 6.2, 'medium')).toBe(
-      'SPF 30+ broad spectrum: UV reaches 6.2 (High) today.',
+      'SPF 30+ broad spectrum: under a clear sky, UV can reach 6.2 (High) today.',
     )
     expect(spfAdviceText(spfAdvice(9.1, 'dark'), 9.1, 'dark')).toBe(
-      'SPF 50+ broad spectrum: UV reaches 9.1 (Very high) today.',
+      'SPF 50+ broad spectrum: under a clear sky, UV can reach 9.1 (Very high) today.',
     )
     expect(spfAdviceText(spfAdvice(4, 'fair'), 4, 'fair')).toBe(
-      'SPF 50+ broad spectrum: UV reaches 4.0 (Moderate) today, and type II skin burns easily.',
+      'SPF 50+ broad spectrum: under a clear sky, UV can reach 4.0 (Moderate) today, and type II skin burns easily.',
     )
   })
 

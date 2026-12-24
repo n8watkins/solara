@@ -20,6 +20,8 @@ export default {
   noOtherStart: 'No queda otra hora de inicio con UV más bajo este día para esta actividad.',
   cancel: 'Cancelar',
   saveTime: 'Guardar la hora',
+  chipStartsNow: 'ahora',
+  saving: 'Guardando…',
   scheduledPill: '✓ Programada',
   selectWindow:
     'Elige un horario para compartirlo o agregarlo a tu calendario. Solo es una estimación basada en el pronóstico; vuelve a revisar el UV actual y usa la protección solar adecuada.',

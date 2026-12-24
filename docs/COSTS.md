@@ -61,7 +61,7 @@ The Open-Meteo commercial plan ($29 a month, below) is a fixed cost on top, paid
 ## Assumptions behind the estimates
 
 - An active user causes about 28 Firestore reads and 3 writes per day from the app; the forecast proxy and server bookkeeping add the rest.
-  About 8 of the reads are ROADMAP item 57's: each save reads the account once, and so does coming back to an open Solara, at most once a minute (3 saves and 5 returns a day).
+  About 8 of the reads are ROADMAP item 58's: each save reads the account once, and so does coming back to an open Solara, at most once a minute (3 saves and 5 returns a day).
 - A first visit downloads about 0.5 MB; repeat visits are mostly cached.
 - Morning and UV alerts run as one scheduled job every 15 minutes that serves every time zone (about 2,900 runs per month), not one job per user.
   Each run reads every Pro account once (96 reads per Pro account a day), plus the alert state, devices and a cached forecast only for accounts with an alert due; at 300 Pro accounts that is about 30,000 reads a day, and the forecasts come from the forecast proxy's shared cache.

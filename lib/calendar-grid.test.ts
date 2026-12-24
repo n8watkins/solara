@@ -158,11 +158,11 @@ describe('with the harness forecast', () => {
       ...Array(4).fill('low'),
     ])
     // Day 3 of the fixture is 92% overcast: UV 4 with clouds, 6 under a clear sky.
-    // Day 3 of the fixture is 92% overcast: UV 4.1 with clouds, 6.3 under a clear sky.
-    expect(days[3]).toMatchObject({ peakUV: 4.1, cloud: { uv: 4.1, clearSky: 6.3 } })
-    // A nearly clear day has nothing worth telling. Its peak is the forecast's 10.3, as
+    // Day 3 of the fixture is 92% overcast: UV 4.1 with clouds, 6.4 under a clear sky.
+    expect(days[3]).toMatchObject({ peakUV: 4.1, cloud: { uv: 4.1, clearSky: 6.4 } })
+    // A nearly clear day has nothing worth telling. Its peak is the forecast's 10.4, as
     // the dashboard writes it, not a rounded 10 (REVIEW4 L5).
-    expect(days[0]).toMatchObject({ peakUV: 10.3, cloud: null })
+    expect(days[0]).toMatchObject({ peakUV: 10.4, cloud: null })
   })
 
   it('plans a lane per activity and leaves out days an activity does not run', () => {

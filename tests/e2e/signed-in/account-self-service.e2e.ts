@@ -79,7 +79,7 @@ async function accountWithData(page: Page, emulators: Emulators): Promise<Accoun
   // A scheduled activity, added to (the fake) Google Calendar.
   await page.getByRole('button', { name: 'Calendar', exact: true }).click()
   const main = page.getByRole('main')
-  await main.getByRole('button', { name: 'Running, Today, 6pm–8pm, peak UV 3.1' }).click()
+  await main.getByRole('button', { name: 'Running, Today, 6pm–8pm, peak UV 3.2' }).click()
   await page
     .getByRole('dialog', { name: 'Running' })
     .getByRole('button', { name: /Add to Google Calendar/ })

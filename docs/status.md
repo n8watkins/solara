@@ -22,7 +22,7 @@ What users get:
   A guest changes skin type, theme, units and the rest of Settings from the header's Settings button or "Edit" beside the skin type on the burn card (ROADMAP item 37).
   Google sign-in is free and syncs to Firestore; a guest plan carries into a brand-new account on its first sign-in and never into an existing one.
   A guest who signs in to an existing account is told once that the account kept its own plan, and which activities, place and skin type from the guest plan were not added.
-- An account open on several devices keeps every device's changes: a save writes only what was changed, onto the account as it is by then, and an open app shows the others' changes when the person comes back to it (ROADMAP item 57).
+- An account open on several devices keeps every device's changes: a save writes only what was changed, onto the account as it is by then, and an open app shows the others' changes when the person comes back to it (ROADMAP item 58).
   A change made offline stays in this browser, with a notice, and is saved when the connection returns or the next time Solara opens; a tab left open across a deploy still saves.
 - A guest never downloads Firebase: the dashboard shows from the guest plan and cached forecast at once, and Firebase loads only when someone reaches for "Sign in" or the browser already holds a session (#83).
   Lighthouse mobile LCP for `/app/` is 2.2-2.4 s on the live site (measured 2026-10-29; was 4.4-6.3 s), and a guest's first load is about 187.8 KB gzip of JavaScript in English and 193.2 KB in Spanish on a build configured like production (192.5 KB and 198.1 KB before ROADMAP item 52, 190.7 KB and 196.1 KB before item 51, 192.4 KB and 218.5 KB before item 50; about 185 KB before the language setup) (was over 500 KB; 192.1 KB after ROADMAP item 38), with Valibot instead of Zod, a small forecast store instead of TanStack Query and more parts loaded on demand (#83, #93), including the install prompt and the dashboard's activity plan, which a new guest's plan never shows (#127).
@@ -63,6 +63,7 @@ What users get:
   The icon picker's search understands Spanish words.
   The Spanish safety wording and the Spanish legal pages wait for a native speaker's review ([es-review.md](i18n/es-review.md)), and the legal pages eventually for a lawyer's too ([LEGAL_REVIEW.md](LEGAL_REVIEW.md)).
 - UV and weather forecasts from Open-Meteo, in the location's time zone, with Celsius or Fahrenheit and 12- or 24-hour time chosen from the locale or in Settings.
+  An hour shows its mean UV, while UV limits and burn times are judged by the highest it reaches (ROADMAP item 57).
   When Open-Meteo does not answer, the app says the forecast service is not answering and tries again every minute; without any forecast the dashboard shows "No forecast yet" with "Try again now" (ROADMAP item 37).
 - Personalized activity windows on the dashboard and in the week calendar, within each plan's days.
   Each activity can account for its typical shade and the surface around it (grass, pavement, water, sand, snow), which scale the UV it is planned against with cited, cautious factors; the card says so ("Sand, some shade · 90% of forecast UV").

@@ -15,7 +15,7 @@ test('a returning account sees its saved plan on the forecast', async ({ page, e
   const now = uvStrip(page).getByRole('button', { name: /^UV 7\.0\s*, High,\s*Now$/ })
   await expect(now).toBeVisible()
   await expect(now).toHaveAttribute('data-hour', '10')
-  await expect(page.getByText('UV peaks at 10.3, Very high, at 1pm.')).toBeVisible()
+  await expect(page.getByText('UV peaks at 10.4, Very high, at 1pm.')).toBeVisible()
 
   // Each saved activity gets today's remaining lower-UV window.
   await expect(page.getByRole('button', { name: 'Edit Running' })).toBeVisible()

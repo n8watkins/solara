@@ -61,7 +61,8 @@ export function sunPhaseRaw(place: SunPhasePlace, at: number): Raw {
   for (const day of [28, 29, 30]) {
     for (let h = 0; h < 24; h++) {
       time.push(`2026-10-${day}T${String(h).padStart(2, '0')}:00`)
-      uv.push(uvAt(place, h))
+      // Open-Meteo's UV is the mean of the hour before its label (see fixtures.ts).
+      uv.push(uvAt(place, h - 0.5))
     }
   }
   const hour = (at - localInstant(place, '00:00')) / 3_600_000

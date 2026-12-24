@@ -33,13 +33,15 @@ export async function openDashboard(
   await expect(page.getByRole('toolbar', { name: 'UV forecast by hour' })).toBeVisible()
 }
 
+/** Where a raw forecast holds the first day's UV of the hour from `hour`: on the next label. */
+const uvIndexOf = (raw: Raw, hour: number): number =>
+  raw.hourly.time.indexOf(`${HARNESS_DATE}T${String(hour).padStart(2, '0')}:00`) + 1
+
 /** Sets the live reading, and the first forecast day's UV at `hour` (local), to `uv`. */
 export function withUVAt(hour: number, uv: number) {
   return (raw: Raw): Raw => {
-    const at = `${HARNESS_DATE}T${String(hour).padStart(2, '0')}:00`
-    const index = raw.hourly.time.indexOf(at)
     const values = [...raw.hourly.uv_index]
-    values[index] = uv
+    values[uvIndexOf(raw, hour)] = uv
     return {
       ...raw,
       current: { ...raw.current, uv_index: uv },
@@ -84,7 +86,7 @@ export async function prepareLiveDashboard(
 /** The live reading equals the forecast for `hour` on the first day (no in-between value). */
 export function currentFromHour(hour: number) {
   return (raw: Raw): Raw => {
-    const index = raw.hourly.time.indexOf(`${HARNESS_DATE}T${String(hour).padStart(2, '0')}:00`)
+    const index = uvIndexOf(raw, hour)
     return { ...raw, current: { ...raw.current, uv_index: raw.hourly.uv_index[index]! } }
   }
 }

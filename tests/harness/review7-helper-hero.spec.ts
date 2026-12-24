@@ -8,7 +8,7 @@ import { SUN_PHASE_PLACES, localInstant, sunPhaseRaw } from './sun-phase-fixture
 // The seventh review's UI findings in the link helper, the Events section and the UV card
 // (REVIEW7 L5 and L7, handoff/review7.md):
 // - the UV card's line under "Sun is down" kept to one line and cut the weather off at
-//   320 px ("UV returns about 9am tomorrow · 66°..."); it now wraps after a dot;
+//   320 px ("UV returns about 8am tomorrow · 66°..."); it now wraps after a dot;
 // - at 5:20pm the readout said "0.1 Low now" beside a ringed 5pm chip reading 0.3: the
 //   current hour's chip now shows the live reading, as "Now";
 // - with Google Calendar and Outlook both offered, the "Events update while Solara is
@@ -77,7 +77,7 @@ test('night: the line under "Sun is down" reads in full, from 320 px (L7.1)', as
     t,
     'hero-night',
     async () => {
-      await expect(detail).toHaveText('UV returns about 9am tomorrow · 66°F · Clear')
+      await expect(detail).toHaveText('UV returns about 8am tomorrow · 66°F · Clear')
       // Nothing is cut off: each part stays whole, and a line breaks only after a dot.
       expect(
         await detail.evaluate(

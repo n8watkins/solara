@@ -8,7 +8,10 @@ import {
 } from './daily-uv'
 import { wallClockAt } from './zoned-time'
 
-/** A clear summer day: UV rises from 0 at 6am to 8.4 at 1pm and falls to 0 at 8pm. */
+/**
+ * A clear summer day: UV rises from 0 at 6am to 8.4 in the hour from 1pm and falls to 0 at
+ * 8pm. 2pm's 7.6 is above 12pm's 7.4, so the peak is nearer 2pm.
+ */
 const SUMMER = [
   { hour: 6, uv: 0 },
   { hour: 7, uv: 0.4 },
@@ -33,11 +36,12 @@ const minutes = (hours: number) => Math.round(hours * 60)
 describe('protectionWindow', () => {
   it('reads when the index reaches 3 between the hourly values, on 5-minute steps', () => {
     const window = protectionWindow(SUMMER)
-    // 2.2 at 9:00 and 3.8 at 10:00 reach 2.5 at 9:11, rounded down to 9:10;
-    // 3.1 at 16:00 and 1.6 at 17:00 reach it at 16:24, rounded up to 16:25.
-    expect(minutes(window!.from)).toBe(9 * 60 + 10)
-    expect(minutes(window!.to)).toBe(16 * 60 + 25)
-    expect(window!.peak).toEqual({ uv: 8.4, hour: 13 })
+    // Hourly means stand for the middle of their hour: 2.2 at 9:30 and 3.8 at 10:30
+    // reach 2.5 at 9:41, rounded down to 9:40;
+    // 3.1 at 16:30 and 1.6 at 17:30 reach it at 16:54, rounded up to 16:55.
+    expect(minutes(window!.from)).toBe(9 * 60 + 40)
+    expect(minutes(window!.to)).toBe(16 * 60 + 55)
+    expect(window!.peak).toEqual({ uv: 8.4, hour: 14 })
   })
 
   it('is null on a day the UV stays low (an index under 3)', () => {
@@ -51,15 +55,15 @@ describe('protectionWindow', () => {
       { hour: 12, uv: 2.5 },
       { hour: 13, uv: 2 },
     ])
-    expect(minutes(window!.from)).toBe(12 * 60)
-    expect(minutes(window!.to)).toBe(12 * 60 + 5)
+    expect(minutes(window!.from)).toBe(12 * 60 + 30)
+    expect(minutes(window!.to)).toBe(12 * 60 + 35)
   })
 
   it('keeps one window across a cloudy dip in the middle of the day', () => {
     const dipped = SUMMER.map(h => (h.hour === 12 ? { ...h, uv: 1.5 } : h))
     const window = protectionWindow(dipped)
-    expect(minutes(window!.from)).toBe(9 * 60 + 10)
-    expect(minutes(window!.to)).toBe(16 * 60 + 25)
+    expect(minutes(window!.from)).toBe(9 * 60 + 40)
+    expect(minutes(window!.to)).toBe(16 * 60 + 55)
   })
 
   it('starts and ends on the hour at the edges of the forecast', () => {
@@ -71,8 +75,8 @@ describe('protectionWindow', () => {
   })
 
   it('stays inside the daylight it is given', () => {
-    const window = protectionWindow(SUMMER, { from: 9.5, to: 16 })
-    expect(window).toMatchObject({ from: 9.5, to: 16 })
+    const window = protectionWindow(SUMMER, { from: 10, to: 16 })
+    expect(window).toMatchObject({ from: 10, to: 16 })
   })
 
   it('ignores missing and out-of-order hours', () => {
@@ -105,7 +109,7 @@ describe('dailyUvDue', () => {
     expect(dailyUvDue(6.9, 7, window, QUIET)).toBe(false)
     expect(dailyUvDue(7, 7, window, QUIET)).toBe(true)
     expect(dailyUvDue(12, 7, window, QUIET)).toBe(true)
-    expect(dailyUvDue(16.5, 7, window, QUIET)).toBe(false)
+    expect(dailyUvDue(17, 7, window, QUIET)).toBe(false)
   })
 
   it('is never due in quiet hours', () => {
@@ -118,21 +122,21 @@ describe('dailyUvMessage', () => {
 
   it('names the protection times, the peak and the place', () => {
     expect(dailyUvMessage({ window, city: 'Los Angeles', localHour: 7 })).toEqual({
-      title: '☀️ Protect from 9:10am to 4:25pm today',
-      body: 'UV peaks at 8.4 (Very high) around 1pm in Los Angeles. Sunscreen, a hat, sunglasses and shade while the UV is moderate or higher. Recheck current conditions.',
+      title: '☀️ Protect from 9:40am to 4:55pm today',
+      body: 'UV peaks at 8.4 (Very high) around 2pm in Los Angeles. Sunscreen, a hat, sunglasses and shade while the UV is moderate or higher. Recheck current conditions.',
     })
   })
 
   it('says until when once protection is already needed', () => {
     expect(dailyUvMessage({ window, city: '', localHour: 10 }).title).toBe(
-      '☀️ Protect until 4:25pm today',
+      '☀️ Protect until 4:55pm today',
     )
     expect(dailyUvMessage({ window, city: ' ', localHour: 10 }).body).toContain('in your area.')
   })
 
   it('follows the 24-hour clock', () => {
     expect(dailyUvMessage({ window, city: 'Berlin', localHour: 7, clock: '24h' }).title).toBe(
-      '☀️ Protect from 09:10 to 16:25 today',
+      '☀️ Protect from 09:40 to 16:55 today',
     )
   })
 })

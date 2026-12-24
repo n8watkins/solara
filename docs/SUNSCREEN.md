@@ -26,6 +26,7 @@ Nothing new is stored: the amount follows an activity's preset, and the SPF foll
 Each planned activity says whether it fits the burn time, and what makes it fit (`burnFit` in `packages/core/src/sun-safety.ts`).
 
 - **The UV:** the highest UV the skin gets during the activity's recommended slot: each hour's planning UV (clear sky unless the activity counts on clouds, with its shade and surface), over every hour the slot touches.
+  An hour counts at its higher edge, halfway to its higher neighbour's mean (`hourlyUV` in `packages/core/src/forecast.ts`), since the UV climbs well past an hour's mean on a rising morning.
   Without a slot, and for the briefing's lowest-UV window, the activity is placed where that UV is lowest inside the window.
 - **The skin type:** the plan's; in a group, the most sensitive person's.
 - **A margin:** an activity fits a burn time only while it lasts at most two thirds of it (`FIT_MARGIN`, default, owner may change).
@@ -44,6 +45,8 @@ Each planned activity says whether it fits the burn time, and what makes it fit 
 
 - The sunscreen timer's "How much sunscreen?" disclosure: today's SPF advice, the whole-body amount, the teaspoon rule and when to reapply.
 - The sunscreen timer's disclosure also names what else to wear at today's UV.
+  Its UV is the clear sky's and says so ("under a clear sky, UV can reach 10.8"), since the briefing beside it names the forecast's peak, which can be lower.
+- The "No forecast yet" screen: the advice for a very high UV (SPF 50+, what to wear, when to reapply), as there is no UV to judge by.
 - Each activity card's "Sunscreen" row ("about 5 tsp for face, arms, legs"), when the activity is planned for UV 3 or more or its slot needs sunscreen to fit.
 - Each activity card's fit line, in its recommended slot (or on the card when the slot is on the calendar or there is only a best window): "Fits without sunscreen: you'd burn in about 1 h 10 min." (under UV 3), "Use SPF 30+ at this UV: without it you'd burn in about 1 h 10 min.", "Fits with SPF 50+, reapplied every 2 h: without it you'd burn in about 38 min.", "Too long even with SPF 50+ (you'd burn in about 1 h 35 min): split it, or move it to 5pm-5:45pm."
 - The hero's slot, with the same line, only when it needs sunscreen or is too long.

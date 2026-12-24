@@ -57,7 +57,7 @@ test('calendar: scheduled items read differently from suggested windows', async 
   await expect(block).toBeVisible()
   // The window that holds it recedes to a tint; other windows stay solid.
   await expect(
-    today.getByRole('button', { name: 'Running, Today, 6pm–8pm, peak UV 3.1' }),
+    today.getByRole('button', { name: 'Running, Today, 6pm–8pm, peak UV 3.2' }),
   ).toHaveAttribute('data-soft', 'true')
   await expect(today.locator('[data-testid="calendar-chip"][data-soft]')).toHaveCount(1)
 

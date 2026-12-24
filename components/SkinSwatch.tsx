@@ -6,7 +6,7 @@ export default function SkinSwatch({ skin, size = 22 }: { skin: SkinType; size?:
   return (
     <span
       aria-hidden="true"
-      className="inline-block shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.14)]"
+      className="inline-block shrink-0 forced-color-adjust-none rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.14)]"
       style={{ width: size, height: size, background: SKIN_SWATCHES[skin] }}
     />
   )

@@ -72,10 +72,15 @@ export function cloudNote({ uv, clearSky }: CloudEffect): string {
   return m.cloudNote(formatUV(uv), formatUV(clearSky))
 }
 
-/** One hour of forecast: UV with the forecast clouds, and under a clear sky when known. */
+/**
+ * One hour of forecast: its mean UV with the forecast clouds, and under a clear sky when
+ * known, and the highest each reaches within the hour (hourlyUV in forecast.ts).
+ */
 export interface SkyHour {
   uv: number
   clearSkyUV?: number | null
+  highUV?: number | null
+  clearSkyHighUV?: number | null
 }
 
 /**
@@ -91,15 +96,28 @@ export function skyUV(hour: SkyHour, cloudSensitive?: boolean | null): number {
 }
 
 /**
- * The UV one hour is planned against for an activity: the sky UV (clouds counted
- * once, see skyUV) through the activity's shade and surface (exposure.ts). Every
+ * The highest sky UV within the hour, clouds counted as in skyUV. While the sun climbs or
+ * sinks the UV passes well above the hour's mean, and a limit or a burn time judged by the
+ * mean would call a rising morning safe too long. Without the highs, skyUV.
+ */
+export function skyHighUV(hour: SkyHour, cloudSensitive?: boolean | null): number {
+  return Math.max(
+    skyUV(hour, cloudSensitive),
+    hour.highUV ?? 0,
+    cloudSensitive ? 0 : (hour.clearSkyHighUV ?? 0),
+  )
+}
+
+/**
+ * The UV one hour is planned against for an activity: the highest sky UV in it (clouds
+ * counted once, see skyHighUV) through the activity's shade and surface (exposure.ts). Every
  * surface that plans windows (the app, the calendar feed, the briefing) uses it.
  */
 export function planningUV(
   hour: SkyHour,
   activity: { cloudSensitive?: boolean | null } & ExposureSetting,
 ): number {
-  return exposedUV(skyUV(hour, activity.cloudSensitive), activity)
+  return exposedUV(skyHighUV(hour, activity.cloudSensitive), activity)
 }
 
 /** The parts of an activity that decide how it plans each hour. */

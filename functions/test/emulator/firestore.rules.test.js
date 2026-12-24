@@ -441,7 +441,7 @@ describe('typed and size-capped preference fields', () => {
     const location = { lat: 1, lon: 2, city: 'Seattle', region: 'WA', timezone: 'UTC' }
     // Since saved places are range-checked (ROADMAP item 54), 8 activities fit with 3 saved
     // places in one write (4 before); the app writes each long list on its own, but a tab
-    // from before that (ROADMAP item 57) writes them together after edits made offline.
+    // from before that (ROADMAP item 58) writes them together after edits made offline.
     await assertSucceeds(
       ref.update({
         activities: Array.from({ length: 8 }, (_, i) => fullActivity(i)),

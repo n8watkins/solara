@@ -13,8 +13,11 @@ import type { ForecastData } from './types'
 import { isIsoDate, isValidTimeZone } from './time'
 
 export const CACHE_KEY = 'solara_forecast'
-/** Bump when the stored shape changes; older stores are discarded, not migrated. */
-export const CACHE_VERSION = 2
+/**
+ * Bump when the stored shape or its meaning changes; older stores are discarded, not
+ * migrated. 3: each hour's UV is that hour's own (hourlyUV), not the hour before's.
+ */
+export const CACHE_VERSION = 3
 /** Keys of earlier, unversioned caches, removed on sight. */
 const LEGACY_KEYS = ['solara_weather']
 /** Locations kept; the least recently fetched entry is evicted first. */
@@ -56,6 +59,8 @@ const OPTIONAL_HOUR_FIELDS = {
   date: (value: unknown) => typeof value === 'string',
   cloudCover: isFinite,
   clearSkyUV: isUV,
+  highUV: isUV,
+  clearSkyHighUV: isUV,
   // Added later without a version bump: optional, so a forecast cached before them still
   // loads (and plans on UV alone until the next refresh).
   rainChance: (value: unknown) => isFinite(value) && value >= 0 && value <= 100,

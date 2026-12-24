@@ -21,8 +21,8 @@ test.describe('logic checks', () => {
     // The briefing leads with tomorrow, so "Sun is down" heads one card only.
     const briefing = page.getByTestId('daily-briefing')
     await expect(briefing).toContainText('Tomorrow at a glance')
-    await expect(briefing).toContainText('UV peaks at 9.7 (Very high) around 1pm')
-    await expect(briefing).toContainText('Lowest-UV window: Running 6am–9am')
+    await expect(briefing).toContainText('UV peaks at 9.8 (Very high) around 1pm')
+    await expect(briefing).toContainText('Lowest-UV window: Running 6am–8am')
     await expect(page.getByTestId('hero-empty')).toHaveCount(0)
     await expect(page.getByText('Sun is down')).toHaveCount(1)
     // When UV returns is said once, in the readout (REVIEW4): no burn and vitamin D
