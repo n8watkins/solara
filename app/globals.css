@@ -533,3 +533,18 @@
     }
   }
 }
+
+/* Forced colors (Windows high contrast) replace fills and drop shadows, which is how a
+   chosen option, day or hour shows. A thick Highlight border stands in; outside the
+   layers, so it wins over the border utilities. */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  .segmented-option:has(input:checked) {
+    border: 4px solid Highlight;
+  }
+  [role='option'][aria-selected='true'],
+  [role='tab'][aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

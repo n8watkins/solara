@@ -26,10 +26,13 @@ export default {
   answer5: '¿No lo sabes? Responde 5 preguntas rápidas',
   setupSaveFailed: 'No se pudo guardar tu configuración. Revisa tu conexión y vuelve a intentarlo.',
   finishSettingUp: 'Termina de configurar',
+  saving: 'Guardando…',
   finishSetup: 'Terminar',
   allSet: '¡Todo listo!',
   allSetLead:
     'Mira ahora los horarios de UV más bajo de hoy. Tu plan se guarda en este navegador; inicia sesión para tenerlo en todos tus dispositivos.',
+  allSetLeadNoForecast:
+    'El pronóstico no carga en este momento y Solara lo sigue intentando. Tu plan se guarda en este navegador; inicia sesión para tenerlo en todos tus dispositivos.',
   seeTodaysPlan: 'Ver el plan de hoy',
   signInToSolara: 'Inicia sesión en Solara',
   signInLead: 'Recupera tu plan guardado y tus horarios de sol en cualquier dispositivo.',
@@ -56,6 +59,9 @@ export default {
   addAgain: 'Puedes volver a agregar cualquiera de estos cuando quieras.',
   gotIt: 'Entendido',
   noForecastYet: 'Todavía no hay pronóstico',
+  noForecastProtect:
+    '¿Vas a salir de día antes de que cargue? Protege tu piel como si el UV fuera muy alto:',
+  noForecastSpf: spf => `Usa protector solar FPS ${spf}+ de amplio espectro.`,
   install: 'Instalar',
   installLead: 'Un toque cada mañana para revisar tu horario de sol.',
   installSolara: 'Instalar Solara',
@@ -148,5 +154,7 @@ export const needsReview: (keyof typeof setup)[] = [
   'skinDescDark',
   'burnNoteLive',
   'burnNoteReference',
+  'noForecastProtect',
+  'noForecastSpf',
   'serverUsesHome',
 ]

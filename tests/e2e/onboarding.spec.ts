@@ -278,3 +278,116 @@ test('says when no place matches what was typed', async ({ page }) => {
   )
   expect(searches).toEqual(['Zzyzx'])
 })
+
+/** Two cities whose forecast each test answers as it needs. */
+async function twoCities(page: Page) {
+  const city = (name: string, latitude: number) => ({
+    name,
+    country: 'Testland',
+    latitude,
+    longitude: 10,
+  })
+  await page.unroute('https://geocoding-api.open-meteo.com/**')
+  await page.route('https://geocoding-api.open-meteo.com/**', async route => {
+    const name = new URL(route.request().url()).searchParams.get('name') ?? ''
+    await route.fulfill({
+      json: { results: [name.startsWith('Osl') ? city('Oslo', 59.91) : city('Lima', -12.05)] },
+    })
+  })
+}
+
+test("a new city never shows the last city's UV when its own cannot load", async ({ page }) => {
+  await twoCities(page)
+  await page.unroute('https://api.open-meteo.com/**')
+  await page.route('https://api.open-meteo.com/**', route =>
+    new URL(route.request().url()).searchParams.get('latitude')?.startsWith('59')
+      ? route.fulfill({ status: 503 })
+      : route.fulfill({ json: { current: { uv_index: 7 } } }),
+  )
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'Not now' }).click()
+  const field = page.getByLabel('City or location')
+  await field.fill('Lima')
+  await page.getByRole('button', { name: 'Go' }).click()
+  await expect(page.getByText('7.0', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+
+  await field.fill('Oslo')
+  await page.getByRole('button', { name: 'Go' }).click()
+  await expect(page.getByRole('heading', { name: 'Your skin type' })).toBeVisible()
+  await expect(page.getByTestId('skin-burn-note')).toHaveText(
+    'Times are rough minutes to a burn without sunscreen at UV 10.0 (very high).',
+  )
+  // Nor does the last step promise today's windows without a forecast.
+  await page.getByRole('button', { name: /Continue/ }).click()
+  await expect(page.getByText("The forecast isn't loading right now")).toBeVisible()
+  await expect(page.getByText("See today's lower-UV windows now.")).toHaveCount(0)
+})
+
+test('a slow "Use my location" does not replace a city picked meanwhile', async ({ page }) => {
+  await twoCities(page)
+  await page.addInitScript(() => {
+    // Answers only when the test says so.
+    navigator.geolocation.getCurrentPosition = success => {
+      Object.assign(window, {
+        answerLocation: () =>
+          success({ coords: { latitude: 1, longitude: 2 } } as GeolocationPosition),
+      })
+    }
+  })
+  await page.route('https://nominatim.openstreetmap.org/**', route =>
+    route.fulfill({ json: { address: { city: 'Elsewhere' } } }),
+  )
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'Not now' }).click()
+  await page.getByRole('button', { name: 'Use my location' }).click()
+  await page.getByLabel('City or location').fill('Lima')
+  await page.getByRole('option', { name: /Lima/ }).click()
+  await expect(page.getByText('Lima', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /Continue/ }).click()
+  await page.evaluate(() => (window as unknown as { answerLocation: () => void }).answerLocation())
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('heading', { name: 'Your skin type' })).toBeVisible()
+  await page.getByRole('button', { name: /Continue/ }).click()
+  await page.getByRole('button', { name: /See today's plan/ }).click()
+  await expect(page.getByRole('banner').getByText('Lima')).toBeVisible()
+})
+
+test('each setup step, and the dashboard after it, takes the focus', async ({ page }) => {
+  // Short enough that the last step's button is only reached by scrolling.
+  await page.setViewportSize({ width: 320, height: 400 })
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'Not now' }).click()
+  await page.getByLabel('City or location').fill('Pasadena')
+  await page.getByRole('button', { name: 'Go' }).click()
+  await expect(page.getByRole('heading', { name: /UV index right now in/ })).toBeFocused()
+  await page.getByRole('button', { name: /Continue/ }).click()
+  await expect(page.getByRole('heading', { name: 'Your skin type' })).toBeFocused()
+  await page.getByRole('button', { name: /Continue/ }).click()
+  await expect(page.getByRole('heading', { name: "You're all set" })).toBeFocused()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Your skin type' })).toBeFocused()
+  await page.getByRole('button', { name: /Continue/ }).click()
+  await page.getByRole('button', { name: /See today's plan/ }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('forced colors still show the chosen skin type and the progress', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto('/app/')
+  await page.getByRole('button', { name: 'Not now' }).click()
+  await page.getByLabel('City or location').fill('Pasadena')
+  await page.getByRole('button', { name: 'Go' }).click()
+  await page.getByRole('button', { name: /Continue/ }).click()
+  const width = (name: RegExp) =>
+    page.getByRole('button', { name }).evaluate(el => getComputedStyle(el).borderTopWidth)
+  await expect.poll(() => width(/^Fair/)).toBe('4px')
+  expect(await width(/^Medium/)).toBe('1px')
+  const fills = await page
+    .getByRole('progressbar')
+    .locator('div')
+    .evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor))
+  expect(fills[0]).toBe(fills[1])
+  expect(fills[2]).not.toBe(fills[1])
+})

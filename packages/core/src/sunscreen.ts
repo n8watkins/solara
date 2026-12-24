@@ -119,7 +119,7 @@ export { spfAdvice, type SpfAdvice, type SpfReason } from './sun-safety'
 
 /**
  * The advice in a sentence, for a day whose UV peaks at `uv`: "SPF 50+ broad spectrum:
- * UV reaches 9.1 (Very high) today." Durations and UV values in the app's one style.
+ * under a clear sky, UV can reach 9.1 (Very high) today." Durations and UV values in the app's one style.
  */
 export function spfAdviceText(advice: SpfAdvice, uv: number, skin: SkinType): string {
   const reading = `${formatUV(uv)} (${uvLabel(uv)})`
