@@ -18,6 +18,9 @@ export default defineMessages('calendar', {
   noOtherStart: 'No other lower-UV start time is left on this day for this activity.',
   cancel: 'Cancel',
   saveTime: 'Save time',
+  /** A window under way, where its start time would be on a calendar chip. */
+  chipStartsNow: 'now',
+  saving: 'Saving…',
   scheduledPill: '✓ Scheduled',
   selectWindow:
     'Select a window to share it or add it to your calendar. Forecast-based planning estimate only; recheck current UV and use appropriate sun protection.',

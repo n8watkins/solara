@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { User } from 'firebase/auth'
 import { createAccountPrefs } from '@/lib/account-prefs'
@@ -49,6 +49,28 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
   const [uvCity, setUvCity] = useState('')
   const [uvSunUp, setUvSunUp] = useState(false)
   const [skinType, setSkinType] = useState<SkinType>('fair')
+  // Counts the places asked for, so only the latest one's answer is used: a slow
+  // "Use my location" never replaces a city picked meanwhile.
+  const lookup = useRef(0)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const shownStep = useRef<OnboardingStep>(step)
+
+  // The button that was pressed goes away with its step, so focus moves to the new
+  // step's heading: a screen reader reads it, and Tab goes on from there.
+  useEffect(() => {
+    if (shownStep.current === step) return
+    shownStep.current = step
+    cardRef.current?.querySelector('h1')?.focus()
+  }, [step])
+
+  /** A new place was asked for: nothing of the last one, its UV included, stays. */
+  function startLookup(): number {
+    setGeoError(null)
+    setUvNow(null)
+    setLocLoad(true)
+    lookup.current += 1
+    return lookup.current
+  }
 
   const answers: UserPreferences | null = location
     ? { ...defaultPrefs(location), skinType, onboardingComplete: true }
@@ -60,21 +82,23 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
       setGeoError(geolocationErrorMessage(null))
       return
     }
-    setLocLoad(true)
+    const id = startLookup()
     async function resolvePosition(pos: GeolocationPosition) {
       try {
         const loc = await locationFromCoordinates(pos.coords.latitude, pos.coords.longitude)
+        if (id !== lookup.current) return
         setLocation(loc)
-        await fetchUVPreview(loc)
+        await fetchUVPreview(loc, id)
       } catch {
-        setGeoError(geolocationErrorMessage(2))
+        if (id === lookup.current) setGeoError(geolocationErrorMessage(2))
       } finally {
-        setLocLoad(false)
+        if (id === lookup.current) setLocLoad(false)
       }
     }
     navigator.geolocation.getCurrentPosition(
       pos => void resolvePosition(pos),
       error => {
+        if (id !== lookup.current) return
         setGeoError(geolocationErrorMessage(error.code))
         setLocLoad(false)
       },
@@ -83,13 +107,12 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
   }
 
   async function handlePlaceChosen(loc: Location) {
-    setGeoError(null)
-    setLocLoad(true)
+    const id = startLookup()
     try {
       setLocation(loc)
-      await fetchUVPreview(loc)
+      await fetchUVPreview(loc, id)
     } finally {
-      setLocLoad(false)
+      if (id === lookup.current) setLocLoad(false)
     }
   }
 
@@ -123,9 +146,11 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
   }
 
   // The live UV is a preview only: when it cannot load, setup moves on to skin type.
-  async function fetchUVPreview(loc: Location) {
+  async function fetchUVPreview(loc: Location, id: number) {
     try {
-      setUvNow(await fetchCurrentUV(loc))
+      const uv = await fetchCurrentUV(loc)
+      if (id !== lookup.current) return
+      setUvNow(uv)
       setUvCity(loc.city)
       // Whether the sun is up there now; a place without a known zone falls back to the UV.
       setUvSunUp(
@@ -133,7 +158,7 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
       )
       setStep('uvpreview')
     } catch {
-      setStep('skin')
+      if (id === lookup.current) setStep('skin')
     }
   }
 
@@ -176,14 +201,17 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
                 key={i}
                 className={clsx(
                   'h-1 w-[26px] rounded-[2px]',
-                  i <= progress ? 'bg-accent' : 'bg-ink-3/35',
+                  // Forced colors drop these fills, so system colors stand in.
+                  i <= progress
+                    ? 'bg-accent forced-colors:bg-[Highlight]'
+                    : 'bg-ink-3/35 forced-colors:bg-[GrayText]',
                 )}
               />
             ))}
           </div>
         </div>
 
-        <div className="card sm:px-7 sm:py-6">
+        <div ref={cardRef} className="card sm:px-7 sm:py-6">
           {step === 'location' && (
             <LocationStep
               city={cityInput}
@@ -220,6 +248,7 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
             <FinishStep
               user={user}
               answers={answers}
+              forecastKnown={uvNow !== null}
               onStartAsGuest={() => {
                 // Asks the browser to keep the guest plan (REVIEW10 VERIFY10 N4).
                 void requestPersistentStorage()

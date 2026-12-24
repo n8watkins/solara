@@ -56,9 +56,11 @@ export default function UVCard({
   const confidence = forecastConfidence(daysAhead)
   return (
     <div className="card">
-      <p className="mb-3 text-[16px] font-[650] text-ink">
-        <Tooltip text={m.uvByHourHelp}>{m.uvByHour}</Tooltip>
-      </p>
+      <div className="mb-3 text-[16px] font-[650] text-ink">
+        <Tooltip text={m.uvByHourHelp}>
+          <h2>{m.uvByHour}</h2>
+        </Tooltip>
+      </div>
 
       {/* The one readout for the focused hour. It sits above the arc and strip so a
           finger scrubbing below never covers it, and keeps a fixed two-row layout:

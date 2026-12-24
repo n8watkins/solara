@@ -18,6 +18,9 @@ tester.run('no-literal-ui-text', rule as unknown as Rule.RuleModule, {
     'const a = <p className="text-ink flex">{m.body}</p>',
     'const a = <input placeholder="https://… or webcal://…" />',
     'const a = <span>· – ✓ 42</span>',
+    "const a = <p>{busy ? m.saving : 'UV'}</p>",
+    "const a = <p>{kind === 'uv index' && m.title}</p>",
+    "const a = <p className={on ? 'text ink' : 'text muted'}>{m.body}</p>",
   ],
   invalid: [
     { code: 'const a = <p>Burn time</p>', errors: [{ messageId: 'literal' }] },
@@ -30,6 +33,10 @@ tester.run('no-literal-ui-text', rule as unknown as Rule.RuleModule, {
       errors: [{ messageId: 'literal' }],
     },
     { code: 'const a = <img alt={`Photo of ${x}`} />', errors: [{ messageId: 'literal' }] },
+    { code: "const a = <b>{busy ? 'Saving…' : m.save}</b>", errors: [{ messageId: 'literal' }] },
+    { code: "const a = <b>{busy && 'Detecting…'}</b>", errors: [{ messageId: 'literal' }] },
+    { code: 'const a = <>{x ?? `No results`}</>', errors: [{ messageId: 'literal' }] },
+    { code: "const a = <b title={on ? 'Hide' : m.show} />", errors: [{ messageId: 'literal' }] },
     { code: 'const a = <Upsell title="Save your plan" />', errors: [{ messageId: 'literal' }] },
   ],
 })

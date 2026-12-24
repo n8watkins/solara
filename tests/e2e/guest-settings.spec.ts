@@ -154,6 +154,9 @@ test('a forecast service that does not answer is named, with a retrying empty st
     "The forecast service isn't answering right now. Solara will try again in a minute.",
   )
   await expect(page.getByText(/connection/i)).toHaveCount(0)
+  // Someone going out anyway still learns what to wear.
+  await expect(empty).toContainText('Use SPF 50+ broad spectrum sunscreen.')
+  await expect(empty).toContainText('stay in the shade around midday')
 
   // Once it answers, "Try again now" brings the dashboard.
   await page.unroute('https://api.open-meteo.com/**')
