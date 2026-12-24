@@ -12,7 +12,7 @@
 //    it (tests/e2e/signed-in/playwright.config.ts).
 //
 // Usage: node tests/e2e/signed-in/run.mjs [playwright test args...]
-// Set PLAYWRIGHT_PORT to pin the test server's port. Needs Java 21 for the
+// Set PLAYWRIGHT_PORT to pin the test server's port. Needs Java 25 for the
 // Firestore emulator and `npm ci --prefix functions` for firebase-tools.
 import { spawn, spawnSync } from 'node:child_process'
 import {
