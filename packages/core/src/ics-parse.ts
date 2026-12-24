@@ -49,6 +49,8 @@ export const ICS_IMPORT_LIMITS = Object.freeze({
   maxWorkPerSeries: 20_000,
   /** Most RDATE values one VTIMEZONE observance keeps. */
   maxZoneDates: 200,
+  /** Most distinct TZIDs one file resolves; any other reads as an unknown time zone. */
+  maxTimeZones: 200,
   /** Recurring events are expanded this many days ahead (the longest forecast). */
   recurrenceDays: APP_FORECAST_DAYS,
   /** One-off events further ahead than this are skipped. */
@@ -439,10 +441,28 @@ interface Observance {
   dates: LocalDateTime[]
 }
 
+/** A moment (a wall-clock time read as UTC, ms) from which a zone keeps an offset. */
+interface Onset {
+  at: number
+  offset: number
+}
+
+/** The last of `onsets` (in order) that is not after `at`. */
+function lastOnset(onsets: readonly Onset[], at: number): Onset | null {
+  let low = 0
+  let high = onsets.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if ((onsets[middle] as Onset).at <= at) low = middle + 1
+    else high = middle
+  }
+  return onsets[low - 1] ?? null
+}
+
 /**
  * A zone defined only by its VTIMEZONE (its STANDARD and DAYLIGHT observances). Each
- * conversion draws on the file's work allowance; once it is spent, conversions use the
- * offsets found so far.
+ * conversion looks up the onsets given as dates and draws on the file's work allowance
+ * for those given by a rule; once it is spent, conversions use the offsets found so far.
  */
 function vtimezoneZone(
   component: Component,
@@ -473,33 +493,35 @@ function vtimezoneZone(
     observances.push({ start: start.local, offsetTo, rule, dates })
   }
   if (!observances.length) return null
-  const earliest = observances.reduce((a, b) =>
-    localAsUtc(a.start) <= localAsUtc(b.start) ? a : b,
-  )
+  const earliest = observances
+    .map(obs => ({ at: localAsUtc(obs.start), offset: obs.offsetTo }))
+    .reduce((a, b) => (a.at <= b.at ? a : b))
+  // Put in order once, so that a zone listing every change it ever had stays quick to
+  // read. The sort keeps the file's order for equal times, and the first of them counts.
+  const dated = observances
+    .flatMap(({ start, dates, offsetTo }): Onset[] =>
+      [start, ...dates].map(local => ({ at: localAsUtc(local), offset: offsetTo })),
+    )
+    .sort((a, b) => a.at - b.at)
+    .filter((onset, i, sorted) => onset.at !== sorted[i - 1]?.at)
   return {
     name: displayName,
     toInstant(local) {
       const at = localAsUtc(local)
-      let best: { onset: number; offset: number } | null = null
-      const consider = (onset: number, offset: number) => {
-        if (onset <= at && (!best || onset > best.onset)) best = { onset, offset }
-      }
+      let best = lastOnset(dated, at)
       for (const obs of observances) {
-        consider(localAsUtc(obs.start), obs.offsetTo)
-        if (!work.spend(1 + obs.dates.length)) continue
-        for (const date of obs.dates) consider(localAsUtc(date), obs.offsetTo)
         if (!obs.rule) continue
+        if (!work.spend(1)) break
         const fromDay = civilDay(local.year - 1, 1, 1)
         const options = { fromDay, maxPeriods: 400, budget: work }
         for (const onset of expandRrule(obs.rule, obs.start, options)) {
           const ms = localAsUtc(onset)
           if (ms > at) break
           if (obs.rule.until && 'instant' in obs.rule.until && ms > obs.rule.until.instant) break
-          consider(ms, obs.offsetTo)
+          if (!best || ms > best.at) best = { at: ms, offset: obs.offsetTo }
         }
       }
-      const offset = (best as { offset: number } | null)?.offset ?? earliest.offsetTo
-      return at - offset
+      return at - (best ?? earliest).offset
     },
   }
 }
@@ -510,12 +532,16 @@ interface ZoneContext {
   cache: Map<string, Zone | null>
   /** The file's work allowance (ICS_IMPORT_LIMITS.maxWork). */
   work: ExpansionBudget
+  /** The TZIDs the file has used, in any of its calendars (ICS_IMPORT_LIMITS.maxTimeZones). */
+  tzids: Set<string>
 }
 
 /** The zone a TZID names, or null when it cannot be resolved. */
 function resolveTzid(tzid: string, context: ZoneContext): Zone | null {
   const cached = context.cache.get(tzid)
   if (cached !== undefined) return cached
+  if (!context.tzids.has(tzid) && context.tzids.size >= ICS_IMPORT_LIMITS.maxTimeZones) return null
+  context.tzids.add(tzid)
   const name: string = tzid.trim()
   const lower = name.toLowerCase()
   let zone: Zone | null = null
@@ -718,6 +744,7 @@ export function parseIcs(text: string, { now, defaultTimeZone }: IcsParseOptions
   let tooComplex = 0
   let unknownTimeZone = 0
   const work = new ExpansionBudget(ICS_IMPORT_LIMITS.maxWork)
+  const tzids = new Set<string>()
   const cancelled: IcsCancellation[] = []
   const series: IcsSeriesCoverage[] = []
   const horizon = now + ICS_IMPORT_LIMITS.recurrenceDays * 86_400_000
@@ -738,6 +765,7 @@ export function parseIcs(text: string, { now, defaultTimeZone }: IcsParseOptions
       defaultZone: fallback === 'UTC' ? UTC_ZONE : ianaZone(fallback),
       cache: new Map(),
       work,
+      tzids,
     }
 
     // Masters and their RECURRENCE-ID overrides, by UID.
