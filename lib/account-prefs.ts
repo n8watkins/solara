@@ -1,12 +1,7 @@
-// The account document in Firestore (users/{uid}): reading it, creating it for a new
-// account from setup answers or a guest plan, and saving Settings to it. Apart from
-// lib/prefs.ts (the browser copy), so a guest's first load never carries it; Firestore
-// itself loads on demand (lib/firebase.ts).
-import {
-  clientPreferencesUpdate,
-  isWritablePreferences,
-  NewerPreferencesVersionError,
-} from '@solara/core'
+// The account document in Firestore (users/{uid}): reading it, and creating it for a new
+// account from setup answers or a guest plan (lib/account-save.ts saves changes to it).
+// Apart from lib/prefs.ts (the browser copy), so a guest's first load never carries it;
+// Firestore itself loads on demand (lib/firebase.ts).
 import { samePlace } from '@solara/core/coordinates'
 import { TIER_LIMITS } from '@solara/core/tiers'
 import { loadFirebase } from './firebase'
@@ -113,35 +108,4 @@ export async function createAccountPrefs(
     tx.set(ref, { ...fresh })
     return fresh
   })
-}
-
-/**
- * Saves preferences to the account document with one write of the client-owned fields
- * (`uid` and `tier` belong to the server once the account exists). If the document does
- * not exist yet, it is created from onboarding answers only (see `createAccountPrefs`).
- *
- * Throws NewerPreferencesVersionError for preferences read from a newer schema version.
- */
-export async function saveFirestorePrefs(uid: string, prefs: UserPreferences): Promise<void> {
-  const db = (await loadFirebase())?.db
-  if (!db) return
-  if (!isWritablePreferences(prefs)) throw new NewerPreferencesVersionError(prefs.schemaVersion)
-  const normalized = normalizePrefs({ ...prefs, uid })
-  if (!normalized) throw new Error('Preferences are missing a valid location')
-  const [{ doc, getDoc, updateDoc }, { FirebaseError }] = await Promise.all([
-    import('firebase/firestore'),
-    import('firebase/app'),
-  ])
-  const ref = doc(db, 'users', uid)
-  try {
-    // updateDoc replaces the named top-level fields and never creates the document.
-    // (A merging setDoc would deep-merge maps, keeping a stale location.timezone.)
-    await updateDoc(ref, clientPreferencesUpdate(normalized))
-  } catch (error) {
-    // The rules deny an update of a missing document rather than reporting not-found,
-    // so check before falling back to creating it.
-    if (!(error instanceof FirebaseError) || error.code !== 'permission-denied') throw error
-    if ((await getDoc(ref)).exists()) throw error
-    await createAccountPrefs(uid, prefs)
-  }
 }

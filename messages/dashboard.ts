@@ -108,7 +108,8 @@ export default defineMessages('dashboard', {
   accountLoadFailed: 'Could not load the account',
   syncNewerVersion:
     'Solara was updated in another tab or device. Reload to keep editing your settings.',
-  syncFailed: 'Saved on this device, but cloud sync failed. Retry when your connection returns.',
+  syncFailed:
+    'Saved on this device, but cloud sync failed. Solara will try again when your connection returns.',
 
   checkoutUnreachable: 'Could not confirm your subscription. Check your connection and refresh.',
 

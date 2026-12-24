@@ -109,7 +109,7 @@ export default {
   syncNewerVersion:
     'Solara se actualizó en otra pestaña o dispositivo. Recarga para seguir editando tu configuración.',
   syncFailed:
-    'Se guardó en este dispositivo, pero falló la sincronización con la nube. Reintenta cuando vuelvas a tener conexión.',
+    'Se guardó en este dispositivo, pero falló la sincronización con la nube. Solara volverá a intentarlo cuando vuelvas a tener conexión.',
 
   checkoutUnreachable:
     'No se pudo confirmar tu suscripción. Revisa tu conexión y actualiza la página.',
