@@ -17,7 +17,8 @@ export function buildGapWeather(): WeatherResponse {
   const known = raw.hourly.uv_index.filter((uv): uv is number => uv !== null)
   const peak = Math.max(...known)
   const uv = raw.hourly.time.map((time, i) => {
-    const hour = Number(time.slice(11, 13))
+    // The hour a label's UV covers: the one before it.
+    const hour = Number(time.slice(11, 13)) - 1
     const value = raw.hourly.uv_index[i] ?? null
     if (value === null || (hour >= UV_GAP.from && hour < UV_GAP.to)) return null
     return Math.round((value / peak) * OVERCAST_PEAK_UV * 10) / 10

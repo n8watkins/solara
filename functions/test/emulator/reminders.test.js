@@ -335,10 +335,11 @@ describe('reapply reminder push', () => {
 })
 
 describe('daily UV push for Free accounts', () => {
-  const DAY_START = Date.parse('2026-06-15T00:00:00Z')
+  // 6pm in Los Angeles, after its protection has ended for the day.
+  const DAY_START = Date.parse('2026-06-15T01:00:00Z')
 
   /**
-   * UV peaks at 8 at 1pm local, 6.5 at noon and 2pm. `low` keeps it under 3 all day, even
+   * UV is 8 in the hour from 1pm local, 6.5 from noon and 2pm. `low` keeps it under 3 all day, even
    * under a clear sky; `overcast` keeps the forecast under 3 with clouds that a clear sky
    * would take away (a quarter of the clear-sky UV, which is the full curve).
    */
@@ -353,7 +354,8 @@ describe('daily UV push for Free accounts', () => {
       const date = new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10)
       for (let hour = 0; hour < 24; hour++) {
         time.push(`${date}T${String(hour).padStart(2, '0')}:00`)
-        const value = Math.max(0, 8 - Math.abs(hour - 13) * 1.5)
+        // Open-Meteo labels an hour's UV with its end: 1pm's hour is on 2pm's label.
+        const value = Math.max(0, 8 - Math.abs(hour - 14) * 1.5)
         uv.push(low ? Math.min(value, 2) : overcast ? value / 4 : value)
         clearSky.push(low ? Math.min(value, 2) : value)
       }
@@ -439,7 +441,7 @@ describe('daily UV push for Free accounts', () => {
     assert.equal(sends.length, 1)
     const [message] = sends[0].messages
     // The times are the clear sky's, and the cloudy forecast stays as context.
-    assert.match(message.data.title, /^☀️ Protect from 9:20am to 4:40pm today$/)
+    assert.match(message.data.title, /^☀️ Protect from 9:50am to 5:10pm today$/)
     assert.match(
       message.data.body,
       /UV peaks at 2\.0 \(Low\) around 1pm in Los Angeles, or 8\.0 if the sky clears\. Sunscreen, a hat, sunglasses and shade in case the sky clears\./,
@@ -458,7 +460,7 @@ describe('daily UV push for Free accounts', () => {
     assert.equal(device.data.title, message.data.title)
     const [english] = messaging.sentTo('auto')[0].messages
     assert.match(english.data.title, /^☀️ Protect /)
-    assert.equal(message.data.title, '☀️ Protégete hoy de 9:20\u00a0a.m. a 4:40\u00a0p.m.')
+    assert.equal(message.data.title, '☀️ Protégete hoy de 9:50\u00a0a.m. a 5:10\u00a0p.m.')
     assert.equal(
       message.data.body,
       'El UV llega a su máximo de 8.0 (Muy alto) hacia la 1\u00a0p.m. en Los Angeles. Protector solar, sombrero, lentes de sol y sombra mientras el UV sea moderado o más alto. Vuelve a revisar las condiciones actuales.',

@@ -27,7 +27,7 @@ test('shares an activity window as a link that opens the plan', async ({
     date: '2026-06-15',
     from: '18',
     to: '20',
-    uv: '3.1',
+    uv: '3.2',
   })
 
   // The recipient sees the plan, without needing an account.

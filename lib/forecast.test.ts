@@ -32,7 +32,8 @@ function rawPayload(days: number, timezone: string | null = TZ) {
     const ds = addDays(FIRST_DAY, d)
     for (let h = 0; h < 24; h++) {
       time.push(`${ds}T${String(h).padStart(2, '0')}:00`)
-      uv_index.push(h) // uv == hour, easy to assert
+      // Labels carry the hour before's mean, so each parsed hour's uv == its hour.
+      uv_index.push(Math.max(0, h - 1))
       temperature_2m.push(20.04) // stored as 20.0 °C
       weathercode.push(0)
       cloudcover.push(h * 4) // 0..92
@@ -110,7 +111,7 @@ describe('parseForecast', () => {
   it('keeps the clear-sky UV, never below the forecast UV', () => {
     const raw = rawPayload(1)
     const clear = raw.hourly.uv_index.map(uv => uv + 3)
-    clear[8] = 1 // below the forecast's 8: the provider's rounding, not a real gap
+    clear[9] = 1 // 8:00's (labelled 9:00), below the forecast's 8: the provider's rounding, not a real gap
     const r = parseForecast(
       { ...raw, hourly: { ...raw.hourly, uv_index_clear_sky: clear } },
       { days: 1 },
@@ -284,7 +285,8 @@ describe('a forecast across a daylight saving change (REVIEW10 VERIFY10 N1)', ()
     for (let i = 0; i < 7 * 24; i++) {
       const instant = Date.parse('2026-03-05T05:00:00Z') + i * 3_600_000
       time.push(new Date(instant - 5 * 3_600_000).toISOString().slice(0, 16))
-      const fromNoon = Math.abs(new Date(instant).getUTCHours() - 17)
+      // Each label carries the mean of the hour before it.
+      const fromNoon = Math.abs(new Date(instant - 3_600_000).getUTCHours() - 17)
       uv_index.push(Math.max(0, 6 - fromNoon))
       temperature_2m.push(10)
       weathercode.push(0)

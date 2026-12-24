@@ -90,7 +90,8 @@ function liveForecast(timeZone: string, now: number) {
     const date = new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10)
     for (let hour = 0; hour < 24; hour++) {
       time.push(`${date}T${String(hour).padStart(2, '0')}:00`)
-      uv.push(uvAt(hour))
+      // Open-Meteo's UV is the mean of the hour before its label.
+      uv.push(uvAt(hour - 0.5))
     }
   }
   const hour = localClock(now, timeZone).hour

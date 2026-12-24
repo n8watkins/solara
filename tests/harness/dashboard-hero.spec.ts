@@ -79,7 +79,7 @@ for (const [moment, hhmm] of Object.entries(MOMENTS)) {
         if (moment === 'dawn') {
           await expect(hero).toContainText('7:10am')
           await expect(hero).not.toContainText('Start now')
-          await expect(briefing).toContainText('Running 7:10am–11am')
+          await expect(briefing).toContainText('Running 7:10am–10am')
         } else {
           await expect(hero).toContainText('Start now')
           await expect(page.getByTestId('uv-readout')).toContainText(/^0\.\dLow\b/)

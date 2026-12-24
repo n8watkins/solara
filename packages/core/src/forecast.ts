@@ -88,7 +88,10 @@ export interface OpenMeteoPayload {
   hourly: {
     time: string[]
     uv_index?: (number | null)[]
-    /** UV under a cloudless sky; `uv_index` already includes the forecast clouds. */
+    /**
+     * UV under a cloudless sky; `uv_index` already includes the forecast clouds. Both are
+     * the mean of the hour BEFORE their label (hourlyUV moves them to the hour they cover).
+     */
     uv_index_clear_sky?: (number | null)[]
     temperature_2m?: (number | null)[]
     weathercode?: (number | null)[]
@@ -287,13 +290,101 @@ export function forecastClock(
   }
 }
 
+/** One hour's UV: its means, and the highest it is expected to reach within the hour. */
+export interface HourUVValues {
+  /** Mean UV over the hour, forecast clouds included. */
+  uv: number | null
+  /** Mean UV over the hour under a cloudless sky, when requested. */
+  clearSkyUV: number | null
+  /** The highest UV within the hour, at its higher edge (see hourlyUV). */
+  highUV: number | null
+  /** The same under a cloudless sky. */
+  clearSkyHighUV: number | null
+}
+
+const HOUR_MS = 3_600_000
+
+/** A time label as if it were UTC (epoch ms), only for finding the labels an hour apart. */
+function labelMs(time: unknown): number | null {
+  const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null
+  if (!match) return null
+  const ms = Date.parse(`${match[1]}T${match[2]}:${match[3]}:00Z`)
+  return Number.isFinite(ms) ? ms : null
+}
+
+/**
+ * The UV of the hour that starts at each time label, by the label's index.
+ *
+ * Open-Meteo's `uv_index` and `uv_index_clear_sky` are the mean of the hour BEFORE their
+ * label ("average of the preceding hour", https://open-meteo.com/en/docs), so the hour
+ * from 9:00 to 10:00 is the value labelled 10:00. Read as the 9:00 hour's, every morning
+ * looked about an hour safer than it is. Labels are matched by time, not by position, and
+ * an hour whose following label is missing (the forecast's last) is unknown, not guessed.
+ *
+ * The mean hides how far the UV climbs inside the hour, so each hour also carries its
+ * high: the UV where it meets its higher neighbour, taken halfway between the two means,
+ * and never below its own mean. Plans and burn times are judged by it (planningUV).
+ */
+export function hourlyUV(
+  hourly: Pick<OpenMeteoResponse['hourly'], 'time' | 'uv_index' | 'uv_index_clear_sky'>,
+): (index: number) => HourUVValues {
+  const labels = hourly.time.map(labelMs)
+  const indexAt = new Map<number, number>()
+  labels.forEach((ms, index) => {
+    if (ms !== null && !indexAt.has(ms)) indexAt.set(ms, index)
+  })
+  const mean = (series: (number | null)[] | undefined, start: number): number | null => {
+    const index = indexAt.get(start + HOUR_MS)
+    return index === undefined ? null : roundUV(series?.[index])
+  }
+  const high = (series: (number | null)[] | undefined, start: number): number | null => {
+    const own = mean(series, start)
+    if (own === null) return null
+    const before = mean(series, start - HOUR_MS) ?? own
+    const after = mean(series, start + HOUR_MS) ?? own
+    return roundUV(Math.max(own, (own + Math.max(before, after)) / 2))
+  }
+  return index => {
+    const start = labels[index]
+    if (start == null) return { uv: null, clearSkyUV: null, highUV: null, clearSkyHighUV: null }
+    return {
+      uv: mean(hourly.uv_index, start),
+      clearSkyUV: mean(hourly.uv_index_clear_sky, start),
+      highUV: high(hourly.uv_index, start),
+      clearSkyHighUV: high(hourly.uv_index_clear_sky, start),
+    }
+  }
+}
+
+/** The UV fields of a planned hour (SkyHour), as skyHourFields builds them. */
+export interface SkyHourFields {
+  uv: number
+  highUV: number
+  clearSkyUV?: number
+  clearSkyHighUV?: number
+}
+
+/**
+ * A row's UV as every planner reads it (the app, the calendar feed and the alerts). The
+ * clear-sky values are never below the forecast's, so a provider rounding gap reads as no
+ * effect, and are left out when the provider gave none. The row's `uv` must be known.
+ */
+export function skyHourFields(row: HourUVValues): SkyHourFields {
+  const uv = row.uv as number
+  const highUV = row.highUV ?? uv
+  if (row.clearSkyUV === null) return { uv, highUV }
+  return {
+    uv,
+    highUV,
+    clearSkyUV: Math.max(row.clearSkyUV, uv),
+    clearSkyHighUV: Math.max(row.clearSkyHighUV ?? row.clearSkyUV, highUV),
+  }
+}
+
 /** One hourly row of an Open-Meteo response, with unknown values as `null`. */
-export interface OpenMeteoHourlyRow {
+export interface OpenMeteoHourlyRow extends HourUVValues {
   date: string
   hour: number
-  uv: number | null
-  /** UV under a cloudless sky, when requested. */
-  clearSkyUV: number | null
   tempF: number | null
   weatherCode: number | null
   cloudCover: number | null
@@ -315,11 +406,13 @@ export function parseHourlyRows(raw: unknown): OpenMeteoHourlyRow[] {
 /**
  * Every hourly row of an already validated response (see parseHourlyRows), in the
  * place's wall clock (forecastClock). An hour the clock repeats on a daylight saving
- * change keeps its first row, so no date has the same hour twice.
+ * change keeps its first row, so no date has the same hour twice. The UV is that of the
+ * hour the row starts (hourlyUV).
  */
 export function hourlyRows(response: OpenMeteoResponse): OpenMeteoHourlyRow[] {
   const { hourly } = response
   const clock = forecastClock(response)
+  const uvOf = hourlyUV(hourly)
   const seen = new Set<string>()
   const rows: OpenMeteoHourlyRow[] = []
   hourly.time.forEach((time, index) => {
@@ -331,8 +424,7 @@ export function hourlyRows(response: OpenMeteoResponse): OpenMeteoHourlyRow[] {
     rows.push({
       date: at.date,
       hour: at.hour,
-      uv: roundUV(hourly.uv_index?.[index]),
-      clearSkyUV: roundUV(hourly.uv_index_clear_sky?.[index]),
+      ...uvOf(index),
       tempF: toFahrenheit(hourly.temperature_2m?.[index]),
       weatherCode: hourly.weathercode?.[index] ?? null,
       cloudCover: roundPercent(hourly.cloudcover?.[index]),

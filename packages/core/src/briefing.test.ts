@@ -12,7 +12,8 @@ function day(date: string, uv: number[]): BriefingDay {
   return { date, hourly: uv.map((value, i) => ({ hour: 6 + i, uv: value })) }
 }
 
-// 6am ... 8pm: a summer day that peaks at 10.3 at 1pm.
+// 6am ... 8pm: a summer day whose highest hour, 10.3, starts at 1pm. 2pm's 10 is above
+// 12pm's 9.5, so the UV peaks nearer 2pm.
 const SUMMER = [0, 0.6, 2, 3.9, 6, 8, 9.5, 10.3, 10, 9.3, 7.7, 5.5, 3.1, 1.1, 0]
 const MILD = [0, 0.3, 0.8, 1.4, 1.9, 2.2, 2.4, 2.4, 2.1, 1.7, 1.2, 0.7, 0.3, 0.1, 0]
 const TODAY = day('2026-06-15', SUMMER) // a Monday
@@ -59,11 +60,11 @@ describe('dailyBriefing', () => {
       activities: [run],
       skinType: 'fair',
     })
-    expect(briefing.peak).toEqual({ uv: 9.3, hour: 13, passed: false })
+    expect(briefing.peak).toEqual({ uv: 9.3, hour: 14, passed: false })
     expect(briefing.window).toEqual({ activity: 'Running', spans: [{ from: 6, to: 10 }] })
     expect(briefing.burnMins).toBe(16)
     expect(briefing.lines).toEqual({
-      peak: 'UV peaks at 9.3 (Very high) around 1pm',
+      peak: 'UV peaks at 9.3 (Very high) around 2pm',
       window: 'Lowest-UV window: Running 6am–10am',
       // 45 minutes from 6am, where the window's UV is lowest, fit unprotected (ROADMAP item
       // 55): item 50's warning, judged at the UV limit, no longer shows here.
@@ -72,15 +73,15 @@ describe('dailyBriefing', () => {
       burn: 'At the peak, unprotected skin like yours can burn in about 16\u00a0min',
       // Shade while very high or extreme; a hat, sunglasses and sunscreen from moderate.
       tip:
-        'Seek shade while UV is very high or extreme, from 11:10am\u00a0to\u00a03:40pm; ' +
-        'wear a hat, sunglasses and sunscreen from 8:20am\u00a0to\u00a06:10pm',
+        'Seek shade while UV is very high or extreme, from 11:40am\u00a0to\u00a04:10pm; ' +
+        'wear a hat, sunglasses and sunscreen from 8:50am\u00a0to\u00a06:40pm',
     })
     expect(briefing.fit).toMatchObject({ verdict: 'fits', uv: 0 })
     expect(briefing.text).toBe(
-      'Tomorrow: UV peaks at 9.3 (Very high) around 1pm. Lowest-UV window: Running 6am–10am. ' +
+      'Tomorrow: UV peaks at 9.3 (Very high) around 2pm. Lowest-UV window: Running 6am–10am. ' +
         'At the peak, unprotected skin like yours can burn in about 16 min. ' +
-        'Seek shade while UV is very high or extreme, from 11:10am to 3:40pm; ' +
-        'wear a hat, sunglasses and sunscreen from 8:20am to 6:10pm.',
+        'Seek shade while UV is very high or extreme, from 11:40am to 4:10pm; ' +
+        'wear a hat, sunglasses and sunscreen from 8:50am to 6:40pm.',
     )
   })
 
@@ -95,11 +96,12 @@ describe('dailyBriefing', () => {
     expect(briefing.peak?.passed).toBe(false)
     // The morning window has passed; the evening one is next.
     expect(briefing.window?.spans).toEqual([{ from: 18, to: 20 }])
-    // From 10am's 8.0 (between 9am's 6.0 and 11am's 9.5, 7.5 falls at 10:45) to after
-    // 4pm's 7.7 (7.5 falls at 4:06pm, so 4:10pm), as the shared protection times read it.
+    // From 10am's 8.0 (between 9am's 6.0 and 11am's 9.5, each mean at its
+    // hour's middle, 7.5 falls at 11:15) to after
+    // 4pm's 7.7 (4:36pm, so 4:40pm), as the shared protection times read it.
     expect(briefing.lines.tip).toBe(
-      'Seek shade while UV is very high or extreme, from 10:45am\u00a0to\u00a04:10pm; ' +
-        'wear a hat, sunglasses and sunscreen until\u00a06:20pm',
+      'Seek shade while UV is very high or extreme, from 11:15am\u00a0to\u00a04:40pm; ' +
+        'wear a hat, sunglasses and sunscreen until\u00a06:50pm',
     )
   })
 
@@ -111,12 +113,12 @@ describe('dailyBriefing', () => {
       activities: [run],
       skinType: 'fair',
     })
-    expect(briefing.lines.peak).toBe('UV peaked at 10.3 (Very high) around 1pm')
+    expect(briefing.lines.peak).toBe('UV peaked at 10.3 (Very high) around 2pm')
     expect(briefing.burnMins).toBeNull()
     expect(briefing.lines.burn).toBeNull()
     // Under very high now: a hat, sunglasses and sunscreen, without the shade.
     expect(briefing.lines.tip).toBe(
-      'Wear a hat, sunglasses and sunscreen while UV is moderate or higher, until\u00a06:20pm',
+      'Wear a hat, sunglasses and sunscreen while UV is moderate or higher, until\u00a06:50pm',
     )
   })
 
@@ -155,21 +157,21 @@ describe('dailyBriefing', () => {
       activities: [weekendOnly],
       skinType: 'medium',
     })
-    // Around the protection window (2.5, which reads as 3, falls at 8:16am and 6:18pm,
-    // so 8:15am and 6:20pm on 5-minute steps toward protection).
+    // Around the protection window (2.5, which reads as 3, falls at 8:46am and 6:48pm,
+    // so 8:45am and 6:50pm on 5-minute steps toward protection).
     expect(briefing.window).toEqual({
       activity: null,
       spans: [
-        { from: 6, to: 8.25 },
-        { from: 18 + 20 / 60, to: 20 },
+        { from: 6, to: 8.75 },
+        { from: 18 + 50 / 60, to: 20 },
       ],
     })
     // A time range never breaks inside on a narrow screen (REVIEW5: "8pm" alone on a line);
     // the shared text has plain spaces.
     expect(briefing.lines.window).toBe(
-      'UV is low from 6am\u00a0to\u00a08:15am and 6:20pm\u00a0to\u00a08pm',
+      'UV is low from 6am\u00a0to\u00a08:45am and 6:50pm\u00a0to\u00a08pm',
     )
-    expect(briefing.text).toContain('UV is low from 6am to 8:15am and 6:20pm to 8pm.')
+    expect(briefing.text).toContain('UV is low from 6am to 8:45am and 6:50pm to 8pm.')
   })
 
   it('briefs a mild day without advice to hide', () => {
@@ -179,8 +181,8 @@ describe('dailyBriefing', () => {
       activities: [],
       skinType: 'very-fair',
     })
-    // 2.4 is still Low on the whole-number scale.
-    expect(briefing.lines.peak).toBe('UV peaks at 2.4 (Low) around 12pm')
+    // 2.4 is still Low on the whole-number scale; two equal hours peak between them.
+    expect(briefing.lines.peak).toBe('UV peaks at 2.4 (Low) around 1pm')
     expect(briefing.lines.window).toBe('UV stays low all day')
     expect(briefing.lines.tip).toBe('Most people need little sun protection today')
   })
@@ -249,7 +251,7 @@ describe('dailyBriefing in daylight', () => {
       skinType: 'fair',
       daylight,
     })
-    expect(b.window?.spans).toEqual([{ from: 7 + 10 / 60, to: 8.25 }])
+    expect(b.window?.spans).toEqual([{ from: 7 + 10 / 60, to: 8.75 }])
   })
 
   it('has no window left once the rest of the daylight is too short', () => {
@@ -313,9 +315,9 @@ describe('dailyBriefing and clouds', () => {
       skinType: 'fair',
     })
     expect(briefing.cloud).toEqual({ uv: 6.2, clearSky: 10.3 })
-    expect(briefing.lines.peak).toBe('UV peaks at 6.2 (High) around 1pm, or 10.3 if the sky clears')
+    expect(briefing.lines.peak).toBe('UV peaks at 6.2 (High) around 2pm, or 10.3 if the sky clears')
     expect(briefing.text).toMatch(
-      /^Thu: UV peaks at 6\.2 \(High\) around 1pm, or 10\.3 if the sky clears\. /,
+      /^Thu: UV peaks at 6\.2 \(High\) around 2pm, or 10\.3 if the sky clears\. /,
     )
     // A passed peak is history: no clear-sky note.
     const later = dailyBriefing({
@@ -326,7 +328,7 @@ describe('dailyBriefing and clouds', () => {
       skinType: 'fair',
     })
     expect(later.cloud).toBeNull()
-    expect(later.lines.peak).toBe('UV peaked at 6.2 (High) around 1pm')
+    expect(later.lines.peak).toBe('UV peaked at 6.2 (High) around 2pm')
   })
 
   it('keeps quiet about a small cloud effect', () => {
@@ -336,7 +338,7 @@ describe('dailyBriefing and clouds', () => {
     }
     const briefing = dailyBriefing({ day: hazy, dayLabel: 'Thu', activities: [], skinType: 'fair' })
     expect(briefing.cloud).toBeNull()
-    expect(briefing.lines.peak).toBe('UV peaks at 10.3 (Very high) around 1pm')
+    expect(briefing.lines.peak).toBe('UV peaks at 10.3 (Very high) around 2pm')
   })
 })
 

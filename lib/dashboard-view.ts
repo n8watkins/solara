@@ -17,6 +17,7 @@ import { isStoreBuild } from './store-build'
 import { getFutureDays } from '@solara/core/tiers'
 import { burnMins, uvBand, vitDMins, type UVBand } from './weather'
 import { dayPhrase } from '@solara/core/day-view'
+import { peakHour } from '@solara/core/uv-peak'
 import { RAIN_LIKELY_PERCENT } from '@solara/core/weather-fit'
 import m from '@/messages/dashboard'
 
@@ -127,6 +128,7 @@ export interface UVReadout {
   /** The live UV today, or the day's peak on another day. */
   currentUV: number
   peakUV: number
+  /** The whole hour nearest the peak (peakHour in packages/core/src/uv-peak.ts). */
   peakHour: number
   /** The big number: the focused hour's UV, else currentUV. */
   headUV: number
@@ -171,7 +173,7 @@ export function uvReadout(
   const currentTemp = isToday ? weather.current.tempC : peakEntry?.tempC
   const currentCond = isToday ? weather.current.condition : (peakEntry?.condition ?? '')
   const peakUV = hourly.length ? Math.max(...hourly.map(h => h.uv)) : 0
-  const peakHour = hourly.find(h => h.uv === peakUV)?.hour ?? 12
+  const topHour = hourly.find(h => h.uv === peakUV)?.hour
   const shown = focused && !(isToday && focused.hour === weather.now.hour) ? focused : null
   const headUV = shown ? shown.uv : currentUV
   const rainHour = shown ?? (isToday ? hourly.find(h => h.hour === weather.now.hour) : peakEntry)
@@ -179,7 +181,7 @@ export function uvReadout(
   return {
     currentUV,
     peakUV,
-    peakHour,
+    peakHour: topHour === undefined ? 12 : peakHour(hourly, topHour),
     headUV,
     headTemp: shown ? shown.tempC : currentTemp,
     headCond: shown ? shown.condition : currentCond,

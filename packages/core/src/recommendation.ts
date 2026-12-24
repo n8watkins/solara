@@ -91,12 +91,14 @@ export interface RecommendationWindow {
 /**
  * One hourly sample. `planningUV` may hold a conservative adjustment (for
  * example cloud cover) while `uv` always remains the forecast value reported in
- * window summaries. `blocked` marks an hour the activity skips whatever its UV
+ * window summaries, and `highUV` the highest it reaches within the hour (SkyHour),
+ * reported as their peak. `blocked` marks an hour the activity skips whatever its UV
  * (likely rain or too much heat, weather-fit.ts).
  */
 export interface RecommendationHour {
   hour: number
   uv: number
+  highUV?: number | null
   planningUV?: number
   blocked?: boolean
 }
@@ -211,7 +213,7 @@ export function summarizeWindow(
   to: number,
 ): RecommendationWindow {
   const samples = hourly.filter(hour => hour.hour >= Math.floor(from) && hour.hour < to)
-  const peakUV = samples.length ? Math.max(...samples.map(hour => hour.uv)) : 0
+  const peakUV = samples.length ? Math.max(...samples.map(hour => hour.highUV ?? hour.uv)) : 0
   const avgUV = samples.length
     ? roundTenth(samples.reduce((sum, hour) => sum + hour.uv, 0) / samples.length)
     : 0
