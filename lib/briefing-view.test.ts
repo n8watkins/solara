@@ -44,7 +44,7 @@ describe('briefingView', () => {
     expect(v.briefing.lines.window).toBe('Lowest-UV window: Running 6pm–8pm')
     expect(v.locked).toBe(false)
     expect(v.shareText).toMatch(
-      /^Today in Los Angeles: UV peaks at 10.3 \(Very high\) around 1pm\./,
+      /^Today in Los Angeles: UV peaks at 10.3 \(Very high\) around 2pm\./,
     )
   })
 
@@ -52,7 +52,7 @@ describe('briefingView', () => {
     const v = view({ nowHour: 21.5, todayOver: true })
     expect(v.heading).toBe('Tomorrow at a glance')
     expect(v.briefing.date).toBe('2026-06-16')
-    expect(v.briefing.lines.peak).toBe('UV peaks at 9.3 (Very high) around 1pm')
+    expect(v.briefing.lines.peak).toBe('UV peaks at 9.3 (Very high) around 2pm')
     expect(v.shareText).toMatch(/^Tomorrow in Los Angeles: /)
   })
 

@@ -51,7 +51,10 @@ async function fetchCity({ lat, lon }) {
   }
 }
 
-/** "2025-07-10T12:00" in UTC as the local date and hour in `timeZone`. */
+/**
+ * The local date and hour in `timeZone` that a value labelled "2025-07-10T12:00" (UTC)
+ * covers: Open-Meteo's UV is the mean of the hour before its label, so 11:00 to 12:00.
+ */
 function localHour(utc, timeZone) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -60,7 +63,7 @@ function localHour(utc, timeZone) {
     day: '2-digit',
     hour: '2-digit',
     hourCycle: 'h23',
-  }).formatToParts(new Date(`${utc}:00Z`))
+  }).formatToParts(new Date(Date.parse(`${utc}:00Z`) - 3_600_000))
   const part = type => parts.find(p => p.type === type).value
   return { date: `${part('year')}-${part('month')}-${part('day')}`, hour: Number(part('hour')) }
 }

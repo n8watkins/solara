@@ -4,22 +4,23 @@
 //
 // - The UV index reads whole numbers (uv-scale.ts), so a forecast of 2.5 already shows
 //   as 3 ("Moderate"); a band starts where the forecast reaches its index minus 0.5.
-// - Each hour's value is the UV at the start of that hour. The window is read between
-//   the hourly values on 5-minute steps, earlier at the start and later at the end, so
-//   it errs on the side of protection.
+// - Each hour's value is the mean UV of that hour (hourlyUV in forecast.ts), so it stands
+//   for the middle of the hour. The window is read between the middles on 5-minute steps,
+//   earlier at the start and later at the end, so it errs on the side of protection.
 // - Protection advice leans on the clear sky, as activity plans do (skyUV): clouds are
 //   among the least predictable parts of a forecast, and advice that relaxes for clouds
 //   may not hold if they break (REVIEW9 QA M2, owner may change). The forecast with its
 //   clouds stays in the message as context ("2.2, or 5.1 if the sky clears").
 import { cloudEffect, skyUV, type CloudEffect, type SkyHour } from './forecast-quality'
 import type { Daylight } from './sun-times'
+import { peakHour } from './uv-peak'
 
 /** UV index at which public-health guidance recommends sun protection (WHO "Moderate"). */
 export const PROTECT_FROM_UV = 3
 /** UV index at which the WHO advises seeking shade at midday ("Very high"). */
 export const SHADE_FROM_UV = 8
 
-/** One forecast hour: the UV at that whole local hour, and under a clear sky when known. */
+/** One forecast hour: the mean UV from that local hour to the next (see the notes above). */
 export interface ProtectionHour extends SkyHour {
   hour: number
 }
@@ -39,7 +40,10 @@ export interface UvSpan {
 
 /** When sun protection is needed on a day, the day's forecast peak and the cloud effect. */
 export interface ProtectionWindow extends UvSpan {
-  /** The day's highest forecast UV (with clouds) and its hour, as the briefing quotes it. */
+  /**
+   * The day's highest forecast UV (with clouds) and the whole hour nearest it (peakHour in
+   * uv-peak.ts), as the briefing quotes them.
+   */
   peak: { uv: number; hour: number }
   /** How much the forecast clouds lower the peak, when worth telling (cloudEffect). */
   cloud: CloudEffect | null
@@ -67,7 +71,10 @@ function sortedHours<H extends ProtectionHour>(hourly: readonly H[]): H[] {
     .sort((a, b) => a.hour - b.hour)
 }
 
-/** The span over one series of values (already sorted by hour), or null. */
+/** Where in its hour an hourly mean is read: the middle. */
+const MIDDLE = 0.5
+
+/** The span over one series of hourly means (already sorted by hour), or null. */
 function spanOf(
   hours: readonly { hour: number; value: number }[],
   at: number,
@@ -83,12 +90,12 @@ function spanOf(
   const before = hours[firstIndex - 1]
   const from =
     before && before.hour === first.hour - 1 && before.value < at
-      ? before.hour + (at - before.value) / (first.value - before.value)
+      ? before.hour + MIDDLE + (at - before.value) / (first.value - before.value)
       : first.hour
   const after = hours[lastIndex + 1]
   const to =
     after && after.hour === last.hour + 1 && after.value < at
-      ? last.hour + (last.value - at) / (last.value - after.value)
+      ? last.hour + MIDDLE + (last.value - at) / (last.value - after.value)
       : last.hour + 1
   const start = toStep(from, 'down')
   // A peak that only touches the index still gets one 5-minute step.
@@ -133,7 +140,11 @@ export function protectionWindow(
   if (!span) return null
   const hours = sortedHours(hourly)
   const top = hours.reduce((max, h) => (h.uv > max.uv ? h : max), hours[0]!)
-  return { ...span, peak: { uv: top.uv, hour: top.hour }, cloud: cloudEffect(hours) }
+  return {
+    ...span,
+    peak: { uv: top.uv, hour: peakHour(hours, top.hour) },
+    cloud: cloudEffect(hours),
+  }
 }
 
 /** When the advice is to seek shade (UV index 8, "Very high", or higher), or null. */

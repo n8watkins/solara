@@ -54,6 +54,7 @@ import {
   formatTemperature,
   forecastPlannableHours,
   hourlyRows,
+  skyHourFields,
   inQuietHours,
   isPlannableHour,
   localTime,
@@ -421,17 +422,13 @@ export function alertDayHours(forecast: OpenMeteoResponse, date: string): AlertH
   const plannable = forecastPlannableHours(forecast, date)
   return hourlyRows(forecast)
     .filter(row => row.date === date && isPlannableHour(row, plannable))
-    .map(row => {
-      const uv = row.uv as number
-      return {
-        hour: row.hour,
-        uv,
-        ...(row.clearSkyUV !== null && { clearSkyUV: Math.max(row.clearSkyUV, uv) }),
-        // Rain and heat, so the morning alert skips the hours the app skips (weather-fit.ts).
-        ...(row.rainChance !== null && { rainChance: row.rainChance }),
-        ...(row.feelsC !== null && { feelsC: row.feelsC }),
-      }
-    })
+    .map(row => ({
+      hour: row.hour,
+      ...skyHourFields(row),
+      // Rain and heat, so the morning alert skips the hours the app skips (weather-fit.ts).
+      ...(row.rainChance !== null && { rainChance: row.rainChance }),
+      ...(row.feelsC !== null && { feelsC: row.feelsC }),
+    }))
 }
 
 export function clockOf(user: DocumentData): '12h' | '24h' {

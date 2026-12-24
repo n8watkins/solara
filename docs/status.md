@@ -61,6 +61,7 @@ What users get:
   The icon picker's search understands Spanish words.
   The Spanish safety wording and the Spanish legal pages wait for a native speaker's review ([es-review.md](i18n/es-review.md)), and the legal pages eventually for a lawyer's too ([LEGAL_REVIEW.md](LEGAL_REVIEW.md)).
 - UV and weather forecasts from Open-Meteo, in the location's time zone, with Celsius or Fahrenheit and 12- or 24-hour time chosen from the locale or in Settings.
+  An hour shows its mean UV, while UV limits and burn times are judged by the highest it reaches (ROADMAP item 57).
   When Open-Meteo does not answer, the app says the forecast service is not answering and tries again every minute; without any forecast the dashboard shows "No forecast yet" with "Try again now" (ROADMAP item 37).
 - Personalized activity windows on the dashboard and in the week calendar, within each plan's days.
   Each activity can account for its typical shade and the surface around it (grass, pavement, water, sand, snow), which scale the UV it is planned against with cited, cautious factors; the card says so ("Sand, some shade · 90% of forecast UV").

@@ -156,16 +156,18 @@ export function buildRawForecast(at: number = HARNESS_NOW_MS): RawForecast {
   const cloud: number[] = []
   const clearSky: number[] = []
 
+  // Open-Meteo's UV is the mean of the hour before its label: about the UV midway through
+  // that hour, so 1pm's label carries uvAt(12.5).
   DAYS.forEach((day, idx) => {
     const date = dateOffset(idx)
     for (let h = 0; h < 24; h++) {
       time.push(`${date}T${String(h).padStart(2, '0')}:00`)
-      uv.push(uvAt(h, day.peakUV))
+      uv.push(uvAt(h - 0.5, day.peakUV))
       temp.push(tempAt(h, day.maxC))
       codes.push(day.code)
       cloud.push(day.cloud)
       // A cloudless sky lets more UV through: up to 60% more under full overcast.
-      clearSky.push(uvAt(h, day.peakUV * (1 + (0.6 * day.cloud) / 100)))
+      clearSky.push(uvAt(h - 0.5, day.peakUV * (1 + (0.6 * day.cloud) / 100)))
     }
   })
 

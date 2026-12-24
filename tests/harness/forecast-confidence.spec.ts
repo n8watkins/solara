@@ -26,14 +26,14 @@ test.describe('logic checks', () => {
     await preparePage(page, info)
     await openCalendar(page)
     const headers = page.getByTestId('calendar-day-header')
-    await expect(headers.nth(0).getByTestId('calendar-day-uv')).toHaveText('UV 10.3')
+    await expect(headers.nth(0).getByTestId('calendar-day-uv')).toHaveText('UV 10.4')
     await expect(headers.nth(0).getByTestId('calendar-day-confidence')).toHaveCount(0)
     await expect(headers.nth(2).getByTestId('calendar-day-confidence')).toHaveCount(0)
     const overcast = header(page, OVERCAST)
-    await expect(overcast.getByTestId('calendar-day-uv')).toHaveText(/^UV 4\.1\s*· clear 6\.3$/)
+    await expect(overcast.getByTestId('calendar-day-uv')).toHaveText(/^UV 4\.1\s*· clear 6\.4$/)
     await expect(overcast.getByTestId('calendar-day-uv')).toHaveAttribute(
       'title',
-      'Clouds may cut UV to 4.1 from a clear-sky 6.3',
+      'Clouds may cut UV to 4.1 from a clear-sky 6.4',
     )
     await expect(overcast.getByTestId('calendar-day-confidence')).toHaveText('Fair confidence')
     await expect(headers.nth(6).getByTestId('calendar-day-confidence')).toHaveText('Low confidence')
@@ -48,7 +48,7 @@ test.describe('logic checks', () => {
       .first()
       .click()
     const notes = page.getByTestId('calendar-sheet-notes')
-    await expect(notes).toContainText('Clouds may cut UV to 4.1 from a clear-sky 6.3.')
+    await expect(notes).toContainText('Clouds may cut UV to 4.1 from a clear-sky 6.4.')
     await expect(notes).toContainText('Fair confidence: UV and the best times can still change.')
   })
 
@@ -65,7 +65,7 @@ test.describe('logic checks', () => {
       .click()
     // The briefing above says what the clouds take off, so the UV card says it no more.
     await expect(page.getByTestId('daily-briefing')).toContainText(
-      'UV peaks at 4.1 (Moderate) around 1pm, or 6.3 if the sky clears',
+      'UV peaks at 4.1 (Moderate) around 1pm, or 6.4 if the sky clears',
     )
     const notes = page.getByTestId('uv-forecast-notes')
     await expect(notes).not.toContainText('Clouds may cut UV')

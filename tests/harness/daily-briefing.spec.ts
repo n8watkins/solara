@@ -23,9 +23,9 @@ test.describe('logic checks', () => {
     const briefing = page.getByTestId('daily-briefing')
     await expect(briefing.getByRole('heading', { name: 'Today at a glance' })).toBeVisible()
     await expect(briefing).toHaveAttribute('data-day', '2026-06-15')
-    await expect(briefing).toContainText('UV peaks at 10.3 (Very high) around 1pm')
+    await expect(briefing).toContainText('UV peaks at 10.4 (Very high) around 1pm')
     await expect(briefing).toContainText('Lowest-UV window: Running 6pm–8pm')
-    await expect(briefing).toContainText('can burn in about 15 min')
+    await expect(briefing).toContainText('can burn in about 14 min')
     // At 10:30am the UV has just reached very high (7.5 between 10am and 11am, the shared
     // protection times in packages/core/src/protection.ts).
     await expect(briefing).toContainText(
@@ -45,7 +45,7 @@ test.describe('logic checks', () => {
     const briefing = page.getByTestId('daily-briefing')
     await expect(briefing.getByRole('heading', { name: 'Tomorrow at a glance' })).toBeVisible()
     await expect(briefing).toHaveAttribute('data-day', '2026-06-16')
-    await expect(briefing).toContainText('Lowest-UV window: Running 6am–9am')
+    await expect(briefing).toContainText('Lowest-UV window: Running 6am–8am')
     await expect(page.getByTestId('hero-empty')).toHaveCount(0)
     await expect(page.getByText('Sun is down')).toHaveCount(1)
   })
@@ -55,7 +55,7 @@ test.describe('logic checks', () => {
     await page.getByRole('button', { name: 'Tomorrow', exact: true }).click()
     const briefing = page.getByTestId('daily-briefing')
     await expect(briefing.getByRole('heading', { name: 'Tomorrow at a glance' })).toBeVisible()
-    await expect(briefing).toContainText('UV peaks at 9.7')
+    await expect(briefing).toContainText('UV peaks at 9.8')
   })
 
   test('share copies the briefing where the share sheet is missing', async ({ page }) => {
@@ -75,7 +75,7 @@ test.describe('logic checks', () => {
     await briefing.getByRole('button', { name: 'Share' }).click()
     await expect(briefing.getByRole('status')).toHaveText('Copied the briefing and link.')
     const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied)
-    expect(copied).toMatch(/^Today in Los Angeles: UV peaks at 10\.3 \(Very high\) around 1pm\. /)
+    expect(copied).toMatch(/^Today in Los Angeles: UV peaks at 10\.4 \(Very high\) around 1pm\. /)
     expect(copied).toMatch(/ http:\/\/127\.0\.0\.1:\d+\/app\/$/)
   })
 })
@@ -87,7 +87,7 @@ const cloudyToday = (raw: Raw): Raw => {
     (values ?? []).map((v, i) => (i < 24 ? value : v))
   return {
     ...raw,
-    current: { ...raw.current, uv_index: uv[10]!, weathercode: 3 },
+    current: { ...raw.current, uv_index: uv[11]!, weathercode: 3 },
     hourly: {
       ...raw.hourly,
       uv_index: uv,
@@ -107,7 +107,7 @@ const overcastToday = (raw: Raw): Raw => {
     (values ?? []).map((v, i) => (i < 24 ? value : v))
   return {
     ...raw,
-    current: { ...raw.current, uv_index: uv[10]!, weathercode: 3 },
+    current: { ...raw.current, uv_index: uv[11]!, weathercode: 3 },
     hourly: {
       ...raw.hourly,
       uv_index: uv,
@@ -139,11 +139,11 @@ test.describe('consistency checks (REVIEW4)', () => {
 
   test('the hour chips quote the peak exactly as the briefing does', async ({ page }) => {
     await openDashboard(page, { at: NOW_MS, tier: 'free' })
-    await expect(page.getByTestId('daily-briefing')).toContainText('UV peaks at 10.3')
+    await expect(page.getByTestId('daily-briefing')).toContainText('UV peaks at 10.4')
     const chip = page
       .getByRole('toolbar', { name: 'UV forecast by hour' })
       .locator('[data-hour="13"]')
-    await expect(chip).toContainText('10.3')
+    await expect(chip).toContainText('10.4')
     // Every chip keeps its decimal, double digits too (no "10" beside "9.5").
     const values = await page
       .getByRole('toolbar', { name: 'UV forecast by hour' })

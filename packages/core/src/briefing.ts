@@ -19,6 +19,7 @@ import type { ExposureSetting } from './exposure'
 import { cloudEffect, planningHours, type CloudEffect } from './forecast-quality'
 import m from './messages/briefing'
 import { timeRange } from './time-range'
+import { peakHour } from './uv-peak'
 import { formatUV, uvLabel } from './uv-scale'
 import {
   PROTECT_FROM_UV,
@@ -132,7 +133,7 @@ export interface BriefingWindow {
 
 export interface DailyBriefing {
   date: string
-  /** The day's highest UV and its hour; null when UV stays near zero all day. */
+  /** The day's highest UV and the hour nearest it; null when UV stays near zero all day. */
   peak: { uv: number; hour: number; passed: boolean } | null
   /** Null when no activity, or no low-UV hour, fits the rest of the day. */
   window: BriefingWindow | null
@@ -282,7 +283,9 @@ export function dailyBriefing({
     null,
   )
   const peak =
-    top && top.uv >= SUN_UP_UV ? { uv: top.uv, hour: top.hour, passed: top.hour + 1 <= from } : null
+    top && top.uv >= SUN_UP_UV
+      ? { uv: top.uv, hour: peakHour(hourly, top.hour), passed: top.hour + 1 <= from }
+      : null
   // A time range never breaks inside ("5pm to 8pm" stays on one line, REVIEW5 UI 3);
   // the shared text and the alert get plain spaces back below.
   const fromTo = (span: { from: number; to: number }) =>

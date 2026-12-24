@@ -26,7 +26,7 @@ const PLACES = {
   'Europe/London': { lat: 51.51, lon: -0.13, city: 'London' },
 }
 
-/** A clear day: UV peaks at 8 at 1pm local, 6.5 at noon and 2pm, 5 at 11am and 3pm. */
+/** A clear day: UV 8 in the hour from 1pm local, 6.5 from noon and 2pm, 5 from 11am and 3pm. */
 function uvAt(hour) {
   return Math.max(0, 8 - Math.abs(hour - 13) * 1.5)
 }
@@ -45,7 +45,8 @@ function forecastFor(place, now) {
   for (const date of [shiftDate(today, -1), today, shiftDate(today, 1)]) {
     for (let hour = 0; hour < 24; hour++) {
       time.push(`${date}T${String(hour).padStart(2, '0')}:00`)
-      uv.push(uvAt(hour))
+      // Open-Meteo labels an hour's UV with its end.
+      uv.push(uvAt(hour - 1))
     }
   }
   return { timezone, hourly: { time, uv_index: uv } }
@@ -353,8 +354,8 @@ describe('morning alerts', () => {
 describe('UV alerts', () => {
   test('once a day when the UV reaches the threshold, outside quiet hours, apart from the morning alert', async () => {
     await addUser('uv', { uvAlertThreshold: 6, notificationHour: 10 })
-    // Quiet until noon: the UV reaches 6 (5.5, between 11am's 5 and noon's 6.5) at 11:20am,
-    // so the alert may go from 10:20, but waits.
+    // Quiet until noon: the UV reaches 6 (5.5, between 11am's 5 and noon's 6.5) at 11:50am,
+    // so the alert may go from 10:50, but waits.
     await addUser('uv-quiet', { uvAlertThreshold: 6, quietHours: { from: 22, to: 12 } })
     await addUser('uv-never', { uvAlertThreshold: 9 })
     const messaging = new FakeMessaging()
@@ -378,7 +379,7 @@ describe('UV alerts', () => {
         send.messages[0].data.deliveryKey.startsWith('morning-'),
     )
     assert.notEqual(morning.at, first.at)
-    assert.equal(first.messages[0].data.title, '☀️ UV reaches 6 around 11:20am')
+    assert.equal(first.messages[0].data.title, '☀️ UV reaches 6 around 11:50am')
 
     const [quiet] = uvSends('uv-quiet')
     assert.equal(uvSends('uv-quiet').length, 1)
@@ -424,8 +425,8 @@ describe("alerts in the account's language (ROADMAP item 46)", () => {
     // The advice names a hat, sunglasses and sunscreen (ROADMAP item 56).
     assert.match(morning.body, /usa sombrero, lentes de sol y protector solar/)
     const uv = of('es', 'uv')
-    assert.equal(uv.title, '☀️ El UV llega a 6 hacia las 11:20\u00a0a.m.')
-    assert.match(uv.body, /^Pronóstico para Los Angeles: UV de 6 o más hasta cerca de las 2:40/)
+    assert.equal(uv.title, '☀️ El UV llega a 6 hacia las 11:50\u00a0a.m.')
+    assert.match(uv.body, /^Pronóstico para Los Angeles: UV de 6 o más hasta cerca de las 3:10/)
     // Automatic follows the device the app last saw: Spanish here, English without one.
     for (const kind of ['morning', 'uv']) {
       const spanish = of('es', kind)
@@ -434,9 +435,9 @@ describe("alerts in the account's language (ROADMAP item 46)", () => {
     }
     assert.match(of('auto', 'morning').body, /^Today in Los Angeles: UV peaks at 8\.0/)
     assert.match(of('auto', 'morning').body, /wear a hat, sunglasses and sunscreen/)
-    assert.equal(of('auto', 'uv').title, '☀️ UV reaches 6 around 11:20am')
+    assert.equal(of('auto', 'uv').title, '☀️ UV reaches 6 around 11:50am')
     assert.match(of('en-es', 'morning').body, /^Today in Los Angeles: UV peaks at 8\.0/)
-    assert.equal(of('en-es', 'uv').title, '☀️ UV reaches 6 around 11:20am')
+    assert.equal(of('en-es', 'uv').title, '☀️ UV reaches 6 around 11:50am')
   })
 })
 
@@ -602,7 +603,8 @@ describe('event heads-ups', () => {
   test('an event that starts early gets its heads-up the evening before, outside quiet hours', async () => {
     const early = 'c'.repeat(32)
     await addUser('pro')
-    // 7am start: 4am is in quiet hours (9pm-7am), so 8pm the evening before.
+    // 7am start: 4am is in quiet hours (9pm-7am), so 8pm the evening before. It ends at 1pm,
+    // where the UV has climbed halfway from noon's 6.5 to 1pm's 8.
     await addEvent('pro', early, { title: 'Dawn run', start: at('2026-06-15', 7), hours: 6 })
     const messaging = new FakeMessaging()
     const sends = recording(messaging)
@@ -612,7 +614,7 @@ describe('event heads-ups', () => {
     const local = localTime(new Date(heads.at), 'America/Los_Angeles')
     assert.equal(local.date, '2026-06-14')
     assert.equal(local.hour, 20)
-    assert.equal(heads.messages[0].data.title, '🗓️ UV up to 6.5 during your event tomorrow at 7am')
+    assert.equal(heads.messages[0].data.title, '🗓️ UV up to 7.3 during your event tomorrow at 7am')
   })
 
   test('nothing is sent while event heads-ups are switched off', async () => {
@@ -704,8 +706,8 @@ describe('event heads-ups', () => {
 
   test('at most one heads-up every 3 hours, standing for the other events due (REVIEW5 M3)', async () => {
     await addUser('pro')
-    // Runs at 12, 1, 2 and 3pm (UV 6.5, 8, 6.5 and 5): due from 9, 10, 11am and noon.
-    for (const [n, hour] of [12, 13, 14, 15].entries()) {
+    // Runs at 12, 1, 2 and 4pm (UV 6.5, 8, 6.5 and 3.5): due from 9, 10, 11am and 1pm.
+    for (const [n, hour] of [12, 13, 14, 16].entries()) {
       await addEvent('pro', key(n + 1), {
         title: `Club run ${hour}`,
         start: at('2026-06-15', hour),
@@ -717,7 +719,7 @@ describe('event heads-ups', () => {
     const titles = titlesOf(sends, 'pro')
     // 9am: the noon run, the only one due. The 1pm run's heads-up is held back at 10 and
     // 11; at noon, three hours on, it is still due (until 12:45) and named, and the 2pm
-    // run (due from 11) is counted with it. The 3pm run peaks at 5: no heads-up.
+    // run (due from 11) is counted with it. The 4pm run stays under 6: no heads-up.
     assert.equal(titles.length, 2)
     assert.equal(titles[0], '9h 🗓️ UV up to 8.0 during your 12pm event')
     assert.equal(titles[1], '12h 🗓️ UV up to 8.0 during your 1pm event')

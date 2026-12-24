@@ -21,8 +21,8 @@ const HOUR = 3_600_000
 /**
  * A forecast as Open-Meteo answers it when fetched on `fetchDay`: `days` days of hourly
  * labels written with `offsetSeconds`, starting at that offset's midnight of `fetchDay`,
- * and a UV of `peak - |hours from solar noon|` (never below 0), solar noon at
- * `noonUtcHour` every day.
+ * and, as the mean of the hour before each label, a UV of `peak - |hours from solar noon|` (never below 0), solar noon in the
+ * hour from `noonUtcHour` every day.
  */
 function forecastFetchedOn({
   fetchDay,
@@ -49,7 +49,7 @@ function forecastFetchedOn({
   for (let i = 0; i < days * 24; i++) {
     const instant = start + i * HOUR
     const label = new Date(instant + offsetSeconds * 1000).toISOString().slice(0, 16)
-    const utcHour = new Date(instant).getUTCHours()
+    const utcHour = new Date(instant - HOUR).getUTCHours()
     const fromNoon = Math.min(Math.abs(utcHour - noonUtcHour), 24 - Math.abs(utcHour - noonUtcHour))
     time.push(label)
     uv.push(Math.max(0, peak - fromNoon))
@@ -206,7 +206,7 @@ describe('plannable hours follow the sun (REVIEW10 VERIFY10 N7)', () => {
   it('keeps the evening of a polar day (McMurdo) and of Kashgar on Beijing time', () => {
     const mcmurdo = forecastFetchedOn({
       fetchDay: '2026-12-20',
-      days: 1,
+      days: 2,
       offsetSeconds: 13 * 3600,
       timezone: 'Antarctica/McMurdo',
       noonUtcHour: 0,
@@ -215,8 +215,8 @@ describe('plannable hours follow the sun (REVIEW10 VERIFY10 N7)', () => {
     })
     const range = forecastPlannableHours(mcmurdo, '2026-12-20')
     expect(range).toEqual({ first: 0, last: 23 })
-    const rows = hourlyRows(parseOpenMeteoResponse(mcmurdo)).filter(row =>
-      isPlannableHour(row, range),
+    const rows = hourlyRows(parseOpenMeteoResponse(mcmurdo)).filter(
+      row => row.date === '2026-12-20' && isPlannableHour(row, range),
     )
     expect(rows.map(row => row.hour)).toContain(21)
     expect(rows.map(row => row.hour)).toContain(23)

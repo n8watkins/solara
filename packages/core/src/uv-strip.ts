@@ -3,6 +3,7 @@
 import type { HourlyForecast } from './forecast-days'
 import { formatClock12 } from './clock'
 import m from './messages/core'
+import { peakHour } from './uv-peak'
 import { formatUV, uvBand, uvLabel } from './uv-scale'
 
 /** Space between bars, in px. SunArc uses it to put each hour above its bar. */
@@ -61,7 +62,10 @@ const hour12 = (hour: number) => formatClock12(hour)
 
 const HIGH_OR_ABOVE = new Set(['high', 'very-high', 'extreme'])
 
-/** One-sentence summary of the day for screen readers (the strip's description). */
+/**
+ * One-sentence summary of the day for screen readers (the strip's description). An hour
+ * lasts until the next one, so a span of hours ends when its last hour does.
+ */
 export function uvDaySummary(
   hourly: HourlyForecast[],
   formatHour: (hour: number) => string = hour12,
@@ -69,7 +73,9 @@ export function uvDaySummary(
   const first = hourly[0]
   if (!first) return m.stripNoForecast
   const peak = hourly.reduce((best, h) => (h.uv > best.uv ? h : best), first)
-  const parts = [m.stripPeak(formatUV(peak.uv), uvLabel(peak.uv), formatHour(peak.hour))]
+  const parts = [
+    m.stripPeak(formatUV(peak.uv), uvLabel(peak.uv), formatHour(peakHour(hourly, peak.hour))),
+  ]
   const high = hourly.filter(h => HIGH_OR_ABOVE.has(uvBand(h.uv)))
   const firstHigh = high[0]
   const lastHigh = high.at(-1)
@@ -77,14 +83,14 @@ export function uvDaySummary(
     parts.push(
       firstHigh === lastHigh
         ? m.stripHighAt(formatHour(firstHigh.hour))
-        : m.stripHighFromTo(formatHour(firstHigh.hour), formatHour(lastHigh.hour)),
+        : m.stripHighFromTo(formatHour(firstHigh.hour), formatHour(lastHigh.hour + 1)),
     )
   }
   for (const [from, to] of missingRuns(hourSlots(hourly))) {
     parts.push(
       from === to
         ? m.stripNoDataAt(formatHour(from))
-        : m.stripNoDataFromTo(formatHour(from), formatHour(to)),
+        : m.stripNoDataFromTo(formatHour(from), formatHour(to + 1)),
     )
   }
   return parts.join(' ')

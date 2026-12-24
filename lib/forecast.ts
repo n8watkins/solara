@@ -43,11 +43,9 @@ export type RawForecast = OpenMeteoPayload & {
 
 const roundCelsius = core.roundCelsius
 
-interface Row {
+interface Row extends core.HourUVValues {
   date: string
   hour: number
-  uv: number | null
-  clearSkyUV: number | null
   tempC: number | null
   weatherCode: number | null
   cloudCover: number | null
@@ -61,6 +59,7 @@ interface Row {
  */
 function rowsOf(raw: OpenMeteoResponse, clock: core.ForecastClock): Row[] {
   const { hourly } = raw
+  const uvOf = core.hourlyUV(hourly)
   const seen = new Set<string>()
   const rows: Row[] = []
   hourly.time.forEach((time, index) => {
@@ -74,8 +73,7 @@ function rowsOf(raw: OpenMeteoResponse, clock: core.ForecastClock): Row[] {
     rows.push({
       date: at.date,
       hour: at.hour,
-      uv: core.roundUV(hourly.uv_index?.[index]),
-      clearSkyUV: core.roundUV(hourly.uv_index_clear_sky?.[index]),
+      ...uvOf(index),
       tempC: roundCelsius(hourly.temperature_2m?.[index]),
       weatherCode: hourly.weathercode?.[index] ?? null,
       cloudCover: cloud == null ? null : Math.round(cloud),
@@ -104,12 +102,10 @@ function daytimeHours(
     hours.push({
       date: row.date,
       hour: row.hour,
-      uv: row.uv,
+      ...core.skyHourFields(row),
       tempC: row.tempC,
       condition: core.weatherLabel(row.weatherCode),
       cloudCover: row.cloudCover ?? undefined,
-      // Never below the cloud-aware value, so a provider rounding gap reads as no effect.
-      clearSkyUV: row.clearSkyUV === null ? undefined : Math.max(row.clearSkyUV, row.uv),
       // Rain and heat (weather-fit.ts); absent when the provider gave none.
       ...(row.rainChance !== null && { rainChance: row.rainChance }),
       ...(row.feelsC !== null && { feelsC: row.feelsC }),
