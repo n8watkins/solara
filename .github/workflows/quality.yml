@@ -328,12 +328,12 @@ jobs:
             package-lock.json
             functions/package-lock.json
 
-      # The Firestore emulator runs on Java.
+      # The Firestore emulator needs Java 25 or newer (firebase-tools 16).
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         if: env.RELEVANT == 'true'
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
 
       # functions/ provides the locked firebase-tools and the Functions under test.
       - name: Install dependencies
@@ -517,7 +517,7 @@ jobs:
         if: env.RELEVANT == 'true'
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
 
       # The root install provides the compiler for @solara/core, which the
       # Functions scripts build into functions/core (npm run build:core) before
