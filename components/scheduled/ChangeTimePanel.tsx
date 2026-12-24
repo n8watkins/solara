@@ -71,7 +71,7 @@ export default function ChangeTimePanel({
           disabled={busy || picked === null || picked === current}
           onClick={onSave}
         >
-          {busy ? 'Saving…' : m.saveTime}
+          {busy ? m.saving : m.saveTime}
         </button>
       </SheetActions>
     </div>
