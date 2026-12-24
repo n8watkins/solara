@@ -68,7 +68,7 @@ for (const state of ['idle', 'running'] as const) {
     await timer(page).getByText('How much sunscreen?').click()
     // The harness day's clear-sky peak is Extreme, so SPF 50+ for any skin type.
     await expect(timer(page)).toContainText(
-      'SPF 50+ broad spectrum: UV reaches 10.9 (Extreme) today.',
+      'SPF 50+ broad spectrum: under a clear sky, UV can reach 10.9 (Extreme) today.',
     )
     await expect(timer(page)).toContainText(
       'About 7 teaspoons (35 mL), a shot glass, for your whole body',

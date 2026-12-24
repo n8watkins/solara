@@ -89,6 +89,8 @@ function signInRequestedByUrl(): boolean {
 function SignedInApp() {
   const [signInRequested] = useState(signInRequestedByUrl)
   const [view, setView] = useState<AppView>('dashboard')
+  // A guest has just finished setup, whose last button held the focus.
+  const [fromSetup, setFromSetup] = useState(false)
   const [selectedDay, setSelectedDay] = useState<DayWeather | null>(null)
   const [tierOverride, setTierOverride] = useState<TierLevel | null>(null)
   const [syncError, setSyncError] = useState<SyncError | null>(null)
@@ -250,6 +252,7 @@ function SignedInApp() {
     saveGuestPrefs(answers)
     void loadGuestPrefs().then(guest => {
       setPrefs(guest ?? answers)
+      setFromSetup(true)
       setScreen('dashboard')
     })
   }
@@ -342,6 +345,7 @@ function SignedInApp() {
                 />
               }
               view={effectiveView}
+              focusHeading={fromSetup}
               onViewChange={displayTier !== 'anonymous' ? setView : undefined}
               after={isDev && <DevPanel currentTier={displayTier} onOverride={setTierOverride} />}
             >

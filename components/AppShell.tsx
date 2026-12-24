@@ -1,6 +1,6 @@
 'use client'
 import { CalendarDays, Sun, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import clsx from 'clsx'
 import m from '@/messages/app'
 
@@ -28,6 +28,8 @@ interface Props {
   view: AppView
   /** Shows the Dashboard / Calendar tabs. Omit to hide them. */
   onViewChange?: (view: AppView) => void
+  /** On arrival, starts at the top with focus on the page's heading, when the screen before it held the focus. */
+  focusHeading?: boolean
   children: ReactNode
   /** Rendered after the main column, outside it (dev panels, modals). */
   after?: ReactNode
@@ -38,7 +40,21 @@ interface Props {
  * column that widens for the calendar. Shared by components/App.tsx and the UI
  * harness so screenshots always show the real layout.
  */
-export default function AppShell({ header, view, onViewChange, children, after }: Props) {
+export default function AppShell({
+  header,
+  view,
+  onViewChange,
+  focusHeading = false,
+  children,
+  after,
+}: Props) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (!focusHeading) return
+    // The page keeps the scroll of the screen before it; the day's answer is at the top.
+    window.scrollTo(0, 0)
+    headingRef.current?.focus({ preventScroll: true })
+  }, [focusHeading])
   return (
     <div className="min-h-screen bg-surface">
       <div className="sticky top-0 z-40">
@@ -67,7 +83,9 @@ export default function AppShell({ header, view, onViewChange, children, after }
       <main className="mx-auto max-w-[900px] px-4 py-6 lg:max-w-[1240px]">
         {/* The page's one h1 names the view for assistive tech; the header and the
             active tab already say where you are visually, so it is not drawn. */}
-        <h1 className="sr-only">{VIEWS.find(v => v.id === view)?.heading()}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only outline-none">
+          {VIEWS.find(v => v.id === view)?.heading()}
+        </h1>
         {children}
       </main>
       {after}

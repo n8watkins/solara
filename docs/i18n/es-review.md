@@ -138,6 +138,8 @@ Setup and the skin type step
 | `skinDescDark` | Very rarely burns | Muy rara vez se quema |  |
 | `burnNoteLive` | Times are rough minutes to a burn without sunscreen at UV {1}, the UV right now. | Los tiempos son minutos aproximados hasta quemarte sin protector solar con UV {1}, el UV de este momento. |  |
 | `burnNoteReference` | Times are rough minutes to a burn without sunscreen at UV {1} ({2}). | Los tiempos son minutos aproximados hasta quemarte sin protector solar con UV {1} ({2}). |  |
+| `noForecastProtect` | Going out in daylight before it loads? Protect your skin as if the UV were very high: | ¿Vas a salir de día antes de que cargue? Protege tu piel como si el UV fuera muy alto: |  |
+| `noForecastSpf` | Use SPF {1}+ broad spectrum sunscreen. | Usa protector solar FPS {1}+ de amplio espectro. |  |
 | `serverUsesHome` | Your calendar link and notifications use home, {1}. | Tu enlace de calendario y tus notificaciones usan tu casa, {1}. |  |
 
 ## site
@@ -269,10 +271,10 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `amountShort` | about {1} tsp for {2} | unas {1} cucharaditas para {2} |  |
 | `amountShortWholeBody` | about {1} tsp, whole body | unas {1} cucharaditas, todo el cuerpo |  |
 | `teaspoonRule` | About 1 teaspoon (5 mL) for each part: face, neck and ears; each arm; each leg; the front of your body; the back of your body. | Más o menos 1 cucharadita (5 mL) por cada parte: cara, cuello y orejas; cada brazo; cada pierna; el frente del cuerpo; la espalda. |  |
-| `spfLowUv` | UV peaks at {1} today: most people need no sunscreen below UV {2}. | Hoy el UV llega a {1}: la mayoría de las personas no necesita protector solar con UV menor de {2}. |  |
-| `spfVeryHigh` | SPF 50+ broad spectrum: UV reaches {1} today. | FPS 50+ de amplio espectro: hoy el UV llega a {1}. |  |
-| `spfFairSkin` | SPF 50+ broad spectrum: UV reaches {1} today, and type {2} skin burns easily. | FPS 50+ de amplio espectro: hoy el UV llega a {1}, y la piel tipo {2} se quema con facilidad. |  |
-| `spfStandard` | SPF 30+ broad spectrum: UV reaches {1} today. | FPS 30+ de amplio espectro: hoy el UV llega a {1}. |  |
+| `spfLowUv` | Even under a clear sky, UV peaks at {1} today: most people need no sunscreen below UV {2}. | Incluso con cielo despejado, hoy el UV llega a {1}: la mayoría de las personas no necesita protector solar con UV menor de {2}. |  |
+| `spfVeryHigh` | SPF 50+ broad spectrum: under a clear sky, UV can reach {1} today. | FPS 50+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}. |  |
+| `spfFairSkin` | SPF 50+ broad spectrum: under a clear sky, UV can reach {1} today, and type {2} skin burns easily. | FPS 50+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}, y la piel tipo {2} se quema con facilidad. |  |
+| `spfStandard` | SPF 30+ broad spectrum: under a clear sky, UV can reach {1} today. | FPS 30+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}. |  |
 | `spfRuleFair` | With type {1} skin, use SPF 50+ broad spectrum whenever UV is {2} or more. | Con piel tipo {1}, usa FPS 50+ de amplio espectro siempre que el UV sea {2} o más. |  |
 | `spfRule` | Use SPF 30+ broad spectrum whenever UV is {1} or more, and SPF 50+ when it reaches {2}. | Usa FPS 30+ de amplio espectro siempre que el UV sea {1} o más, y FPS 50+ cuando llegue a {2}. |  |
 | `reapplyRule` | Put it on {1} before you go out. Reapply every {2}, and straight after swimming, sweating or towelling off. | Aplícalo {1} antes de salir. Vuelve a aplicarlo cada {2}, y justo después de nadar, sudar o secarte con la toalla. |  |
@@ -286,7 +288,7 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `tooLongMove` | Too long even with SPF {1}+ (you'd burn in about {2}): split it, or move it to {3}. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo o muévelo a {3}. |  |
 | `tooLongSplit` | Too long even with SPF {1}+ (you'd burn in about {2}): split it into shorter sessions. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo en sesiones más cortas. |  |
 
-157 messages to review.
+159 messages to review.
 
 ## Legal pages
 

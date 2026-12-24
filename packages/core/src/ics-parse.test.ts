@@ -651,6 +651,112 @@ describe('hostile input', () => {
     expect(result.events).toHaveLength(ICS_IMPORT_LIMITS.maxEvents)
   })
 
+  /** One event that never matches: BYSETPOS picks a position no month has. */
+  const neverPicked = (uid: string, parts: string) =>
+    vevent(`UID:${uid}`, 'DTSTART:20200101T120000Z', `RRULE:BYSETPOS=300;${parts}`).join('\r\n')
+
+  it('bounds a rule that repeats its weekdays or positions', () => {
+    const room = ICS_IMPORT_LIMITS.maxBytes - 400
+    const days = Array(Math.floor(room / 3))
+      .fill('MO')
+      .join(',')
+    expect(timed(calendar(neverPicked('d', `FREQ=MONTHLY;BYDAY=${days}`))).ms).toBeLessThan(3000)
+    const positions = Array(Math.floor(room / 4))
+      .fill('300')
+      .join(',')
+    const rule = `RRULE:FREQ=DAILY;BYSETPOS=${positions}`
+    expect(timed(calendar(...vevent('UID:p', 'DTSTART:20200101T120000Z', rule))).ms).toBeLessThan(
+      3000,
+    )
+  })
+
+  it('bounds rules that list every distinct weekday, month day and position', () => {
+    const names = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
+    const ordinals = Array.from({ length: 107 }, (_, i) => i - 53)
+    const days = ordinals.flatMap(n => names.map(d => `${n || ''}${d}`)).join(',')
+    for (const freq of ['MONTHLY', 'YEARLY', 'YEARLY;BYMONTH=1,2,3,4,5,6,7,8,9,10,11,12']) {
+      const { result, ms } = timed(filled(i => neverPicked(`a${i}`, `FREQ=${freq};BYDAY=${days}`)))
+      expect(ms).toBeLessThan(3000)
+      expect(result.tooComplex).toBeGreaterThan(0)
+    }
+  })
+
+  it.each(['', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU'])(
+    'bounds a VTIMEZONE with thousands of observances (%s)',
+    rule => {
+      const observances = Array.from({ length: 4500 }, (_, i) => [
+        'BEGIN:STANDARD',
+        `DTSTART:${1500 + Math.floor(i / 12)}${String(1 + (i % 12)).padStart(2, '0')}01T000000`,
+        ...(rule ? [rule] : []),
+        'TZOFFSETTO:+0000',
+        'END:STANDARD',
+      ])
+      const zone = ['BEGIN:VTIMEZONE', 'TZID:X', ...observances.flat(), 'END:VTIMEZONE'].join(
+        '\r\n',
+      )
+      const events = filled(
+        i => vevent(`UID:${i}`, 'DTSTART;TZID=X:20260620T090000').join('\r\n'),
+        zone.length + 2,
+      )
+      const { result, ms } = timed(
+        events.replace('PRODID:-//Test//EN', `PRODID:-//Test//EN\r\n${zone}`),
+      )
+      expect(ms).toBeLessThan(3000)
+      expect(result.events).toHaveLength(ICS_IMPORT_LIMITS.maxEvents)
+    },
+  )
+
+  it('reads the same zone in any number of joined calendars', () => {
+    const count = ICS_IMPORT_LIMITS.maxTimeZones + 50
+    const { result } = timed(
+      Array.from({ length: count }, (_, i) =>
+        calendar(...vevent(`UID:j${i}`, 'DTSTART;TZID=America/New_York:20260620T090000')),
+      ).join('\r\n'),
+    )
+    expect(result.unknownTimeZone).toBe(0)
+    expect(new Set(result.events.map(e => e.start))).toEqual(
+      new Set([Date.parse('2026-06-20T13:00:00Z')]),
+    )
+  })
+
+  it('reports events in more zones than a file may use', () => {
+    const count = ICS_IMPORT_LIMITS.maxTimeZones + 5
+    const events = Array.from({ length: count }, (_, i) =>
+      vevent(`UID:o${i}`, `DTSTART;TZID=Office ${i}:20260620T090000`),
+    )
+    const zones = Array.from({ length: count }, (_, i) => [
+      'BEGIN:VTIMEZONE',
+      `TZID:Office ${i}`,
+      'BEGIN:STANDARD',
+      'DTSTART:19700101T000000',
+      'TZOFFSETTO:+0100',
+      'END:STANDARD',
+      'END:VTIMEZONE',
+    ])
+    expect(parse(calendar(...zones.flat(), ...events.flat())).unknownTimeZone).toBe(5)
+  })
+
+  it('reads a VTIMEZONE that lists every change for centuries, newest last', () => {
+    const changes = Array.from({ length: 331 }, (_, i) => [
+      'BEGIN:DAYLIGHT',
+      `DTSTART:${1700 + i}0310T020000`,
+      'TZOFFSETTO:-0400',
+      'END:DAYLIGHT',
+      'BEGIN:STANDARD',
+      `DTSTART:${1700 + i}1103T020000`,
+      'TZOFFSETTO:-0500',
+      'END:STANDARD',
+    ])
+    const starts = parse(
+      calendar(
+        ...['BEGIN:VTIMEZONE', 'TZID:Office', ...changes.flat(), 'END:VTIMEZONE'],
+        ...vevent('UID:summer', 'DTSTART;TZID=Office:20260620T090000'),
+        ...vevent('UID:winter', 'DTSTART;TZID=Office:20261220T090000'),
+      ),
+    ).events.map(e => new Date(e.start).toISOString())
+    expect(starts).toEqual(['2026-06-20T13:00:00.000Z', '2026-12-20T14:00:00.000Z'])
+  })
+
   it('bounds deep nesting and unmatched ENDs', () => {
     const lines = ['BEGIN:VCALENDAR']
     for (let i = 0; i < 60_000; i += 1) lines.push('BEGIN:X')

@@ -134,7 +134,7 @@ function ChipLabel({
         </span>
         {lines >= 2 && (
           <span aria-hidden="true" className={chipTime}>
-            {timeRange(startsNow ? 'now' : fmt.time(win.from), fmt.time(win.to))}
+            {timeRange(startsNow ? m.chipStartsNow : fmt.time(win.from), fmt.time(win.to))}
           </span>
         )}
       </>
@@ -149,7 +149,7 @@ function ChipLabel({
       </span>
       {lines >= 2 && (
         <span aria-hidden="true" className={chipTime}>
-          {startsNow ? 'now' : label(win.from)}
+          {startsNow ? m.chipStartsNow : label(win.from)}
         </span>
       )}
       {lines >= 3 && (
