@@ -17,14 +17,32 @@ export const RECAPTCHA_SCRIPT = 'https://www.google.com/recaptcha/api.js'
 export const APP_CHECK_EXCHANGE = `https://content-firebaseappcheck.googleapis.com/v1/projects/${FAKE.projectId}/apps/${FAKE.appId}:exchangeRecaptchaV3Token`
 const ACCOUNT_LOOKUP = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup'
 
+/** The versioned script Google's loader adds; the real path differs only in its version. */
+export const RECAPTCHA_RELEASE = 'https://www.gstatic.com/recaptcha/releases/fake/recaptcha__en.js'
+
 /**
- * Stand-in for Google's reCAPTCHA v3 script, implementing the calls Firebase App
- * Check makes: `ready`, an invisible `render` and `execute`, which reports success
- * through the widget's callback the way the real widget does.
+ * Stand-in for Google's reCAPTCHA v3 loader: like the real api.js, it queues `ready`
+ * callbacks and adds the versioned release script from www.gstatic.com.
+ */
+const FAKE_RECAPTCHA_LOADER = `(() => {
+  const queue = [];
+  window.__recaptchaQueue = queue;
+  window.grecaptcha = { ready: callback => queue.push(callback) };
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = '${RECAPTCHA_RELEASE}';
+  document.head.appendChild(script);
+})();`
+
+/**
+ * Stand-in for the release script, implementing the calls Firebase App Check makes:
+ * `ready`, an invisible `render` and `execute`, which reports success through the
+ * widget's callback the way the real widget does.
  */
 const FAKE_RECAPTCHA_SCRIPT = `(() => {
   const widgets = [];
-  window.grecaptcha = {
+  // Completes the loader's object, which Firebase already holds.
+  Object.assign(window.grecaptcha, {
     ready: callback => callback(),
     render: (container, params) => widgets.push(params) - 1,
     execute: async (widgetId, options) => {
@@ -32,7 +50,8 @@ const FAKE_RECAPTCHA_SCRIPT = `(() => {
       widgets[widgetId].callback('${FAKE_RECAPTCHA_TOKEN}');
       return '${FAKE_RECAPTCHA_TOKEN}';
     },
-  };
+  });
+  window.__recaptchaQueue.forEach(callback => callback());
 })();`
 
 export interface SignedInUser {
@@ -114,6 +133,9 @@ export const test = base.extend<{ network: Network }>({
       const url = route.request().url()
       if (baseURL && url.startsWith(baseURL)) return route.fallback()
       if (url.startsWith(RECAPTCHA_SCRIPT)) {
+        return route.fulfill({ contentType: 'text/javascript', body: FAKE_RECAPTCHA_LOADER })
+      }
+      if (url === RECAPTCHA_RELEASE) {
         return route.fulfill({ contentType: 'text/javascript', body: FAKE_RECAPTCHA_SCRIPT })
       }
       if (url.startsWith(APP_CHECK_EXCHANGE)) {
