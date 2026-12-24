@@ -1939,6 +1939,8 @@ describe('self-service account deletion', () => {
     await assertSucceeds(removeRecords(db, 'alice', 'events', [KEY, KEY2]))
     await assertSucceeds(db.doc('users/alice/meta/events').delete())
     await assertSucceeds(db.doc('users/alice/meta/events').delete())
+    await assertSucceeds(removeRecords(db, 'alice', 'scheduled', ['evt1']))
+    await assertSucceeds(db.doc('users/alice/meta/scheduled').delete())
     await assertSucceeds(deleteAccountBatch(db, 'alice'))
     await assertSucceeds(deleteAccountBatch(db, 'alice'))
   })
@@ -2014,6 +2016,25 @@ describe('self-service account deletion', () => {
 })
 
 describe('self-service account deletion: what the rules enforce (REVIEW9 SEC9 L1-L3)', () => {
+  const CALENDAR_LINK = {
+    calendars: [{ id: 'primary', name: '' }],
+    connectedAt: '2026-10-28T17:30:00.000Z',
+    syncedAt: '',
+  }
+
+  /** The app's last deletion batch in full, as deletePass in lib/account-self-service.ts sends it. */
+  function deleteEverythingBatch(db, uid) {
+    const batch = db.batch()
+    for (const name of ['events', 'scheduled', 'googleCalendar', 'outlookCalendar']) {
+      batch.delete(db.doc(`users/${uid}/meta/${name}`))
+    }
+    batch.delete(db.doc(`users/${uid}/reminders/reapply`))
+    batch.delete(db.doc(`users/${uid}/reminders/writes`))
+    batch.delete(db.doc(`users/${uid}`))
+    batch.set(db.doc(`accountSelfDeletions/${uid}`), deletionMark(db))
+    return batch.commit()
+  }
+
   test('the account document goes only with the deletion marker, written in the same batch', async () => {
     await seededRef('alice')
     const db = signedInAgo('alice', 0)
@@ -2055,6 +2076,80 @@ describe('self-service account deletion: what the rules enforce (REVIEW9 SEC9 L1
     }
     await seededRef('alice')
     await assertSucceeds(deleteAccountBatch(signedInAgo('alice', 0), 'alice'))
+  })
+
+  test('an open checkout or a deletion the server has begun is left to the server', async () => {
+    for (const serverOwned of [
+      { stripeCheckoutStatus: 'creating', stripeCheckoutSessionId: null },
+      { stripeCheckoutStatus: 'pending', stripeCheckoutSessionId: 'cs_1' },
+      { accountDeletionStartedAt: new Date() },
+    ]) {
+      await seededRef('alice', serverOwned)
+      await assertFails(deleteAccountBatch(signedInAgo('alice', 0), 'alice'))
+      await testEnv.clearFirestore()
+    }
+    // A checkout that failed leaves no payment open, and most accounts have neither field.
+    for (const finished of [
+      { stripeCheckoutStatus: 'failed', stripeCheckoutSessionId: null },
+      { stripeCheckoutStatus: null, accountDeletionStartedAt: null },
+      {},
+    ]) {
+      await seededRef('alice', finished)
+      await assertSucceeds(deleteAccountBatch(signedInAgo('alice', 0), 'alice'))
+      await testEnv.clearFirestore()
+    }
+  })
+
+  test('the key lists go with the account document, in the same batch at the latest', async () => {
+    for (const name of ['events', 'scheduled']) {
+      await seededRef('alice')
+      await seedKeyIndex('alice', name, [])
+      const db = signedInAgo('alice', 0)
+      await assertFails(deleteAccountBatch(db, 'alice'))
+      await assertSucceeds(deleteEverythingBatch(db, 'alice'))
+      await testEnv.clearFirestore()
+    }
+  })
+
+  test('the app’s whole last batch is allowed, whatever the account has', async () => {
+    await seededRef('alice')
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore()
+      for (const name of ['events', 'scheduled']) {
+        await db.doc(`users/alice/meta/${name}`).set({ ids: {}, removed: [] })
+      }
+      for (const name of ['googleCalendar', 'outlookCalendar']) {
+        await db.doc(`users/alice/meta/${name}`).set(CALENDAR_LINK)
+      }
+      await db.doc('users/alice/reminders/reapply').set({ id: 'x' })
+      await db.doc('users/alice/reminders/writes').set({ writtenAt: new Date() })
+    })
+    const db = signedInAgo('alice', 0)
+    await assertSucceeds(deleteEverythingBatch(db, 'alice'))
+    // Again, as a retry sends it: none of the documents exists any more.
+    await assertSucceeds(deleteEverythingBatch(db, 'alice'))
+  })
+
+  test('a list left from before may be emptied just after a deletion, but takes no key', async () => {
+    const keys = Array.from({ length: 9 }, (_, i) => String(i).repeat(32))
+    const FieldValue = firebase.firestore.FieldValue
+    await seedKeyIndex('alice', 'events', keys)
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore()
+      await db.doc('users/alice/meta/googleCalendar').set(CALENDAR_LINK)
+      await db.doc('accountSelfDeletions/alice').set({ deletedAt: new Date() })
+    })
+    const db = signedInAgo('alice', 0)
+    const list = db.doc('users/alice/meta/events')
+    await assertFails(list.set({ ids: { ['a'.repeat(32)]: true }, removed: [] }, { merge: true }))
+    await assertFails(db.doc('users/alice/meta/googleCalendar').set(CALENDAR_LINK))
+    // The most keys one write takes off, then the rest, then the list itself.
+    for (const removed of [keys.slice(0, 8), keys.slice(8)]) {
+      const ids = Object.fromEntries(removed.map(key => [key, FieldValue.delete()]))
+      await assertSucceeds(list.set({ ids, removed }, { merge: true }))
+    }
+    await assertSucceeds(list.delete())
+    await assertSucceeds(db.doc('users/alice/meta/googleCalendar').delete())
   })
 
   test('L2: deleting the account document needs a sign-in from the last 10 minutes', async () => {

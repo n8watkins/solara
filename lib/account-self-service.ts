@@ -9,10 +9,11 @@
 //
 // Deletion, after the account page's confirmation and a fresh Google sign-in:
 // 1. Stops before deleting anything when the account holds what only the server may
-//    remove (selfDeletionBlocker): a Stripe customer or paid plan, notification
-//    devices, or a calendar feed or linked calendar record. Without the Functions none of
-//    them is ever written, so this only guards data from an earlier setup. The rules
-//    refuse the account document's delete in these cases too (REVIEW9 SEC9 L1).
+//    remove (selfDeletionBlocker): a Stripe customer, paid plan or open checkout, a
+//    deletion the server has begun, notification devices, or a calendar feed or linked
+//    calendar record. Without the Functions none of them is ever written, so this only
+//    guards data from an earlier setup. The rules refuse the account document's delete
+//    in these cases too (REVIEW9 SEC9 L1).
 // 2. Deletes every imported event and scheduled activity with its key taken off the key
 //    list in the same batch (lib/key-index.ts), as the rules require, then in one batch
 //    the emptied key lists, the Google and Outlook connections, the sunscreen reminder
@@ -79,15 +80,26 @@ export interface AccountRecords {
 
 /**
  * PURE. Whether the browser must leave the deletion to the server: billing that only the
- * deleteAccount Function can end (the rules refuse the account document's delete too),
- * or server-only records the rules do not let the owner delete.
+ * deleteAccount Function can end (an open checkout included), a deletion the server has
+ * begun, or server-only records the rules do not let the owner delete. The rules refuse
+ * the account document's delete in the same cases (onlyClientRecords in firestore.rules),
+ * so checking here first means nothing is deleted.
  */
 export function selfDeletionBlocker({
   account,
   devices,
   privateDocs,
 }: AccountRecords): SelfDeletionBlocker | null {
-  if (account && (account.tier === 'paid' || 'stripeCustomerId' in account)) return 'billing'
+  if (
+    account &&
+    (account.tier === 'paid' ||
+      'stripeCustomerId' in account ||
+      account.stripeCheckoutStatus === 'creating' ||
+      account.stripeCheckoutStatus === 'pending')
+  ) {
+    return 'billing'
+  }
+  if (account?.accountDeletionStartedAt) return 'server-records'
   if (devices > 0 || privateDocs > 0) return 'server-records'
   return null
 }

@@ -204,6 +204,13 @@ describe('selfDeletionBlocker', () => {
     expect(selfDeletionBlocker({ ...none, account: null })).toBeNull()
     expect(selfDeletionBlocker({ ...none, account: { tier: 'paid' } })).toBe('billing')
     expect(selfDeletionBlocker({ ...none, account: { stripeCustomerId: 'cus_1' } })).toBe('billing')
+    for (const stripeCheckoutStatus of ['creating', 'pending']) {
+      expect(selfDeletionBlocker({ ...none, account: { stripeCheckoutStatus } })).toBe('billing')
+    }
+    expect(selfDeletionBlocker({ ...none, account: { stripeCheckoutStatus: 'failed' } })).toBeNull()
+    expect(selfDeletionBlocker({ ...none, account: { accountDeletionStartedAt: {} } })).toBe(
+      'server-records',
+    )
     expect(selfDeletionBlocker({ ...none, devices: 1 })).toBe('server-records')
     expect(selfDeletionBlocker({ ...none, privateDocs: 1 })).toBe('server-records')
   })
