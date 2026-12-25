@@ -174,6 +174,28 @@ test('the dashboard card books the recommended slot and shows it as Scheduled', 
   await expect(card.getByTestId('recommended-slot')).toHaveCount(0)
 })
 
+// The event is read away from the app, so it carries the warning itself (ROADMAP item 56).
+test('an event booked where the activity is too long for the skin says so', async ({
+  page,
+  emulators,
+  googleCalendar,
+}) => {
+  const account = await paidRunner(emulators, 'Lia Moreno')
+  await openDashboard(page, account)
+  const row = (id: string) => page.locator(`[data-testid="plan-ahead-row"][data-activity="${id}"]`)
+  const booked = (name: string) =>
+    googleCalendar.solaraEvents().find(e => e.summary.includes(name))?.description
+  // Two hours of hiking at 4pm are too long for fair skin even with sunscreen.
+  const warning = await row('hike').getByTestId('burn-fit').innerText()
+  expect(warning).toMatch(/^Too long even with SPF\s50\+/)
+  await row('hike').getByRole('button', { name: 'Book' }).click()
+  await expect.poll(() => booked('Hiking')).toContain(warning)
+  await expect(row('run').getByTestId('burn-fit')).toHaveCount(0)
+  await row('run').getByRole('button', { name: 'Book' }).click()
+  await expect.poll(() => booked('Running')).toMatch(/^Recommended for 6pm/)
+  expect(booked('Running')).not.toContain('Too long')
+})
+
 test('moves and deletions made in Google Calendar are reconciled', async ({
   page,
   emulators,
