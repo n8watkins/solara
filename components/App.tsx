@@ -90,8 +90,8 @@ function signInRequestedByUrl(): boolean {
 function SignedInApp() {
   const [signInRequested] = useState(signInRequestedByUrl)
   const [view, setView] = useState<AppView>('dashboard')
-  // The dashboard follows setup or the sign-in screen, whose button held the focus.
-  const [arrived, setArrived] = useState(false)
+  // A guest has just finished setup, whose last button held the focus.
+  const [fromSetup, setFromSetup] = useState(false)
   const [selectedDay, setSelectedDay] = useState<DayWeather | null>(null)
   const [tierOverride, setTierOverride] = useState<TierLevel | null>(null)
   const [syncError, setSyncError] = useState<SyncError | null>(null)
@@ -223,8 +223,6 @@ function SignedInApp() {
     // must never see (or save over its plan with) guest data. The reload uses the
     // document that sign-in's transaction returned instead of reading it again (see
     // loadAccountPrefs).
-    // Setup and the sign-in screen give way to the dashboard; one already open keeps its place.
-    setArrived(screen !== 'dashboard' || !prefs?.location)
     setScreen(screenAfterOnboarding)
     reload(account)
   }
@@ -233,7 +231,7 @@ function SignedInApp() {
     saveGuestPrefs(answers)
     void loadGuestPrefs().then(guest => {
       setPrefs(guest ?? answers)
-      setArrived(true)
+      setFromSetup(true)
       setScreen('dashboard')
     })
   }
@@ -249,12 +247,7 @@ function SignedInApp() {
   if (screen === 'signin') {
     return (
       <SignedInContext value={handleSignedIn}>
-        <SignInScreen
-          onContinueAsGuest={() => {
-            setArrived(true)
-            continueAsGuest()
-          }}
-        />
+        <SignInScreen onContinueAsGuest={continueAsGuest} />
       </SignedInContext>
     )
   }
@@ -352,7 +345,7 @@ function SignedInApp() {
                 />
               }
               view={effectiveView}
-              arrived={arrived}
+              focusHeading={fromSetup}
               onViewChange={displayTier !== 'anonymous' ? setView : undefined}
               after={isDev && <DevPanel currentTier={displayTier} onOverride={setTierOverride} />}
             >

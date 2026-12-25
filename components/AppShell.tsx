@@ -29,8 +29,8 @@ interface Props {
   view: AppView
   /** Shows the Dashboard / Calendar tabs. Omit to hide them. */
   onViewChange?: (view: AppView) => void
-  /** Setup or sign-in came before, not a reload, which keeps its place on the page. */
-  arrived?: boolean
+  /** On arrival, starts at the top with focus on the page's heading, when the screen before it held the focus. */
+  focusHeading?: boolean
   children: ReactNode
   /** Rendered after the main column, outside it (dev panels, modals). */
   after?: ReactNode
@@ -45,20 +45,17 @@ export default function AppShell({
   header,
   view,
   onViewChange,
-  arrived = false,
+  focusHeading = false,
   children,
   after,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const opened = useRef(arrived ? null : view)
   useEffect(() => {
-    if (opened.current === view) return
-    opened.current = view
-    // A view opens at its top, not where the screen before it was left, and the focus goes
-    // to its heading when the button that led here went away with its screen.
+    if (!focusHeading) return
+    // The page keeps the scroll of the screen before it; the day's answer is at the top.
     window.scrollTo(0, 0)
     if (focusLost()) headingRef.current?.focus({ preventScroll: true })
-  }, [view])
+  }, [focusHeading])
   return (
     <div className="min-h-screen bg-surface">
       {/* Always in view, so focus on its controls must not scroll the page to make the room that

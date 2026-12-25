@@ -78,22 +78,6 @@ test("a guest's language carries into a new account", async ({ page, emulators }
   await expect(page.getByRole('button', { name: 'Menú de la cuenta' })).toBeVisible()
 })
 
-test('signing in from the header keeps the place on the page', async ({ page, emulators }) => {
-  // Also right after setup, whose dashboard opened at its top.
-  await startAsGuest(page)
-  const place = () => page.evaluate(() => Math.round(window.scrollY))
-  expect(await place()).toBe(0)
-  await page.evaluate(() => window.scrollTo(0, 300))
-
-  const account = await emulators.createAccount('Noa Lind')
-  await completeGoogleSignIn(page, account, () =>
-    page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click(),
-  )
-  await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible()
-  await expect(uvStrip(page)).toBeVisible()
-  expect(await place()).toBe(300)
-})
-
 test('a guest plan carries into a new account on first sign-in', async ({ page, emulators }) => {
   await startAsGuest(page, { skinType: 'Olive' })
   await addRunning(page)

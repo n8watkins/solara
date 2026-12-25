@@ -1052,8 +1052,8 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
   Every "Use my location" waits as long for the position and gives the same reasons when there is none (`lib/device-position.ts`).
 - *Without a forecast* the dashboard still gives the advice for a very high UV (`components/ForecastUnavailable.tsx`), and once offline it no longer says that the forecast service is not answering or offers to try again.
 - *Forced colors* (`app/globals.css`): a chosen control gets a frame and a chosen tab a bar, drawn over it, so choosing never moves or resizes anything; the calendar's windows, its now line, the vitamin D log's bars and the city pages' bars use system colors.
-- *A view opens at its top* (`components/AppShell.tsx`): the dashboard after setup or the sign-in screen, and the Dashboard and Calendar tabs.
-  The focus goes to the new screen's heading only when the button that led there went away with its screen, and focus on the sticky header's controls no longer scrolls the page.
+- *The header never moves the page* (`components/AppShell.tsx`): opening or closing one of its menus, or tabbing along it, no longer scrolls what is being read.
+  A new screen's heading takes the focus only when nothing else has it, such as the analytics question (`lib/focus.ts`).
 - *Calendar events repeat the card's sunscreen advice* for their slot and skin type (`slotFit` in `packages/core/src/next-slot.ts`): the .ics export, Google Calendar bookings and the calendar feed.
   Only a card's suggestion of a better time ("or move it to 6pm–8pm") stays on the card, as the event has its time.
 - *The sunscreen guide* says "under a clear sky" only when the forecast has a clear-sky UV for every hour.
@@ -1061,7 +1061,7 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
 - Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; and before sunrise setup in Spanish says that the sun has set.
 - Left for the owner: a direct "right now" answer and a shorter setup, whose preview is item 61; text that follows the browser's font size, with the 10 and 11 px labels.
 - Not tested: Safari and Firefox, Windows high contrast on a real PC, real screen readers.
-- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/e2e/signed-in/onboarding.e2e.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `tests/harness/uv-gaps.spec.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts` and `functions/test/feed-sun.test.js`.
+- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `tests/harness/uv-gaps.spec.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts` and `functions/test/feed-sun.test.js`.
 
 ## Decisions
 
