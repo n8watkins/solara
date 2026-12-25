@@ -67,3 +67,21 @@ for (const view of ['dashboard', 'calendar'] as const) {
     expect(pageErrors, 'uncaught page errors').toEqual([])
   })
 }
+
+// This fixture has no clear-sky UV either (ROADMAP item 62): the guide used to call the cloudy
+// forecast's own 2.3 the most that UV reaches "even under a clear sky".
+test('uv gaps: the sunscreen guide does not speak for a clear sky it knows nothing of', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-light', 'words only')
+  await startClock(page)
+  const guide = page.getByRole('region', { name: 'Sunscreen timer' })
+  await page.goto('/harness/?screen=dashboard')
+  await guide.getByText('How much sunscreen?').click()
+  await expect(guide).toContainText('under a clear sky')
+
+  await page.goto('/harness/?screen=dashboard&fixture=uv-gaps')
+  await guide.getByText('How much sunscreen?').click()
+  await expect(guide).toContainText('UV peaks at 2.3 (Low) today')
+  await expect(guide).not.toContainText('clear sky')
+})
