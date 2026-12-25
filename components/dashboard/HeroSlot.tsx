@@ -66,9 +66,9 @@ export default function HeroSlot({
         data-start={slot.start}
         data-end={slot.end}
       >
-        {/* "Start now" rides on the label's row, so the time keeps the card's full width
-            and stays on one line from 320 px; the detail line wraps between its parts
-            rather than cutting any of them off. */}
+        {/* "Start now" rides on the label's row, so the time keeps the card's full width:
+            whole hours stay on one line from 320 px, and a longer time breaks after its dash.
+            The detail line wraps between its parts rather than cutting any of them off. */}
         <div className="flex min-h-[18px] items-center justify-between gap-2">
           {/* Named for the activity, not "lower-UV": with SPF an activity's slot can
               peak at High, and the label must stay true (REVIEW8 QA L4). */}
@@ -82,11 +82,9 @@ export default function HeroSlot({
             {activity.icon}
           </span>
           <div className="min-w-0 flex-1 tight:basis-full">
-            <p
-              data-testid="hero-time"
-              className="text-24 leading-[1.1] font-[750] whitespace-nowrap text-ink"
-            >
-              {timeRange(fmt.time(slot.start), fmt.time(slot.end))}
+            <p data-testid="hero-time" className="text-24 leading-[1.1] font-[750] text-ink">
+              {/* The space after the dash may break: a no-break one would start the next line. */}
+              {timeRange(fmt.time(slot.start), fmt.time(slot.end)).replace('–\u00a0', '– ')}
             </p>
             <p data-testid="hero-detail" className="mt-[3px] text-13 leading-[1.35] text-ink-2">
               {/* Each part stays whole; a line can break only after a dot. The label

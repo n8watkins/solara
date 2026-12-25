@@ -140,7 +140,6 @@ describe('reapplyRule', () => {
   })
 })
 
-// ROADMAP item 56: the activity card's fit line and what else to wear by UV level.
 describe('fitStartText', () => {
   it('names the start a fit is for, or the starts, in both languages', async () => {
     expect(fitStartText('7pm')).toBe(
@@ -166,6 +165,7 @@ describe('fitStartText', () => {
   })
 })
 
+// ROADMAP item 56: the activity card's fit line and what else to wear by UV level.
 describe('burnFitText', () => {
   const run = { id: 'run', durationMins: 45 }
   it('says plainly whether it fits unprotected, and what makes it fit', () => {

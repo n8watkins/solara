@@ -120,11 +120,15 @@ test('the place fix can be cancelled while its search is still running', async (
   const event = page.getByRole('listitem', { name: 'Beach volleyball with the office' })
   await event.getByRole('button', { name: 'Set the place' }).click()
   const field = event.getByRole('combobox', { name: /^Place for/ })
+  // "Searching…" once lay over the only way out, which a click cannot reach then: first the
+  // suggestions' own, then that of "Go".
+  const cancel = event.getByRole('button', { name: 'Cancel' })
   await field.fill('San Diego')
+  await expect(event.getByRole('status').filter({ hasText: 'Searching…' })).toBeVisible()
+  await cancel.click({ trial: true, timeout: 3000 })
   await field.press('Enter')
   await expect(event.getByRole('button', { name: 'Searching…' })).toBeVisible()
-  // "Searching…" once lay over the only way out, which a click cannot reach then.
-  await event.getByRole('button', { name: 'Cancel' }).click({ timeout: 3000 })
+  await cancel.click({ timeout: 3000 })
   await expect(field).toHaveCount(0)
   answer()
   await page.waitForTimeout(300)
@@ -170,6 +174,7 @@ test('an event somewhere else says when it has no forecast, until one loads', as
   // It once said so for as long as the service failed.
   await expect(picnic.getByText('No forecast for this place yet.')).toBeVisible()
   await expect(picnic.getByText('Loading the forecast…')).toHaveCount(0)
+  await expect(picnic.getByText('Unknown', { exact: true })).toBeVisible()
 
   // The next try, a minute later, brings it.
   answering = true

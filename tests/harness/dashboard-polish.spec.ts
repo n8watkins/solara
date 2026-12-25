@@ -335,19 +335,57 @@ test('the day chips share one row, and a best-day time never splits', async ({ p
   await captureScreen(page, t, capture, { name: 'day-picker-320', fullPage: false })
 })
 
-// ROADMAP item 63: with "Book" in the row there is no room for all of it below 360 px, and the
-// UV pill lay over the time.
-test('a best-day time and its UV pill share a narrow phone with "Book"', async ({ page }, t) => {
-  test.skip(!mobile(t), 'phones')
+// ROADMAP item 63: with "Book" in the row there is no room for all of it on many phones, nor
+// in a narrow desktop window's column, and the UV pill lay over the time. Spanish times and
+// times on the half hour are the longest; in the next-slot card they ran past its edge.
+test('long times keep to their cards, clear of the UV pill and "Book"', async ({ page }, t) => {
+  test.skip(!mobile(t), 'sets its own widths')
   await preparePage(page, t)
-  await page.goto('/harness/?screen=dashboard&scheduled=synced')
-  const row = page.getByTestId('plan-ahead-row').first()
-  await expect(row.getByRole('button', { name: 'Book' })).toBeVisible()
-  for (const width of [320, 340, 360]) {
-    await page.setViewportSize({ width, height: 844 })
-    const when = (await row.getByTestId('plan-ahead-when').locator('span').last().boundingBox())!
-    const pill = (await row.getByText(/^avg UV/).boundingBox())!
-    expect(when.x + when.width, `${width} px`).toBeLessThanOrEqual(pill.x)
-    await expectNoSidewaysScroll(page, `best day at ${width} px`)
+  for (const language of ['en', 'es']) {
+    await page.addInitScript(l => window.localStorage.setItem('solara_language', l), language)
+    for (const fixture of ['', '&fixture=peak-late']) {
+      await page.goto(`/harness/?screen=dashboard&scheduled=synced${fixture}`)
+      const rows = page.getByTestId('plan-ahead-row')
+      await expect(rows).toHaveCount(4)
+      await expect(rows.first().getByRole('button')).toBeVisible()
+      for (const width of [320, 340, 360, 375, 390, 414, 1024]) {
+        await page.setViewportSize({ width, height: 844 })
+        const at = `${language}${fixture} at ${width} px`
+        expect.soft(await rows.evaluateAll(clashesInRows), at).toEqual([])
+        const time = page.getByTestId('hero-time')
+        expect.soft(await time.evaluate(el => el.scrollWidth - el.clientWidth), at).toBe(0)
+        await expectNoSidewaysScroll(page, at)
+      }
+    }
   }
 })
+
+/** Runs in the page: what lies over something else in a best-day row, or sticks out of it. */
+function clashesInRows(rows: Element[]): string[] {
+  return rows.flatMap(row => {
+    const when = row.querySelector('[data-testid="plan-ahead-when"]')!
+    const parts = {
+      time: when.lastElementChild!,
+      pill: when.parentElement!.nextElementSibling!.lastElementChild!,
+      book: row.querySelector('button')!,
+    }
+    const boxes = Object.entries(parts).map(([name, el]) => ({
+      name,
+      box: el.getBoundingClientRect(),
+    }))
+    const edge = row.getBoundingClientRect().right
+    return boxes.flatMap(({ name, box }, i) => [
+      ...(box.right > edge ? [`${row.textContent}: ${name} sticks out`] : []),
+      ...boxes
+        .slice(i + 1)
+        .filter(
+          ({ box: other }) =>
+            box.left < other.right &&
+            other.left < box.right &&
+            box.top < other.bottom &&
+            other.top < box.bottom,
+        )
+        .map(({ name: other }) => `${row.textContent}: ${name} and ${other}`),
+    ])
+  })
+}

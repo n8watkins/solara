@@ -98,11 +98,16 @@ export default function PlanAhead({
             data-date={dateStr}
             data-start={slot.start}
             data-end={slot.end}
-            className="flex items-center gap-3 rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5 max-[22.4375rem]:flex-wrap"
+            // "Book", then the pill, move to a line of their own where the time leaves them no
+            // room, so its column is never narrower than the time.
+            className="flex flex-wrap items-center gap-2 rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5 sm:gap-x-3"
           >
             <span className="shrink-0 text-20">{activity.icon}</span>
-            <div className="min-w-0 flex-1 tight:basis-[7rem]">
-              <p className="truncate text-13 font-semibold text-ink">{activity.name}</p>
+            <div className="min-w-min grow-999 basis-0 tight:basis-[7rem]">
+              {/* As wide as the column, which it never widens: a long name is cut off. */}
+              <p className="w-0 min-w-full truncate text-13 font-semibold text-ink">
+                {activity.name}
+              </p>
               {/* On a narrow phone the line breaks after the dot, never inside the times. */}
               <p className="mt-0.5 text-12 text-ink-3" data-testid="plan-ahead-when">
                 <span className="whitespace-nowrap">{label} ·</span>{' '}
@@ -126,7 +131,7 @@ export default function PlanAhead({
             </div>
             {onBook && (
               <button
-                className="btn shrink-0 justify-center px-2.5 py-1.5 text-11 max-[22.4375rem]:basis-full"
+                className="btn shrink-0 grow justify-center px-2.5 py-1.5 text-11"
                 onClick={() => onBook(activity, slot, dateStr)}
               >
                 <CalendarPlus size={14} /> {m.book}

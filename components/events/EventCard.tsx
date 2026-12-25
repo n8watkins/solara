@@ -230,6 +230,7 @@ export default function EventCard({
             onSelect={place => void choosePlace(place)}
             onMiss={missed}
             size="sm"
+            inline
             autoFocus
           />
           {placeError && (

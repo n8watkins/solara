@@ -4,7 +4,11 @@
 // popup: focus stays in the text field, the arrow keys move the highlighted
 // option (announced through aria-activedescendant), Enter picks it, Escape closes
 // the list. Enter or "Go" without a highlighted option picks the best match.
+// A press never moves what is pressed: closing the list could shorten what scrolls, and the
+// button would be gone from under the pointer before its click. So a floating list keeps its
+// room when it closes, and an inline one stays until there is an answer.
 import { useId, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import clsx from 'clsx'
 import { searchPlaces, type PlaceSuggestion } from '@/lib/geocoding'
 import type { Location } from '@/lib/types'
@@ -36,7 +40,7 @@ interface Props {
   /** `sm` for the compact header panel. */
   size?: 'md' | 'sm'
   /** The suggestions push down what follows instead of covering it: for a menu that scrolls,
-      which would cut a floating list off. */
+      which would cut a floating list off, or with a way out below the field. */
   inline?: boolean
   autoFocus?: boolean
 }
@@ -70,8 +74,15 @@ export default function PlaceSearch({
   const [active, setActive] = useState(-1)
   const { status, suggestions } = usePlaceSuggestions(value)
   const search = useLookup<PlaceSuggestion[]>({
-    onAnswer: ([best]) => (best ? onSelect(best.location) : onMiss('none')),
-    onError: () => onMiss('error'),
+    onAnswer: ([best]) => {
+      setOpen(false)
+      if (best) onSelect(best.location)
+      else onMiss('none')
+    },
+    onError: () => {
+      setOpen(false)
+      onMiss('error')
+    },
   })
   if (busy && search.waiting) search.drop()
 
@@ -105,14 +116,12 @@ export default function PlaceSearch({
   function submit() {
     const query = value.trim()
     if (!query) return
-    setOpen(false)
+    if (!inline) setOpen(false)
     setActive(-1)
-    // Already searching for this text (typing drops the search): asking again would only
-    // start it over.
-    if (search.waiting) return
     onSearch()
     if (chosen) onSelect(chosen)
-    // The same search the suggestions use, so it is usually answered from the cache.
+    // The same search the suggestions use, so it is usually answered from the cache, and
+    // asking twice sends it once.
     else search.start(signal => searchPlaces(query, { signal }))
   }
 
@@ -121,8 +130,10 @@ export default function PlaceSearch({
       case 'ArrowDown':
       case 'ArrowUp': {
         event.preventDefault()
-        setOpen(true)
-        if (suggestions.length === 0) return
+        if (suggestions.length === 0) {
+          setOpen(true)
+          return
+        }
         const last = suggestions.length - 1
         const down = event.key === 'ArrowDown'
         const next = down
@@ -132,8 +143,12 @@ export default function PlaceSearch({
           : activeIndex <= 0
             ? last
             : activeIndex - 1
-        setActive(next)
-        // In a short window the list hangs below what is in view.
+        // Drawn at once, as the key may have opened the list: in a short window it hangs
+        // below what is in view.
+        flushSync(() => {
+          setOpen(true)
+          setActive(next)
+        })
         document.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest' })
         return
       }
@@ -191,7 +206,9 @@ export default function PlaceSearch({
             setActive(-1)
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
+          onBlur={() => {
+            if (!inline) setOpen(false)
+          }}
           onKeyDown={onKeyDown}
           className={clsx('min-w-0 flex-1', small && 'px-2.5 py-[7px] text-13')}
         />
@@ -200,13 +217,13 @@ export default function PlaceSearch({
           className={clsx('btn shrink-0', small ? 'px-3 py-[7px] text-13' : 'self-stretch px-4')}
           onClick={submit}
         >
-          {/* On the button and not in the box below the field, which would cover what is there
-              (an event's "Cancel") for as long as the search takes. */}
+          {/* On the button and not in a box below the field, which would cover what is there
+              for as long as the search takes. */}
           {search.waiting ? m.searching : m.go}
         </button>
       </div>
 
-      <div hidden={!showList} className={box}>
+      <div className={clsx(box, !showList && (inline ? 'hidden' : 'invisible'))}>
         <ul
           id={listId}
           role="listbox"

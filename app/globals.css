@@ -187,11 +187,12 @@
 
   /* A menu that hangs from the sticky header, 41 to 47 px down. Scrolling the page never brings
      its end into view, so one taller than the window scrolls inside itself. Its scroll padding
-     undoes the header's scroll margins (components/AppShell.tsx), as html's does. */
+     undoes the header's scroll margins (components/AppShell.tsx), as html's does. At its end a
+     drag goes on to the page (no overscroll-behavior): that moves a page zoomed in with two
+     fingers, and brings the menu up from under a banner above the header. */
   .header-menu {
     max-height: calc(100dvh - 3.75rem);
     overflow-y: auto;
-    overscroll-behavior: contain;
     scroll-padding: calc(var(--header-room) + 8px) 0 8px;
   }
 

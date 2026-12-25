@@ -14,6 +14,11 @@ import PlaceSearch, { type PlaceSearchMiss } from './PlaceSearch'
 import m from '@/messages/setup'
 import { withMessages } from '@/lib/i18n'
 
+/** In a short window the menu scrolls inside itself: a message at its end comes into view. */
+const intoView = (message: HTMLElement | null) => {
+  message?.scrollIntoView({ block: 'nearest' })
+}
+
 /**
  * The place menu under the header's place name (components/LocationPopover.tsx, ROADMAP
  * item 54): "Back to <home>" during a visit, home and the other saved places (the shown
@@ -239,12 +244,12 @@ export default function LocationPanel({
       />
       <p className="mt-2 text-11 text-ink-3">{m.placesCount(saved.length, limit)}</p>
       {error && (
-        <p role="alert" className="mt-1.5 text-12 text-danger">
+        <p ref={intoView} role="alert" className="mt-1.5 text-12 text-danger">
           {error}
         </p>
       )}
       {note && (
-        <p role="status" className="mt-1.5 text-12 text-ink-2">
+        <p ref={intoView} role="status" className="mt-1.5 text-12 text-ink-2">
           {note}
         </p>
       )}

@@ -59,8 +59,9 @@ export default function AppShell({
   return (
     <div className="min-h-screen bg-surface">
       {/* Always in view, so focus on its controls must not scroll the page to make the room that
-          html's scroll-padding-top (app/globals.css) keeps above everything else. */}
-      <div className="sticky top-0 z-40 **:-scroll-mt-(--header-room)">
+          html's scroll-padding-top (app/globals.css) keeps above everything else. A dialog
+          opened from it covers the window and scrolls on its own. */}
+      <div className="sticky top-0 z-40 [&_:not(dialog_*)]:-scroll-mt-(--header-room)">
         {header}
         {onViewChange && (
           <div className="border-b-[0.5px] border-line-strong bg-surface-card">

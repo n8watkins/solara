@@ -1089,8 +1089,10 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
 - *Forced colors* (`app/globals.css`): a chosen control gets a frame and a chosen tab a bar, drawn over it, so choosing never moves or resizes anything; the calendar's windows, its now line, the vitamin D log's bars and the city pages' bars use system colors.
   The strip's current hour is underlined when its reading is too old to say "Now".
 - *The header never moves the page* (`components/AppShell.tsx`): opening or closing one of its menus, or tabbing along it, no longer scrolls what is being read.
-  A menu taller than the window (a phone held sideways, 200 percent zoom) scrolls inside itself, where its end was out of reach (the `header-menu` class in `app/globals.css`), and the place menu's suggestions push down what follows instead of covering it.
+  A menu taller than the window (a phone held sideways, 200 percent zoom) scrolls inside itself, where its end was out of reach (the `header-menu` class in `app/globals.css`).
   A new screen's heading takes the focus only when nothing else has it, such as the analytics question (`lib/focus.ts`).
+- *A press lands while place suggestions are open* (`components/PlaceSearch.tsx`): the list used to close at the press, and in a short window the pressed button had moved away before its click.
+  In the place menu and for an event's place the suggestions push down what follows instead of covering it, and stay until there is an answer; in setup and Settings they lie over the page, which keeps their room once they close.
 - *Calendar events give the card's sunscreen advice* for their own start and skin type (`slotFit` in `packages/core/src/next-slot.ts`): the .ics export, Google Calendar bookings, the prefilled Google Calendar links and the calendar feed.
   Each names the start it is for, as an event can be moved.
   Only a card's suggestion of a better time ("or move it to 6pm–8pm") stays on the card, as the event has its time.
@@ -1098,7 +1100,8 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
   The plan's own UV limit, up to 11 with sunscreen, says nothing about how much protection a start needs.
 - *The sunscreen guide* names the clear sky only when its number is the clear sky's, and calls a day low only when it knows every hour from 10am to 4pm, one of which has the day's highest UV; otherwise it gives the rule for any day (`lib/sunscreen-guide.ts`).
 - *An imported event at another place* says when it has no forecast, instead of "Loading the forecast…" for as long as the service fails.
-- *At 320 px* "Best day this week" puts "Book" on a line of its own, where the UV pill lay over the time.
+- *Long times have room*: in "Best day this week" the UV pill lay over the time at 320 px, in Spanish up to 414 px and in a 1024 px window, so "Book", and then the pill, move to a line of their own where the time leaves them none.
+  In the next-slot card a time too long for one line ("10:30 a.m. – 12:30 p.m.") breaks after its dash instead of running past the card.
 - *Spanish:* the texts that were still in English in the app, and articles before the times in calendar events; the lint rule `solara/no-literal-ui-text` now also reads text chosen in code (`busy ? 'Saving' : ...`).
 - Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; before sunrise setup in Spanish says that the sun has set.
 - Known limit, rare: when the forecast lacks today's midday hours and the device has no earlier copy to fill them from (item 59), the briefing takes the hours it knows for the day.
