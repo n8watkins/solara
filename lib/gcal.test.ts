@@ -3,7 +3,6 @@ import type { BusyPeriod } from '@/lib/gcal'
 import {
   busyIntervalsForDay,
   buildEventBody,
-  buildEventDescription,
   CALENDAR_BOOKING_SCOPE,
   CALENDAR_FREEBUSY_SCOPE,
   CalendarAuthError,
@@ -19,8 +18,15 @@ import {
   requestWriteToken,
   revokeCalendarAccess,
 } from '@/lib/gcal'
+import { buildEventDescription } from '@/lib/event-description'
+import { planActivityDay } from '@solara/core/next-slot'
+import { withLocale } from '@solara/core/i18n'
+import coreEs from '@solara/core/messages/es/core'
+import sunscreenEs from '@solara/core/messages/es/sunscreen'
 import type { SlotRecommendation } from '@solara/core/scheduler'
-import type { Activity } from '@/lib/types'
+import { burnFitText } from '@solara/core/sunscreen'
+import calendarEs from '@/messages/es/calendar'
+import type { Activity, SkinType } from '@/lib/types'
 
 // Busy periods are absolute instants (Google returns them with an offset); days are
 // read in the forecast location's zone, so the device zone never matters.
@@ -122,26 +128,62 @@ const rec: SlotRecommendation = {
   reason: 'Earliest free spot in your afternoon window',
 }
 
+/** The day of `rec`, with the same UV every hour. */
+const dayAt = (uv: number, skinType: SkinType = 'medium') => ({
+  hourly: [16, 17, 18, 19, 20].map(hour => ({ hour, uv, tempC: 21, condition: 'Clear' })),
+  skinType,
+})
+
 describe('buildEventDescription', () => {
   it('explains the pick, flexibility, peak, and protection', () => {
-    const d = buildEventDescription(rec, run, { peakUV: 7.8, peakHour: 15 })
+    const d = buildEventDescription(rec, run, { ...dayAt(2), peakUV: 7.8, peakHour: 15 })
     expect(d).toContain('Recommended for 5pm: earliest free spot in your afternoon window.')
     expect(d).toContain('Flexible: start anytime 5pm–8pm within the estimated lower-UV window.')
     expect(d).toContain('Peak UV 7.8 around 3pm.')
-    expect(d).toContain('Planned for no sunscreen.')
+    expect(d).toMatch(/Fits without sunscreen: you'd burn in about 2\sh 5\smin\./)
     expect(d).toContain('Forecast-based estimate only.')
     expect(d).toContain('Planned by Solara')
   })
 
   it('omits the flexibility line when there is no wiggle room', () => {
     const tight = { ...rec, earliestStart: 17, latestStart: 17 }
-    expect(buildEventDescription(tight, run)).not.toContain('Flexible')
+    expect(buildEventDescription(tight, run, dayAt(2))).not.toContain('Flexible')
   })
 
-  it('omits the peak line when not provided and notes SPF when on', () => {
-    const d = buildEventDescription(rec, { ...run, sunscreen: true })
-    expect(d).not.toContain('Peak UV')
-    expect(d).toContain('Assumes SPF 30+.')
+  it('omits the peak line when not provided', () => {
+    expect(buildEventDescription(rec, run, dayAt(2))).not.toContain('Peak UV')
+  })
+
+  it("says what the activity's card says about sunscreen, whatever its setting", () => {
+    // The plan is for no sunscreen, yet this skin needs it for an hour in this slot: the
+    // event is read without the card, so it must not say "no sunscreen" (item 59).
+    for (const [uv, skinType] of [
+      [1.2, 'fair'],
+      [3.4, 'very-fair'],
+      [3.4, 'medium'],
+      [7, 'very-fair'],
+    ] as const) {
+      const day = dayAt(uv, skinType)
+      const { slot, fit } = planActivityDay(day.hourly, { ...run, maxUV: 11 }, skinType)
+      for (const sunscreen of [false, true]) {
+        const text = buildEventDescription(slot!, { ...run, sunscreen }, day).split('\n')
+        expect(text).toContain(burnFitText(fit!))
+      }
+    }
+    expect(buildEventDescription(rec, run, dayAt(3.4, 'fair'))).toMatch(
+      /Fits with SPF\s50\+: without it you'd burn in about/,
+    )
+  })
+
+  it('reads as Spanish does, with the article before a time', () => {
+    const texts = { calendar: calendarEs, core: coreEs, sunscreen: sunscreenEs }
+    const lines = withLocale('es', texts, () =>
+      buildEventDescription(rec, run, { ...dayAt(3.4, 'fair'), peakUV: 7.8, peakHour: 13 }),
+    ).split('\n')
+    expect(lines[0]).toMatch(/^Recomendado para las 5\sp\.m\.: /)
+    expect(lines[1]).toMatch(/entre las 5\sp\.m\. y las 8\sp\.m\., dentro del horario/)
+    expect(lines[2]).toMatch(/^UV máximo de 7\.8 hacia la 1\sp\.m\.$/)
+    expect(lines[3]).toMatch(/^Hazlo con FPS\s50\+: sin él te quemarías en unos \d+\smin\.$/)
   })
 })
 

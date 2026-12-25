@@ -43,8 +43,8 @@ export default {
       other: `Otros ${count} de tus próximos eventos también tendrán un UV alto.`,
     }),
 
-  feedDescription: (from, to, uv, sunscreen) =>
-    `Horario estimado de UV más bajo ${from}–${to} (UV promedio ${uv})${sunscreen ? ', suponiendo FPS 30+' : ', sin protector solar'}. Es solo una estimación basada en el pronóstico. Vuelve a revisar el UV actual y protégete del sol. Planificado por Solara.`,
+  feedDescription: (from, to, uv, fit) =>
+    `Horario estimado de UV más bajo ${from}–${to} (UV promedio ${uv}). ${fit} Es solo una estimación basada en el pronóstico. Vuelve a revisar el UV actual y protégete del sol. Planificado por Solara.`,
 } satisfies Translation<typeof server>
 
 /** Safety wording a native speaker must check before release (docs/i18n/es-review.md). */

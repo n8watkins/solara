@@ -5,11 +5,11 @@ import { cloudNote, confidenceNote, formatUV } from '@solara/core'
 import { useState, type Ref } from 'react'
 import { gcalWindowLink } from '@/lib/calendar'
 import { durationText, windowSlot } from '@/lib/calendar-grid'
-import { buildEventDescription } from '@/lib/gcal'
+import { buildEventDescription } from '@/lib/event-description'
 import { useScheduled } from '@/lib/scheduled-context'
 import { buildActivityShareText, buildActivityShareUrl, shareOrCopy } from '@/lib/share'
 import { useUnits } from '@/lib/use-units'
-import type { UserPreferences } from '@/lib/types'
+import type { SkinType, UserPreferences } from '@/lib/types'
 import type { StatusFlash } from '@/hooks/useStatusFlash'
 import BottomSheet, { SheetActions, SheetClose, sheetAction } from '../BottomSheet'
 import type { WindowSelection } from './useWindowSheet'
@@ -27,6 +27,7 @@ export default function CalendarWindowSheet({
   color,
   location,
   timeZone,
+  skinType,
   canUseCalendar,
   status,
   onClose,
@@ -38,6 +39,8 @@ export default function CalendarWindowSheet({
   location: UserPreferences['location']
   /** The forecast location's zone. */
   timeZone: string
+  /** The plan's skin type, for the protection the event names. */
+  skinType: SkinType
   /** The tier includes calendar actions. */
   canUseCalendar: boolean
   /** The calendar's status line, for the result of an action. */
@@ -60,7 +63,11 @@ export default function CalendarWindowSheet({
         activity: act,
         dateStr: day.dateStr,
         slot,
-        description: buildEventDescription(slot, act, { peakUV: win.peakUV }),
+        description: buildEventDescription(slot, act, {
+          hourly: day.hourly,
+          skinType,
+          peakUV: win.peakUV,
+        }),
         timeZone,
       })
       onClose()

@@ -30,6 +30,36 @@ describe('calendar feed windows', () => {
     assert.match(shaded[0].description, /6:00–11:00/)
   })
 
+  test("say what the activity needs to fit the burn time, as its card does, not 'no sunscreen'", () => {
+    const { burnFitText } = require('../core/sunscreen')
+    const { burnFit } = require('../core/sun-safety')
+    for (const [plan, skin] of [
+      [{ skinType: 'medium' }, 'medium'],
+      [{ skinType: 'very-fair' }, 'very-fair'],
+      // A group plans for its most sensitive person.
+      [
+        {
+          skinType: 'dark',
+          groupMode: true,
+          profiles: [
+            { id: 'a', name: 'A', skinType: 'dark' },
+            { id: 'b', name: 'B', skinType: 'fair' },
+          ],
+        },
+        'fair',
+      ],
+    ]) {
+      const [event] = buildSunEvents({ ...plan, activities: [walk] }, forecast)
+      assert.equal(
+        event.description,
+        `Estimated lower-UV window 6:00–9:00 (avg UV 3.6). ${burnFitText(burnFit(walk, 3.6, skin))} Forecast-based estimate only. Recheck current UV and use sun protection. Planned by Solara.`,
+      )
+    }
+    const [fair] = buildSunEvents({ skinType: 'very-fair', activities: [walk] }, forecast)
+    assert.match(fair.description, /SPF\s50\+/)
+    assert.doesNotMatch(fair.description, /no sunscreen/)
+  })
+
   test('count the forecast clouds once, as the app does', () => {
     // 3.6 with heavy cloud, 6 under a clear sky.
     const cloudy = [

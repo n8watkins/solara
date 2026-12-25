@@ -132,6 +132,20 @@ export interface PlanOptions {
   daylight?: Daylight | null
 }
 
+/**
+ * Whether the activity fits the burn time in a slot of a day with these hours: what its
+ * card, and the calendar event made from the slot, say it needs (sunscreen.ts burnFitText).
+ */
+export function slotFit(
+  hourly: HourlyForecast[],
+  activity: Activity,
+  slot: Pick<SlotRecommendation, 'start' | 'end'>,
+  skinType: SkinType,
+): BurnFit {
+  const planned = planningHours(hourly, activity)
+  return burnFit(activity, peakUVIn(planned, slot.start, slot.end), skinType)
+}
+
 /** The one recommendation for an activity on one day. */
 export function planActivityDay(
   hourly: HourlyForecast[],
@@ -159,7 +173,7 @@ export function planActivityDay(
   const bestWindow = lowestUVWindow(windows)
   const planned = planningHours(hourly, activity)
   const fit = slot
-    ? burnFit(activity, peakUVIn(planned, slot.start, slot.end), skinType)
+    ? slotFit(hourly, activity, slot, skinType)
     : bestWindow
       ? (bestFitIn(planned, bestWindow, activity, skinType)?.fit ?? null)
       : null

@@ -20,6 +20,7 @@ import {
   isPlannableHour,
   parseOpenMeteoResponse,
   parsePlanningPreferences,
+  planningFor,
   planningHours,
   runsOn,
   validActivityId,
@@ -27,6 +28,8 @@ import {
   windowEventUid,
 } from '#core'
 import m from '#core/messages/server'
+import { burnFit, peakUVIn } from '#core/sun-safety'
+import { burnFitText } from '#core/sunscreen'
 
 export interface SunForecastDay {
   dateStr: string
@@ -100,9 +103,9 @@ function clock(hours: number): string {
  * active language: the feed builds them in the account's (inAccountLanguage).
  */
 export function buildSunEvents(user: unknown, forecast: SunForecastDay[]): IcsEvent[] {
-  const activities = parsePlanningPreferences(user).activities.filter(act =>
-    validActivityId(act.id),
-  )
+  const plan = parsePlanningPreferences(user)
+  const activities = plan.activities.filter(act => validActivityId(act.id))
+  const { skinType } = planningFor(plan)
   const events: IcsEvent[] = []
   for (const day of forecast) {
     for (const act of activities) {
@@ -128,7 +131,7 @@ export function buildSunEvents(user: unknown, forecast: SunForecastDay[]): IcsEv
           clock(win.from),
           clock(win.to),
           formatUV(win.avgUV),
-          !!act.sunscreen,
+          burnFitText(burnFit(act, peakUVIn(hourly, start, end), skinType)),
         ),
         dateStr: day.dateStr,
         start,

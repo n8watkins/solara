@@ -50,7 +50,8 @@ export default defineMessages('server', {
       other: `${count} more of your events coming up reach high UV too.`,
     }),
 
-  // The calendar feed: each activity's best window as an event.
-  feedDescription: (from: string, to: string, uv: string, sunscreen: boolean) =>
-    `Estimated lower-UV window ${from}–${to} (avg UV ${uv})${sunscreen ? ', assumes SPF 30+' : ', no sunscreen'}. Forecast-based estimate only. Recheck current UV and use sun protection. Planned by Solara.`,
+  // The calendar feed: each activity's best window as an event. `fit` is the sentence on the
+  // activity's card about its burn time and the sunscreen it needs (sunscreen.ts burnFitText).
+  feedDescription: (from: string, to: string, uv: string, fit: string) =>
+    `Estimated lower-UV window ${from}–${to} (avg UV ${uv}). ${fit} Forecast-based estimate only. Recheck current UV and use sun protection. Planned by Solara.`,
 })

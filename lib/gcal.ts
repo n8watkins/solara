@@ -11,7 +11,6 @@ import {
 import type { Activity } from './types'
 import { addDays } from './time'
 import type { BusyPeriod } from './gcal-view'
-export { buildEventDescription } from './event-description'
 
 export { busyIntervalsForDay, isCalendarConfigured, type BusyPeriod } from './gcal-view'
 

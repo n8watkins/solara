@@ -59,13 +59,15 @@ export default function PlanAhead({
     // after the page loads, components/deferred.tsx).
     let ics: typeof IcsCode
     try {
-      ics = await withMessages(['calendar'], () => import('@/lib/ics'))
+      ics = await withMessages(['calendar', 'sunscreen'], () => import('@/lib/ics'))
     } catch (error) {
       console.error('Could not load the calendar export:', error)
       return
     }
     const { buildICS, recToIcsEvent, downloadICS } = ics
-    const events = plan.map(({ activity, dateStr, slot }) => recToIcsEvent(activity, dateStr, slot))
+    const events = plan.map(({ activity, dateStr, dayOffset, slot }) =>
+      recToIcsEvent(activity, dateStr, slot, { hourly: forecast[dayOffset]!.hourly, skinType }),
+    )
     downloadICS('solara-sun-plan.ics', buildICS(events))
   }
 

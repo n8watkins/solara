@@ -107,8 +107,6 @@ export default defineMessages('calendar', {
   eventFlexible: (from: string, to: string) =>
     `Flexible: start anytime ${from}–${to} within the estimated lower-UV window.`,
   eventPeak: (uv: string, time: string) => `Peak UV ${uv} around ${time}.`,
-  eventSpf: 'Assumes SPF 30+.',
-  eventNoSunscreen: 'Planned for no sunscreen.',
   eventCaveat: 'Forecast-based estimate only. Recheck current UV and use sun protection.',
   eventPlannedBy: 'Planned by Solara ☀️',
 })

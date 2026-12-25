@@ -106,18 +106,14 @@ export default {
   feedTurnOffFailed: 'No se pudo desactivar el feed. Vuelve a intentarlo en un rato.',
   eventRecommended: (time, reason) => `Recomendado para ${las(time)}: ${reason}.`,
   eventFlexible: (from, to) =>
-    `Flexible: empieza cuando quieras entre ${from} y ${to}, dentro del horario estimado de UV más bajo.`,
+    `Flexible: empieza cuando quieras entre ${las(from)} y ${las(to)}, dentro del horario estimado de UV más bajo.`,
   eventPeak: (uv, time) => punto(`UV máximo de ${uv} hacia ${las(time)}`),
-  eventSpf: 'Supone FPS 30+.',
-  eventNoSunscreen: 'Planificado sin protector solar.',
   eventCaveat:
     'Solo es una estimación basada en el pronóstico. Vuelve a revisar el UV actual y protégete del sol.',
   eventPlannedBy: 'Planificado con Solara ☀️',
 } satisfies Translation<typeof calendar>
 
 export const needsReview: (keyof typeof calendar)[] = [
-  'eventSpf',
-  'eventNoSunscreen',
   'eventCaveat',
   'selectWindow',
   'plansWithClouds',

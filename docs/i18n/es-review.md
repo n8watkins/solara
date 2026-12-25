@@ -38,8 +38,6 @@ The Calendar view and the calendar feed card
 
 | Key | English | Spanish | Notes |
 | --- | --- | --- | --- |
-| `eventSpf` | Assumes SPF 30+. | Supone FPS 30+. |  |
-| `eventNoSunscreen` | Planned for no sunscreen. | Planificado sin protector solar. |  |
 | `eventCaveat` | Forecast-based estimate only. Recheck current UV and use sun protection. | Solo es una estimación basada en el pronóstico. Vuelve a revisar el UV actual y protégete del sol. |  |
 | `selectWindow` | Select a window to share it or add it to your calendar. Forecast-based planning estimate only; recheck current UV and use appropriate sun protection. | Elige un horario para compartirlo o agregarlo a tu calendario. Solo es una estimación basada en el pronóstico; vuelve a revisar el UV actual y usa la protección solar adecuada. |  |
 | `plansWithClouds` | This activity plans with those clouds, so a clearer sky means higher UV. | Esta actividad planifica con esas nubes, así que un cielo más despejado significa más UV. |  |
@@ -238,7 +236,7 @@ Pushes and the calendar feed: the Pro morning and UV alerts, the daily UV push, 
 | `eventPeakAt` | Forecast for {1}: UV peaks at {2} around {3}. | Pronóstico para {1}: el UV llega a su máximo de {2} hacia las {3}. |  |
 | `eventAdvice` | Apply sunscreen 15 to 30 minutes before you go, reapply every 2 hours, and plan for shade. | Aplica protector solar de 15 a 30 minutos antes de salir, vuelve a aplicarlo cada 2 horas y planifica dónde tener sombra. |  |
 | `eventHot` | It may feel like {1}: bring water and take breaks. | La sensación térmica podría llegar a {1}: lleva agua y toma descansos. |  |
-| `feedDescription` | Estimated lower-UV window {1}–{2} (avg UV {3}), assumes SPF 30+. Forecast-based estimate only. Recheck current UV and use sun protection. Planned by Solara. | Horario estimado de UV más bajo {1}–{2} (UV promedio {3}), suponiendo FPS 30+. Es solo una estimación basada en el pronóstico. Vuelve a revisar el UV actual y protégete del sol. Planificado por Solara. |  |
+| `feedDescription` | Estimated lower-UV window {1}–{2} (avg UV {3}). {4} Forecast-based estimate only. Recheck current UV and use sun protection. Planned by Solara. | Horario estimado de UV más bajo {1}–{2} (UV promedio {3}). {4} Es solo una estimación basada en el pronóstico. Vuelve a revisar el UV actual y protégete del sol. Planificado por Solara. |  |
 
 ## skinQuiz
 
@@ -288,7 +286,7 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `tooLongMove` | Too long even with SPF {1}+ (you'd burn in about {2}): split it, or move it to {3}. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo o muévelo a {3}. |  |
 | `tooLongSplit` | Too long even with SPF {1}+ (you'd burn in about {2}): split it into shorter sessions. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo en sesiones más cortas. |  |
 
-159 messages to review.
+157 messages to review.
 
 ## Legal pages
 

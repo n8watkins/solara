@@ -104,7 +104,8 @@ describe('recToIcsEvent', () => {
   }
 
   it('builds a stable uid and reuses the calendar description', () => {
-    const e = recToIcsEvent(activity, '2026-05-30', rec)
+    const hourly = [17, 18, 19].map(hour => ({ hour, uv: 2, tempC: 21, condition: 'Clear' }))
+    const e = recToIcsEvent(activity, '2026-05-30', rec, { hourly, skinType: 'medium' })
     expect(e.uid).toBe('2026-05-30-run-1020@solara') // 17 * 60
     expect(e.summary).toBe('🏃 Running: lower-UV window')
     expect(e.description).toContain('Flexible')

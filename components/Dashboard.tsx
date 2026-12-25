@@ -216,16 +216,18 @@ function DashboardView({
   async function bookSlotOn(activity: Activity, rec: SlotRecommendation, dateStr: string) {
     // Shown until the result replaces it; the minute is only a safety net.
     status.flash(m.addingToCalendar, 60_000)
-    // For a future day the "peak" context belongs to that day, not today's reading.
-    const peak = dateStr === activeDateStr ? { peakUV, peakHour } : { peakUV: rec.peakUV }
+    // On another day than the one shown, the hours and the peak are that day's.
+    const other =
+      dateStr === activeDateStr ? null : weather.forecast.find(d => d.dateStr === dateStr)
+    const day = other ? { hourly: other.hourly, peakUV: rec.peakUV } : { hourly, peakUV, peakHour }
     try {
       await scheduled.schedule({
         activity,
         dateStr,
         slot: rec,
         description: (
-          await withMessages(['calendar'], () => import('@/lib/event-description'))
-        ).buildEventDescription(rec, activity, peak),
+          await withMessages(['calendar', 'sunscreen'], () => import('@/lib/event-description'))
+        ).buildEventDescription(rec, activity, { ...day, skinType: planning.skinType }),
         timeZone: weather.timezone,
       })
       status.flash(m.scheduledOnCalendar(activity.name, fmt.time(rec.start)))

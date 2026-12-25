@@ -1,7 +1,7 @@
 import { windowEventSummary, windowEventUid } from '@solara/core'
 import type { SlotRecommendation } from '@solara/core/scheduler'
 import type { Activity } from './types'
-import { buildEventDescription } from './event-description'
+import { buildEventDescription, type EventDay } from './event-description'
 
 // Client-side iCalendar (.ics) export. A static app can't host a live feed without a
 // server, but it CAN hand the user a downloadable file that imports into any calendar
@@ -17,11 +17,12 @@ export function recToIcsEvent(
   activity: Activity,
   dateStr: string,
   rec: SlotRecommendation,
+  day: EventDay,
 ): IcsEvent {
   return {
     uid: windowEventUid(dateStr, activity.id, rec.start),
     summary: windowEventSummary(activity),
-    description: buildEventDescription(rec, activity, { peakUV: rec.peakUV }),
+    description: buildEventDescription(rec, activity, { ...day, peakUV: rec.peakUV }),
     dateStr,
     start: rec.start,
     end: rec.end,

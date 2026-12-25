@@ -217,6 +217,7 @@ export default function CalendarView({ prefs, weather, displayTier, onPrefsUpdat
           color={colorFor(selected.act)}
           location={prefs.location}
           timeZone={weather.timezone}
+          skinType={planning.skinType}
           canUseCalendar={canUseCalendar(tier)}
           status={status}
           onClose={close}
