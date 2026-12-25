@@ -50,6 +50,7 @@ Each planned activity says whether it fits the burn time, and what makes it fit 
 - Each activity card's "Sunscreen" row ("about 5 tsp for face, arms, legs"), when the activity is planned for UV 3 or more or its slot needs sunscreen to fit.
 - Each activity card's fit line, in its recommended slot (or on the card when the slot is on the calendar or there is only a best window): "Fits without sunscreen: you'd burn in about 1 h 10 min." (under UV 3), "Use SPF 30+ at this UV: without it you'd burn in about 1 h 10 min.", "Fits with SPF 50+, reapplied every 2 h: without it you'd burn in about 38 min.", "Too long even with SPF 50+ (you'd burn in about 1 h 35 min): split it, or move it to 5pm-5:45pm."
 - The hero's slot, with the same line, only when it needs sunscreen or is too long.
+- Calendar events made from a plan (the .ics download, Google Calendar and the calendar feed): the same line as the activity's card for that slot and skin type, as the event is read without the card.
 - The daily briefing and the Pro morning alert, after the lowest-UV window, only when its activity needs sunscreen or is too long; and the briefing's advice line.
 - The free daily UV push: "Sunscreen, a hat, sunglasses and shade while the UV is moderate or higher."
 - Settings, Sun profile: the SPF rule for the chosen skin type, what else to wear from UV 3 and 8, and the whole-body amount.

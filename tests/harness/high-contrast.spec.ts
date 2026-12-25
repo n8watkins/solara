@@ -4,7 +4,7 @@ import { buildUser, HARNESS_MARKER } from './fixtures'
 import { vitaminDLogKey } from '@/lib/vitamin-d-owner'
 
 // Forced colors (Windows high contrast) replace fills, border colors and shadows, which is how
-// most of Solara shows what is chosen (ROADMAP item 59). app/globals.css draws a frame over a
+// most of Solara shows what is chosen (ROADMAP item 62). app/globals.css draws a frame over a
 // chosen control instead, and a bar under a chosen tab. These checks hold that every kind of
 // choice has its mark, that a mark never moves or resizes anything, and that keyboard focus
 // still shows on top of it. Phone in the light palette, desktop in the dark one.

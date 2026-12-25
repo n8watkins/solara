@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { startClock } from './clock'
 import { HARNESS_MARKER } from './fixtures'
 
-// Where the page is scrolled to (ROADMAP item 59): a view opens at its top, and focus on the
+// Where the page is scrolled to (ROADMAP item 62): a view opens at its top, and focus on the
 // sticky header, which is always in view, leaves the page where it was being read.
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY))

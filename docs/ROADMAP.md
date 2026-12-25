@@ -836,7 +836,7 @@ Two small cleanups.
 **As built:**
 
 - Core: `packages/core/src/travel.ts` (`distanceKm`, `decideTravelPrompt`, the "Not now" areas) and `samePlace` in `coordinates.ts`; `TIER_LIMITS.savedLocations` 5, 5 and 12.
-- Browser: `lib/travel-place.ts` (the visit, in the first load, read by hand), `lib/travel-check.ts` (permission, position and lookup, on demand), `lib/travel-areas.ts` ("Not now" and the download), `lib/use-travel-prompt.ts` (when to check), `lib/places.ts` (home and saved places), `lib/place-context.ts`; `namedLocationAt` in `lib/geocoding.ts`.
+- Browser: `lib/travel-place.ts` (the visit, in the first load, read by hand), `lib/travel-check.ts` (permission and lookup, on demand), `lib/device-position.ts` (the position, shared with every "Use my location"), `lib/travel-areas.ts` ("Not now" and the download), `lib/use-travel-prompt.ts` (when to check), `lib/places.ts` (home and saved places), `lib/place-context.ts`; `namedLocationAt` in `lib/geocoding.ts`.
 - UI: `components/App.tsx` gives the shown place to the dashboard and the calendar and keeps home in the plan (a part that hands the shown place back saves home), `components/LocationPopover.tsx` (the plane and the screen reader's name), `components/LocationPanel.tsx` (the place menu, a labelled non-modal dialog), `components/TravelBanner.tsx` (on demand, not preloaded), the calendar link card's note and Settings, Location's home note.
 - A guest's saved places now stay in the guest plan (`asGuestPrefs`) and carry into a new account on its first sign-in (`newAccountPrefs`), within Free's limit.
 - Rules: each saved place's coordinates are range-checked with one `math.abs` per coordinate, the cheapest check found; the realistic multi-list write test now holds 8 activities with 3 saved places in one write (4 before), and new tests hold a guest plan at the Free caps creating an account and a Free account writing every list at its cap.
@@ -1037,6 +1037,30 @@ The design is built in the real app and shown only at unlisted addresses, so the
 - Known limits: there is no sign-in in the preview, and its dashboard address also shows tomorrow to a guest, so that another day can be judged.
 - Next: when the owner approves, the new parts replace the old ones and the switch goes away; if not, all of it is removed.
 - Tests: `lib/right-now.test.ts`, `lib/preview-switch.test.ts` and `tests/e2e/preview.spec.ts`.
+
+### 62. Places, high contrast and sun advice made reliable (UXFIX, built)
+
+What a UX audit of the first visit ("can I go out now, for how long, and what protection do I need?") and two reviews of its fixes found.
+Setup could show one city's UV under another's name, and a slow answer to "Use my location" or a typed town could replace the place picked after it, in setup, the place menu, Settings and an event's place.
+In Windows high contrast nothing showed which day, hour, tab or option was chosen.
+An exported event said "Planned for no sunscreen." for a run whose card asks for SPF 50+.
+
+**Status:** built 2026-12-24 (#214) and 2026-12-25 (the follow-up).
+
+- *Only the last place asked for counts* (`lib/use-lookup.ts`).
+  A place and its UV arrive together, so no step shows one place with another's UV; typing or searching again drops what was asked before; and an answer that comes after the plan changed is added to the plan as it is by then.
+  Every "Use my location" waits as long for the position and gives the same reasons when there is none (`lib/device-position.ts`).
+- *Without a forecast* the dashboard still gives the advice for a very high UV (`components/ForecastUnavailable.tsx`), and once offline it no longer says that the forecast service is not answering or offers to try again.
+- *Forced colors* (`app/globals.css`): a chosen control gets a frame and a chosen tab a bar, drawn over it, so choosing never moves or resizes anything; the calendar's windows, its now line, the vitamin D log's bars and the city pages' bars use system colors.
+- *A view opens at its top* (`components/AppShell.tsx`): the dashboard after setup or the sign-in screen, and the Dashboard and Calendar tabs.
+  The focus goes to the new screen's heading only when the button that led there went away with its screen, and focus on the sticky header's controls no longer scrolls the page.
+- *Calendar events repeat the card's sunscreen advice* for their slot and skin type (`slotFit` in `packages/core/src/next-slot.ts`): the .ics export, Google Calendar bookings and the calendar feed.
+- *The sunscreen guide* says "under a clear sky" only when the forecast has a clear-sky UV for every hour.
+- *Spanish:* the texts that were still in English in the app, and articles before the times in calendar events; the lint rule `solara/no-literal-ui-text` now also reads text chosen in code (`busy ? 'Saving' : ...`).
+- Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; and before sunrise setup in Spanish says that the sun has set.
+- Left for the owner: a direct "right now" answer and a shorter setup, whose preview is item 61; text that follows the browser's font size, with the 10 and 11 px labels.
+- Not tested: Safari and Firefox, Windows high contrast on a real PC, real screen readers.
+- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/e2e/signed-in/onboarding.e2e.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts` and `functions/test/feed-sun.test.js`.
 
 ## Decisions
 

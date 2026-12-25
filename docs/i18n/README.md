@@ -46,7 +46,7 @@ English is the source of truth; every other language is a translation of it.
 
 ## Writing new text
 
-- Never write user-visible text into a component: the lint rule `solara/no-literal-ui-text` (`scripts/eslint/no-literal-ui-text.mjs`) fails on text in JSX and in attributes people read or hear.
+- Never write user-visible text into a component: the lint rule `solara/no-literal-ui-text` (`scripts/eslint/no-literal-ui-text.mjs`) fails on text in JSX and in attributes people read or hear, also when code picks it (`busy ? 'Saving' : m.save`).
 - Add the English message, then its Spanish translation in the same change; mark safety wording in `needsReview` and run `UPDATE_I18N_REVIEW=1 npx vitest run messages` to refresh the review sheet.
 - Read messages when the text is shown, never into a module-level constant, which would keep English after the language switches.
 - A namespace a first-load module reads goes into `messages/es/initial.ts`; the test says which.
