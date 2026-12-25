@@ -72,6 +72,19 @@ describe('parseForecast', () => {
     expect(r.current).toEqual({ uv: 5, tempC: 25, condition: 'Partly cloudy' })
   })
 
+  it.each([
+    // The value labelled 12:00 is the mean from 11:30 to 12:30 there.
+    ['Asia/Kolkata', 5.5, 11.5],
+    // Fetched at +11, before the clock went back to +10:30: 12:00 to 13:00 is half in the
+    // value labelled 13:00, half in the one labelled 14:00.
+    ['Australia/Lord_Howe', 11, 12.5],
+  ])('gives each hour in %s its share of two values (core.hourlyValues)', (zone, offset, uv) => {
+    const raw = { ...rawPayload(1, zone), utc_offset_seconds: offset * 3600 }
+    const { days } = parseForecast(raw, { fetchedAt: NOW_MS })
+    const day = days.find(d => d.dateStr === FIRST_DAY)!
+    expect(day.hourly.find(h => h.hour === 12)!.uv).toBe(uv)
+  })
+
   it("keeps the forecast proxy's earlier copy at its real age, marked stale", () => {
     const fetchedAt = new Date(NOW_MS - 50 * 60_000).toISOString()
     const stale = parseForecast({ ...rawPayload(2), stale: true, fetchedAt }, { fetchedAt: NOW_MS })
