@@ -1760,7 +1760,7 @@ describe("calendar feed in the account's language (ROADMAP item 46)", () => {
       assert.match(ics, /\r\nSUMMARY:🚶 Caminata: horario de UV más bajo\r\n/, label)
       assert.match(
         ics,
-        /\r\nDESCRIPTION:Horario estimado de UV más bajo 6:00–9:00 \(UV promedio 3\.6\)\. Hazlo con FPS\s50\+: sin él te quemarías en unos 42\smin\. Es solo una estimación basada en el pronóstico\. /,
+        /\r\nDESCRIPTION:Horario estimado de UV más bajo 6:00–9:00 \(UV promedio 3\.6\)\. Hazlo con FPS\s50\+: sin él te quemarías en unos 42\smin\. Esto vale si empiezas a las 6:00\. A otra hora puedes necesitar más protección\. Es solo una estimación basada en el pronóstico\. /,
         label,
       )
     }
