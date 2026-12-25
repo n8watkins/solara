@@ -285,9 +285,9 @@ function DashboardView({
   if (!hourly.length) {
     return (
       <div className="card p-12 text-center">
-        <p className="mb-2 text-[34px]">🌙</p>
-        <p className="mb-1 text-[16px] font-semibold text-ink">{m.noUvDataTitle}</p>
-        <p className="text-[14px] text-ink-3">{m.noUvDataBody(fmt.hour(6), fmt.hour(20))}</p>
+        <p className="mb-2 text-34">🌙</p>
+        <p className="mb-1 text-16 font-semibold text-ink">{m.noUvDataTitle}</p>
+        <p className="text-14 text-ink-3">{m.noUvDataBody(fmt.hour(6), fmt.hour(20))}</p>
       </div>
     )
   }
@@ -317,7 +317,7 @@ function DashboardView({
       {status.message && (
         <div
           role="status"
-          className="rounded-[10px] border-[0.5px] border-brand/20 bg-brand/8 px-[13px] py-[11px] text-[13px] text-ink-2"
+          className="rounded-[10px] border-[0.5px] border-brand/20 bg-brand/8 px-[13px] py-[11px] text-13 text-ink-2"
         >
           {status.message}
         </div>
@@ -476,7 +476,7 @@ function DashboardView({
 
       {/* The one caveat on the dashboard (the metric tooltips carry their own), with who
           should ask a health professional (docs/LEGAL_REVIEW.md). */}
-      <p className="mx-0.5 text-[11px] leading-normal text-ink-3 max-lg:order-2">
+      <p className="mx-0.5 text-11 leading-normal text-ink-3 max-lg:order-2">
         {m.disclaimer} {app.healthQualifier}
       </p>
 

@@ -54,7 +54,7 @@ export function PeakMarker({
           x={label.x}
           y={label.y}
           fill="var(--accent)"
-          fontSize="11.5"
+          fontSize="min(0.71875rem, 15px)"
           fontWeight="700"
         >
           {pointer === 'left' && (

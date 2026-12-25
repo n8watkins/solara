@@ -35,7 +35,7 @@ function Metric({
 }) {
   return (
     <div className="metric-card px-3 py-2.5" data-testid={testId}>
-      <p className="mb-[3px] text-[12px] font-medium text-ink-3">
+      <p className="mb-[3px] text-12 font-medium text-ink-3">
         <span className="tooltip-anchor">
           {label}
           <Tooltip text={help}>
@@ -46,10 +46,10 @@ function Metric({
       {/* The line keeps a number's height either way, so a card with words lines up
           with one showing minutes; the words sit on the number's baseline, sized like
           the dashboard's other words (they used to read "None" at 23 px). */}
-      <p className="text-[23px] leading-[1.05] font-bold text-ink">
+      <p className="text-[1.4375rem] leading-[1.05] font-bold text-ink">
         {minutes === null ? (
           <span
-            className="text-[15px] leading-[1.2] font-semibold text-ink-2"
+            className="text-15 leading-[1.2] font-semibold text-ink-2"
             data-testid="metric-value"
           >
             {empty}
@@ -67,7 +67,7 @@ function Metric({
                   /^\d+$/.test(part) ? (
                     <span key={i}>{part}</span>
                   ) : (
-                    <span key={i} className="text-[15px] font-semibold text-ink-2">
+                    <span key={i} className="text-15 font-semibold text-ink-2">
                       {part}
                     </span>
                   ),
@@ -79,7 +79,7 @@ function Metric({
           </>
         )}
       </p>
-      <p className="mt-[3px] text-[11px] text-ink-3" data-testid="metric-detail">
+      <p className="mt-[3px] text-11 text-ink-3" data-testid="metric-detail">
         {detail}
       </p>
     </div>
@@ -122,7 +122,7 @@ export default function ExposureMetrics({
   const who = mostSensitive ? t.burnWhoGroup(mostSensitive) : skin
   return (
     <div
-      className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2.5"
+      className="grid grid-cols-[repeat(auto-fit,minmax(min(8.125rem,100%),1fr))] gap-2.5"
       data-testid="exposure-metrics"
     >
       {!burnToldAbove && (

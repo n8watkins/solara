@@ -26,21 +26,21 @@ export function ActivityExposureSection({
       title={m.shadeSurface}
       description={m.shadeSurfaceHint}
       aside={
-        <div className="shrink-0 text-right">
-          <p className="text-[12px] text-ink-3">{m.plansFor}</p>
-          <p className="mt-0.5 text-[18px] font-extrabold text-accent" aria-live="polite">
+        <div className="shrink-0 text-right tight:shrink tight:text-left">
+          <p className="text-12 text-ink-3">{m.plansFor}</p>
+          <p className="mt-0.5 text-18 font-extrabold text-accent" aria-live="polite">
             {exposurePercent({ shade, surface })}
           </p>
-          <p className="text-[11px] text-ink-3">{m.ofForecastUv}</p>
+          <p className="text-11 text-ink-3">{m.ofForecastUv}</p>
         </div>
       }
       wide
     >
       <div className="flex flex-col gap-2">
-        <p id={`${id}-shade`} className="text-[12px] font-semibold text-ink-2">
+        <p id={`${id}-shade`} className="text-12 font-semibold text-ink-2">
           {m.typicalShade}
         </p>
-        <div role="group" aria-labelledby={`${id}-shade`} className="flex gap-2">
+        <div role="group" aria-labelledby={`${id}-shade`} className="flex gap-2 tight:flex-wrap">
           {SHADE_OPTIONS.map(option => (
             <ChoiceButton
               key={option.label}
@@ -52,7 +52,7 @@ export function ActivityExposureSection({
             </ChoiceButton>
           ))}
         </div>
-        <p id={`${id}-surface`} className="mt-1 text-[12px] font-semibold text-ink-2">
+        <p id={`${id}-surface`} className="mt-1 text-12 font-semibold text-ink-2">
           {m.surfaceAround}
         </p>
         <div

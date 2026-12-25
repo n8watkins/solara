@@ -64,20 +64,20 @@ export default function AppShell({
         {header}
         {onViewChange && (
           <div className="border-b-[0.5px] border-line-strong bg-surface-card">
-            <div className="mx-auto flex max-w-[900px] px-4 lg:max-w-[1240px]">
+            <div className="mx-auto flex max-w-[56.25rem] px-4 lg:max-w-[77.5rem]">
               {VIEWS.map(({ id, label, Icon }) => (
                 <button
                   key={id}
                   onClick={() => onViewChange(id)}
                   aria-current={view === id ? 'page' : undefined}
                   className={clsx(
-                    'flex items-center gap-1.5 border-b-2 px-4 py-[11px] text-[13px] font-medium capitalize transition-colors duration-150',
+                    'flex items-center gap-1.5 border-b-2 px-4 py-[11px] text-13 font-medium capitalize transition-colors duration-150 tight:grow tight:justify-center tight:px-1',
                     view === id
                       ? 'border-accent text-accent forced-colors:border-[Highlight]'
                       : 'border-transparent text-ink-3 forced-colors:border-[Canvas]',
                   )}
                 >
-                  <Icon size={15} />
+                  <Icon size={15} className="shrink-0 max-[11rem]:hidden" />
                   {label()}
                 </button>
               ))}
@@ -85,7 +85,7 @@ export default function AppShell({
           </div>
         )}
       </div>
-      <main className="mx-auto max-w-[900px] px-4 py-6 lg:max-w-[1240px]">
+      <main className="mx-auto max-w-[56.25rem] px-4 py-6 lg:max-w-[77.5rem]">
         {/* The page's one h1 names the view for assistive tech; the header and the
             active tab already say where you are visually, so it is not drawn. */}
         <h1 ref={headingRef} tabIndex={-1} className="sr-only outline-none">

@@ -29,7 +29,7 @@ interface Props {
   onRemove: (item: ImportedEvent) => void
 }
 
-const SMALL_BUTTON = 'btn px-2.5 py-[5px] text-[12px]'
+const SMALL_BUTTON = 'btn px-2.5 py-[5px] text-12'
 
 /**
  * One imported event: the UV during it at its place, the burn estimate for the
@@ -117,43 +117,41 @@ export default function EventCard({
       data-testid="event-card"
       data-event-key={item.key}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 tight:flex-wrap">
         <div
           className={clsx(
-            'flex w-[54px] shrink-0 flex-col items-center rounded-[10px] px-1 py-1.5 text-center',
+            'flex w-[3.375rem] shrink-0 flex-col items-center rounded-[10px] px-1 py-1.5 text-center',
             view.badge ? `${UV_BG[view.badge.band]} text-uv-ink` : 'bg-surface-metric text-ink-3',
           )}
           aria-hidden="true"
         >
-          <span className="text-[10px] leading-none font-semibold tracking-[0.04em] uppercase">
-            UV
-          </span>
-          <span className="mt-1 text-[18px] leading-none font-bold tabular-nums">
+          <span className="text-10 leading-none font-semibold tracking-[0.04em] uppercase">UV</span>
+          <span className="mt-1 text-18 leading-none font-bold tabular-nums">
             {view.badge?.value ?? '–'}
           </span>
-          <span className="mt-1 text-[10px] leading-tight font-semibold">
+          <span className="mt-1 text-10 leading-tight font-semibold">
             {view.badge?.label ?? (view.later ? m.later : remote.loading ? '…' : m.unknown)}
           </span>
         </div>
-        <div className="min-w-0 flex-1">
-          <h3 id={titleId} className="text-[14px] leading-snug font-semibold break-words text-ink">
+        <div className="min-w-0 flex-1 tight:order-last tight:basis-full">
+          <h3 id={titleId} className="text-14 leading-snug font-semibold break-words text-ink">
             {title}
           </h3>
-          <p className="mt-0.5 text-[12px] text-ink-2 tabular-nums">{view.when}</p>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-ink-3">
+          <p className="mt-0.5 text-12 text-ink-2 tabular-nums">{view.when}</p>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1 text-12 text-ink-3">
             <MapPin size={12} className="shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate">
               {item.placeGuessed ? m.usingPlace(placeName) : placeName}
             </span>
           </p>
           {item.source === 'feed' && (
-            <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-ink-3">
+            <p className="mt-0.5 flex min-w-0 items-center gap-1 text-12 text-ink-3">
               <CalendarSync size={12} className="shrink-0" aria-hidden="true" />
               {m.fromLinked}
             </p>
           )}
           {(item.source === 'google' || item.source === 'outlook') && (
-            <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-ink-3">
+            <p className="mt-0.5 flex min-w-0 items-center gap-1 text-12 text-ink-3">
               <CalendarDays size={12} className="shrink-0" aria-hidden="true" />
               {item.source === 'google' ? m.fromGoogle : m.fromOutlook}
             </p>
@@ -164,7 +162,7 @@ export default function EventCard({
         {item.source === 'file' && (
           <button
             type="button"
-            className="btn btn-ghost -mt-1 -mr-1.5 shrink-0 p-1.5 text-ink-3"
+            className="btn btn-ghost -mt-1 -mr-1.5 shrink-0 p-1.5 text-ink-3 tight:ml-auto"
             aria-label={m.removeNamed(title)}
             onClick={() => onRemove(item)}
           >
@@ -174,7 +172,7 @@ export default function EventCard({
       </div>
 
       {(view.later || view.peak || view.burn || view.sunscreen || !weather) && (
-        <div className="mt-2.5 flex flex-col gap-1 text-[12px] leading-[1.45] text-ink-2">
+        <div className="mt-2.5 flex flex-col gap-1 text-12 leading-[1.45] text-ink-2">
           {!weather && (
             <p className="text-ink-3">{remote.loading ? m.loadingForecast : m.noForecastYet}</p>
           )}
@@ -203,7 +201,7 @@ export default function EventCard({
       )}
 
       {item.placeGuessed && !editingPlace && (
-        <p className="mt-2.5 rounded-[9px] bg-surface-metric px-2.5 py-2 text-[12px] leading-[1.45] text-ink-2">
+        <p className="mt-2.5 rounded-[9px] bg-surface-metric px-2.5 py-2 text-12 leading-[1.45] text-ink-2">
           {where ? m.couldNotFindPlace(where) : m.noPlaceUsesYours}{' '}
           <button
             type="button"
@@ -235,7 +233,7 @@ export default function EventCard({
             autoFocus
           />
           {placeError && (
-            <p role="alert" className="mt-1.5 text-[12px] text-danger">
+            <p role="alert" className="mt-1.5 text-12 text-danger">
               {placeError}
             </p>
           )}
@@ -255,10 +253,10 @@ export default function EventCard({
       <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t-[0.5px] border-line pt-2.5">
         {/* On a narrow card "Counts as" takes its own row, so the buttons always line up
             on the next one instead of wrapping one by one. */}
-        <label className="flex w-full min-w-0 items-center gap-1.5 text-[12px] text-ink-3 @md:w-auto">
+        <label className="flex w-full min-w-0 items-center gap-1.5 text-12 text-ink-3 @md:w-auto">
           {m.countsAs}
           <select
-            className="max-w-[170px] min-w-0 px-2 py-1 text-[12px]"
+            className="max-w-[10.625rem] min-w-0 px-2 py-1 text-12"
             value={activity ? activity.id : ''}
             onChange={e => void onSetActivity(item, e.target.value)}
           >
@@ -286,7 +284,7 @@ export default function EventCard({
             {m.eventPage} <ExternalLink size={12} aria-hidden="true" />
           </a>
         )}
-        {view.exposure && <p className="w-full text-[11px] text-ink-3">{view.exposure}</p>}
+        {view.exposure && <p className="w-full text-11 text-ink-3">{view.exposure}</p>}
       </div>
     </li>
   )

@@ -30,7 +30,7 @@ export default function GuestPlanNotice({ uid }: { uid: string }) {
       aria-labelledby={titleId}
       className={clsx(
         // Phones put "Got it" under the text, so the text keeps the notice's full width.
-        'mb-4 grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-3 rounded-xl border-[0.5px] px-4 py-3.5 text-[14px] sm:grid-cols-[auto_1fr_auto]',
+        'mb-4 grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-3 rounded-xl border-[0.5px] px-4 py-3.5 text-14 sm:grid-cols-[auto_1fr_auto]',
         NOTICE_TONES.info,
       )}
     >
@@ -49,7 +49,7 @@ export default function GuestPlanNotice({ uid }: { uid: string }) {
       </div>
       <button
         type="button"
-        className="btn col-start-2 justify-self-start text-[12px] sm:col-start-3 sm:row-start-1"
+        className="btn col-start-2 justify-self-start text-12 sm:col-start-3 sm:row-start-1"
         onClick={() => setReplaced(null)}
       >
         {m.gotIt}

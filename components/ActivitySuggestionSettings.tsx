@@ -28,8 +28,8 @@ export default function ActivitySuggestionSettings({ prefs, onChange }: Props) {
   return (
     <div className="flex flex-col gap-3.5">
       <div className="metric-card flex flex-col gap-2">
-        <h4 className="text-[14px] font-bold text-ink">{m.activitySuggestions}</h4>
-        <p className="text-[13px] leading-normal text-ink-3">{m.activitySuggestionsHint}</p>
+        <h4 className="text-14 font-bold text-ink">{m.activitySuggestions}</h4>
+        <p className="text-13 leading-normal text-ink-3">{m.activitySuggestionsHint}</p>
       </div>
 
       <SettingsCard
@@ -37,28 +37,28 @@ export default function ActivitySuggestionSettings({ prefs, onChange }: Props) {
         summary={m.hiddenCount(hiddenPresets.length)}
         action={
           hiddenPresets.length > 0 && (
-            <button type="button" className="btn text-[12px]" onClick={() => setHidden([])}>
+            <button type="button" className="btn text-12" onClick={() => setHidden([])}>
               {m.restoreAll}
             </button>
           )
         }
       >
         {hiddenPresets.length === 0 ? (
-          <p className="text-[13px] leading-[1.45] text-ink-3">{m.nothingHidden}</p>
+          <p className="text-13 leading-[1.45] text-ink-3">{m.nothingHidden}</p>
         ) : (
           <div className="flex flex-col gap-[7px]">
             {hiddenPresets.map(activity => (
               <div key={activity.id} className={ROW}>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-[650] text-ink">
+                  <p className="text-13 font-[650] text-ink">
                     <span aria-hidden="true">{activity.icon}</span> {activity.name}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-ink-3">{activity.category}</p>
+                  <p className="mt-0.5 text-11 text-ink-3">{activity.category}</p>
                 </div>
                 <button
                   type="button"
                   aria-label={m.restoreNamed(activity.name)}
-                  className="btn px-[9px] py-[5px] text-[12px]"
+                  className="btn px-[9px] py-[5px] text-12"
                   onClick={() => setHidden(hiddenIds.filter(id => id !== activity.id))}
                 >
                   {m.restore}
@@ -74,7 +74,7 @@ export default function ActivitySuggestionSettings({ prefs, onChange }: Props) {
         summary={m.collapsedCount(collapsed.length)}
         action={
           collapsed.length > 0 && (
-            <button type="button" className="btn text-[12px]" onClick={() => setCollapsed([])}>
+            <button type="button" className="btn text-12" onClick={() => setCollapsed([])}>
               {m.expandAll}
             </button>
           )
@@ -100,7 +100,7 @@ export default function ActivitySuggestionSettings({ prefs, onChange }: Props) {
                 onClick={() => setCollapsed(toggleInList(collapsed, category.name))}
                 className={`${ROW} text-left text-ink`}
               >
-                <span className="text-[13px] font-[650]">
+                <span className="text-13 font-[650]">
                   <span aria-hidden="true" className="inline-flex items-center gap-1 align-middle">
                     <ChevronDown
                       size={14}
@@ -110,7 +110,7 @@ export default function ActivitySuggestionSettings({ prefs, onChange }: Props) {
                   </span>{' '}
                   {category.label}
                 </span>
-                <span className="text-[11px] text-ink-3">
+                <span className="text-11 text-ink-3">
                   {category.activities.length}
                   <span className="sr-only">{m.presetsSuffix}</span>
                 </span>
@@ -138,8 +138,8 @@ function SettingsCard({
     <div className="metric-card flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h4 className="mb-[3px] text-[13px] font-bold text-ink">{title}</h4>
-          <p className="text-[12px] text-ink-3">{summary}</p>
+          <h4 className="mb-[3px] text-13 font-bold text-ink">{title}</h4>
+          <p className="text-12 text-ink-3">{summary}</p>
         </div>
         {action}
       </div>

@@ -25,12 +25,12 @@ export function ActivityEditSection({
 }: SectionProps) {
   return (
     <div className={clsx('metric-card flex flex-col gap-3', wide && 'col-span-full')}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 id={id} className="mb-1 text-[13px] font-bold text-ink">
+      <div className="flex items-start justify-between gap-3 tight:flex-wrap">
+        <div className="tight:basis-full">
+          <h3 id={id} className="mb-1 text-13 font-bold text-ink">
             {title}
           </h3>
-          <p id={`${id}-desc`} className="text-[13px] leading-[1.45] text-ink-3">
+          <p id={`${id}-desc`} className="text-13 leading-[1.45] text-ink-3">
             {description}
           </p>
         </div>
@@ -57,7 +57,7 @@ export function SectionToggle({ on, onToggle, children, ...rest }: ToggleProps) 
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className={clsx('btn text-[12px] whitespace-nowrap', on && 'btn-primary')}
+      className={clsx('btn text-12 whitespace-nowrap', on && 'btn-primary')}
       {...rest}
     >
       {children}

@@ -206,13 +206,13 @@ export default function EventsSection({
 
   return (
     <section className="card" aria-labelledby={headingId} data-testid="events-section">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id={headingId} className="text-[16px] font-bold text-ink">
+      <div className="flex items-center justify-between gap-3 tight:flex-wrap">
+        <h2 id={headingId} className="text-16 font-bold text-ink">
           {m.events}
         </h2>
         <button
           type="button"
-          className="btn shrink-0 px-3.5 py-2 text-[13px]"
+          className="btn shrink-0 px-3.5 py-2 text-13"
           disabled={busy}
           onClick={() => fileRef.current?.click()}
         >
@@ -233,7 +233,7 @@ export default function EventsSection({
           }}
         />
       </div>
-      <p className="mt-1 text-[13px] leading-normal text-ink-3">
+      <p className="mt-1 text-13 leading-normal text-ink-3">
         {m.eventsLead(eventSources(displayTier === 'paid'))}
       </p>
 
@@ -241,7 +241,7 @@ export default function EventsSection({
         <p
           data-testid="events-status"
           role={status?.error || (loadError && !progress && !status) ? 'alert' : 'status'}
-          className={`mt-3 rounded-[10px] px-3 py-2 text-[13px] leading-normal ${
+          className={`mt-3 rounded-[10px] px-3 py-2 text-13 leading-normal ${
             status?.error || (loadError && !progress && !status)
               ? 'bg-danger/8 text-danger'
               : 'bg-brand/8 text-ink-2'
@@ -254,14 +254,14 @@ export default function EventsSection({
       {full && (
         <p
           data-testid="events-cap"
-          className="mt-3 rounded-[10px] bg-surface-metric px-3 py-2 text-[13px] leading-normal text-ink-2"
+          className="mt-3 rounded-[10px] bg-surface-metric px-3 py-2 text-13 leading-normal text-ink-2"
         >
           {capMessage('events', IMPORTED_EVENT_LIMITS.maxStored)}
         </p>
       )}
 
       {items !== null && upcoming.length === 0 && (
-        <p className="mt-3 text-[13px] leading-normal text-ink-2">{m.noUpcoming}</p>
+        <p className="mt-3 text-13 leading-normal text-ink-2">{m.noUpcoming}</p>
       )}
 
       {upcoming.length > 0 && (
@@ -293,7 +293,7 @@ export default function EventsSection({
           {upcoming.length > FIRST_SHOWN ? (
             <button
               type="button"
-              className="btn px-3 py-1.5 text-[12px]"
+              className="btn px-3 py-1.5 text-12"
               aria-expanded={showAll}
               onClick={() => setShowAll(!showAll)}
             >
@@ -304,10 +304,10 @@ export default function EventsSection({
           )}
           {!mayHoldImported ? null : confirmingClear ? (
             <span className="flex flex-wrap items-center justify-end gap-2">
-              <span className="text-[12px] text-ink-2">{m.removeAllConfirm}</span>
+              <span className="text-12 text-ink-2">{m.removeAllConfirm}</span>
               <button
                 type="button"
-                className="btn px-3 py-1.5 text-[12px] text-danger"
+                className="btn px-3 py-1.5 text-12 text-danger"
                 onClick={() => {
                   setConfirmingClear(false)
                   void removeImported()
@@ -317,7 +317,7 @@ export default function EventsSection({
               </button>
               <button
                 type="button"
-                className="btn px-3 py-1.5 text-[12px]"
+                className="btn px-3 py-1.5 text-12"
                 onClick={() => setConfirmingClear(false)}
               >
                 {m.keep}
@@ -326,7 +326,7 @@ export default function EventsSection({
           ) : (
             <button
               type="button"
-              className="btn btn-ghost px-3 py-1.5 text-[12px] text-ink-3"
+              className="btn btn-ghost px-3 py-1.5 text-12 text-ink-3"
               disabled={busy}
               onClick={() => setConfirmingClear(true)}
             >
@@ -334,7 +334,7 @@ export default function EventsSection({
             </button>
           )}
           {confirmingClear && keptSources.length > 0 && (
-            <p className="w-full text-right text-[12px] leading-normal text-ink-3">
+            <p className="w-full text-right text-12 leading-normal text-ink-3">
               {m.keptStay(listInWords(keptSources))}
             </p>
           )}
@@ -369,7 +369,7 @@ export default function EventsSection({
           {/* How both connections update, said once below them: each panel used to carry
               its own copy, so with both on it showed twice (REVIEW7 L7.2). */}
           <p
-            className="mt-2.5 text-[11px] leading-normal text-ink-3"
+            className="mt-2.5 text-11 leading-normal text-ink-3"
             data-testid="calendar-refresh-note"
           >
             {m.refreshNote}
@@ -392,7 +392,7 @@ export default function EventsSection({
 
       {eventHeadsUpsLaunched() && (displayTier === 'paid' || onUpgrade) && (
         <p
-          className="mt-3 rounded-[10px] bg-surface-metric px-3 py-2 text-[12px] leading-normal text-ink-2"
+          className="mt-3 rounded-[10px] bg-surface-metric px-3 py-2 text-12 leading-normal text-ink-2"
           data-testid="event-heads-up-note"
         >
           {displayTier === 'paid' ? (
@@ -412,7 +412,7 @@ export default function EventsSection({
         </p>
       )}
 
-      <p className="mt-3 text-[11px] leading-normal text-ink-3">
+      <p className="mt-3 text-11 leading-normal text-ink-3">
         {googleCalendarEventsLaunched() || outlookCalendarEventsLaunched()
           ? m.keptDataLinked
           : m.keptData}

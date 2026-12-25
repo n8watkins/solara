@@ -42,7 +42,7 @@ export default function ProfileEditor({
               aria-pressed={selected}
               onClick={() => onChange({ ...draft, icon })}
               className={clsx(
-                'size-[30px] rounded-lg text-[16px]',
+                'size-[1.875rem] rounded-lg text-16',
                 selected
                   ? 'border-[1.5px] border-accent bg-accent-soft'
                   : 'border-[0.5px] border-line-strong bg-surface-card',
@@ -62,7 +62,7 @@ export default function ProfileEditor({
         onChange={e => onChange({ ...draft, name: e.target.value })}
         placeholder={m.namePlaceholder}
         autoFocus
-        className="box-border w-full px-2.5 py-2 text-[14px]"
+        className="box-border w-full px-2.5 py-2 text-14"
       />
       <label className="sr-only" htmlFor={`${labelPrefix}-skin`}>
         {m.skinType}
@@ -71,7 +71,7 @@ export default function ProfileEditor({
         id={`${labelPrefix}-skin`}
         value={draft.skinType}
         onChange={e => onChange({ ...draft, skinType: e.target.value as SkinType })}
-        className="p-[7px] text-[13px]"
+        className="p-[7px] text-13"
       >
         {SKIN_TYPES.map(skinType => (
           <option key={skinType} value={skinType}>
@@ -83,19 +83,19 @@ export default function ProfileEditor({
         {onDelete && (
           <button
             type="button"
-            className="btn border-danger/30 text-[12px] text-danger"
+            className="btn border-danger/30 text-12 text-danger"
             onClick={onDelete}
           >
             {m.delete}
           </button>
         )}
         <div className="ml-auto flex gap-2">
-          <button type="button" className="btn text-[12px]" onClick={onCancel}>
+          <button type="button" className="btn text-12" onClick={onCancel}>
             {m.cancel}
           </button>
           <button
             type="button"
-            className="btn btn-primary text-[12px]"
+            className="btn btn-primary text-12"
             onClick={onSave}
             disabled={!draft.name.trim()}
           >

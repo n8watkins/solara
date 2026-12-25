@@ -14,15 +14,15 @@ export default function ActivitiesIntro({
 }) {
   return (
     <div className="mb-3">
-      <h2 className="text-[16px] font-bold text-ink">{m.activities}</h2>
-      <p className="mt-[3px] text-[13px] text-ink-3">{m.activitiesIntro}</p>
+      <h2 className="text-16 font-bold text-ink">{m.activities}</h2>
+      <p className="mt-[3px] text-13 text-ink-3">{m.activitiesIntro}</p>
       {/* space-between keeps the two actions apart, never clustered together. */}
       {hasActivities && (
-        <div className="mt-3 flex items-center justify-between gap-2.5">
-          <button className="btn btn-primary px-3.5 py-2 text-[13px]" onClick={onAdd}>
+        <div className="mt-3 flex items-center justify-between gap-2.5 tight:flex-wrap">
+          <button className="btn btn-primary px-3.5 py-2 text-13" onClick={onAdd}>
             {m.addActivity}
           </button>
-          <button className="btn px-3.5 py-2 text-[13px]" onClick={onManage}>
+          <button className="btn px-3.5 py-2 text-13" onClick={onManage}>
             {m.manage}
           </button>
         </div>

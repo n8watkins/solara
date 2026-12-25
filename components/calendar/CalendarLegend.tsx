@@ -4,7 +4,7 @@ import type { Activity } from '@/lib/types'
 import { uvBandLabel } from '@solara/core/uv-scale'
 import m from '@/messages/calendar'
 
-const uvKey = 'flex items-center gap-[5px] text-[11px] text-ink-3'
+const uvKey = 'flex items-center gap-[5px] text-11 text-ink-3'
 const uvSwatch = 'size-2.5 rounded-[2px]'
 
 /** Activity colors on the left; UV bands (and the no-data hatch, when shown) on the right. */
@@ -21,7 +21,7 @@ export default function CalendarLegend({
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex flex-wrap gap-x-3 gap-y-1.5">
         {activities.map(a => (
-          <span key={a.id} className="flex items-center gap-1.5 text-[12px] text-ink-2">
+          <span key={a.id} className="flex items-center gap-1.5 text-12 text-ink-2">
             <span
               className="size-2.5 shrink-0 rounded-[3px] forced-colors:hidden"
               style={{ background: colorFor(a) }}

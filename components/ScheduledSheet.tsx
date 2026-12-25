@@ -35,7 +35,7 @@ interface Props {
 
 type Mode = 'view' | 'change' | 'remove'
 
-const bodyText = 'text-[13px] leading-[1.5] text-ink-2'
+const bodyText = 'text-13 leading-[1.5] text-ink-2'
 
 function problem(error: unknown): string {
   return error instanceof CalendarAuthError ? m.reconnectGoogle : m.couldNotReachChange
@@ -126,11 +126,11 @@ export default function ScheduledSheet({
       <div className="flex items-start gap-3">
         <ScheduledTile color={color}>{icon}</ScheduledTile>
         <div className="min-w-0 flex-1">
-          <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold text-ink">
+          <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-15 font-semibold text-ink">
             <span id={titleId}>{name}</span>
             <ScheduledPill />
           </p>
-          <p className="mt-0.5 mb-0 text-[13px] text-ink-2 tabular-nums">
+          <p className="mt-0.5 mb-0 text-13 text-ink-2 tabular-nums">
             {dayLabel} · {timeRange(fmt.time(span.from), fmt.time(span.to))}
           </p>
         </div>
@@ -214,7 +214,7 @@ export default function ScheduledSheet({
       )}
 
       {error && (
-        <p role="alert" className="mt-2.5 mb-0 text-[12px] leading-[1.45] text-danger">
+        <p role="alert" className="mt-2.5 mb-0 text-12 leading-[1.45] text-danger">
           {error}
         </p>
       )}

@@ -10,17 +10,17 @@ export function SettingsCard({ className, ...props }: ComponentProps<'div'>) {
 
 /** The name of a setting or group. */
 export function SettingsTitle({ className, ...props }: ComponentProps<'h4'>) {
-  return <h4 className={clsx('text-[13px] font-bold text-ink', className)} {...props} />
+  return <h4 className={clsx('text-13 font-bold text-ink', className)} {...props} />
 }
 
 /** Secondary text under a title. */
 export function SettingsHint({ className, ...props }: ComponentProps<'p'>) {
-  return <p className={clsx('text-[13px] text-ink-3', className)} {...props} />
+  return <p className={clsx('text-13 text-ink-3', className)} {...props} />
 }
 
 /** An inline error message, announced when it appears. */
 export function SettingsError({ className, ...props }: ComponentProps<'p'>) {
-  return <p role="alert" className={clsx('text-[12px] text-danger', className)} {...props} />
+  return <p role="alert" className={clsx('text-12 text-danger', className)} {...props} />
 }
 
 /**
@@ -46,4 +46,4 @@ export function SettingsField({
 }
 
 /** Width for a select or input inside a SettingsField. */
-export const FIELD_CONTROL = 'min-w-42.5 text-[14px] max-sm:min-w-0 max-sm:w-full'
+export const FIELD_CONTROL = 'min-w-42.5 text-14 max-sm:min-w-0 max-sm:w-full'

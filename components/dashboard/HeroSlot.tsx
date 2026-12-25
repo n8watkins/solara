@@ -77,18 +77,18 @@ export default function HeroSlot({
           </p>
           {plan.startsNow && <span className="badge badge-safe shrink-0">{m.startNow}</span>}
         </div>
-        <div className="mt-2 flex items-center gap-3.5">
-          <span className="shrink-0 text-[32px]" aria-hidden="true">
+        <div className="mt-2 flex items-center gap-x-3.5 tight:flex-wrap">
+          <span className="shrink-0 text-32" aria-hidden="true">
             {activity.icon}
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 tight:basis-full">
             <p
               data-testid="hero-time"
-              className="text-[24px] leading-[1.1] font-[750] whitespace-nowrap text-ink"
+              className="text-24 leading-[1.1] font-[750] whitespace-nowrap text-ink"
             >
               {timeRange(fmt.time(slot.start), fmt.time(slot.end))}
             </p>
-            <p data-testid="hero-detail" className="mt-[3px] text-[13px] leading-[1.35] text-ink-2">
+            <p data-testid="hero-detail" className="mt-[3px] text-13 leading-[1.35] text-ink-2">
               {/* Each part stays whole; a line can break only after a dot. The label
                   above names the activity. */}
               {[windowLabelText(slot.windowLabel), m.peakUv(formatUV(slot.peakUV))].map(
@@ -116,7 +116,7 @@ export default function HeroSlot({
             <button
               type="button"
               onClick={onMorningAlert}
-              className="-ml-1 flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-left text-[13px] leading-[1.35] font-semibold text-accent"
+              className="-ml-1 flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-left text-13 leading-[1.35] font-semibold text-accent"
             >
               <Bell size={15} className="shrink-0" />
               {/* One run of text, so on a narrow phone it wraps with "Pro" beside the
@@ -125,7 +125,7 @@ export default function HeroSlot({
                 {m.morningAlertStart}{' '}
                 <span className="whitespace-nowrap">
                   {m.morningAlertEnd}{' '}
-                  <span className="ml-0.5 inline-block rounded-full bg-accent-soft px-1.5 py-px align-[1px] text-[10px] leading-[1.4] font-extrabold tracking-[0.05em] uppercase">
+                  <span className="ml-0.5 inline-block rounded-full bg-accent-soft px-1.5 py-px align-[1px] text-10 leading-[1.4] font-extrabold tracking-[0.05em] uppercase">
                     {m.pro}
                   </span>
                 </span>
@@ -136,7 +136,7 @@ export default function HeroSlot({
               onClick={dismissAlert}
               aria-label={m.notNowMorningAlerts}
               title={m.notNow}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full text-[17px] text-ink-3"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full text-17 text-ink-3"
             >
               <X size={17} />
             </button>
@@ -185,15 +185,15 @@ export default function HeroSlot({
       <div className="mt-[9px] flex items-center gap-3.5">
         <CloudSun size={30} strokeWidth={1.75} className="shrink-0 text-ink-3" />
         <div className="min-w-0 flex-1">
-          <p className="text-[18px] leading-[1.15] font-bold text-ink">{title}</p>
-          {body && <p className="mt-[3px] text-[13px] leading-[1.4] text-ink-3">{body}</p>}
+          <p className="text-18 leading-[1.15] font-bold text-ink">{title}</p>
+          {body && <p className="mt-[3px] text-13 leading-[1.4] text-ink-3">{body}</p>}
           {/* Why the rest of the day has no slot: rain or heat, not the UV. */}
           {!hoursInDark && <WeatherNote spans={weather} className="mt-1.5" />}
           {allElapsed && !laterDaysVisible && (
             <button
               type="button"
               onClick={onPlanTomorrow}
-              className="mt-1 -ml-1 flex min-h-8 items-center rounded-lg px-1 text-left text-[13px] font-semibold text-accent"
+              className="mt-1 -ml-1 flex min-h-8 items-center rounded-lg px-1 text-left text-13 font-semibold text-accent"
             >
               {m.signInPlanTomorrow}
             </button>

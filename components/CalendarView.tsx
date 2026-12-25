@@ -19,6 +19,7 @@ import { calendarDays, hasUVGaps, planCalendarDays, scheduledDetail } from '@/li
 import { activityColor } from '@/lib/activity-colors'
 import { useScheduled } from '@/lib/scheduled-context'
 import { useStatusFlash } from '@/hooks/useStatusFlash'
+import { useTextScale } from '@/hooks/useTextScale'
 import CalendarEmpty from './calendar/CalendarEmpty'
 import CalendarLegend from './calendar/CalendarLegend'
 import CalendarToolbar from './calendar/CalendarToolbar'
@@ -56,6 +57,7 @@ export default function CalendarView({ prefs, weather, displayTier, onPrefsUpdat
   )
   const { selected, sheetRef, close, dismiss, toggle, chipRef } = useWindowSheet()
   const status = useStatusFlash()
+  const textScale = useTextScale()
   const scheduled = useScheduled()
 
   // Opening the calendar checks Solara's events in Google, when a token is already
@@ -106,7 +108,7 @@ export default function CalendarView({ prefs, weather, displayTier, onPrefsUpdat
   // cut off; the other views are fixed zooms.
   const allWindows = plans.flatMap(d => d.lanes.flatMap(l => l.windows))
   const axis = computeAxis(view, allWindows, prefs.calendarHours)
-  const columns = computeColumns(width, days.length, visibleActivities.length)
+  const columns = computeColumns(width, days.length, visibleActivities.length, textScale)
   const { first, last } = visibleDays(scrollLeft, columns, days.length)
 
   // The scheduled activity whose details are open. It closes by itself when the event
@@ -175,13 +177,13 @@ export default function CalendarView({ prefs, weather, displayTier, onPrefsUpdat
       />
 
       {lockedCopy && days.length > 0 && days.length < TIER_LIMITS.paid.futureDays && (
-        <div className={`${notice} flex items-center gap-1.5 py-[9px] text-[13px]`}>
+        <div className={`${notice} flex items-center gap-1.5 py-[9px] text-13`}>
           <Lock size={14} className="shrink-0" /> {lockedCopy}
         </div>
       )}
 
       {status.message && (
-        <div role="status" className={`${notice} py-2 text-[12px]`}>
+        <div role="status" className={`${notice} py-2 text-12`}>
           {status.message}
         </div>
       )}
@@ -208,7 +210,7 @@ export default function CalendarView({ prefs, weather, displayTier, onPrefsUpdat
         showNoData={hasUVGaps(days, axis)}
       />
 
-      <p className="mt-2.5 text-[11px] leading-[1.45] text-ink-3">{m.selectWindow}</p>
+      <p className="mt-2.5 text-11 leading-[1.45] text-ink-3">{m.selectWindow}</p>
 
       {selected && (
         <CalendarWindowSheet

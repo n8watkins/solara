@@ -17,8 +17,9 @@ export const CACHE_KEY = 'solara_forecast'
  * Bump when the stored shape or its meaning changes; older stores are discarded, not
  * migrated. 3: each hour's UV is that hour's own (hourlyValues), not the hour before's.
  * 4: so are its chance of rain and its rain or snow, and each day has its night hours.
+ * 5: also in zones that are not a whole number of hours from UTC.
  */
-export const CACHE_VERSION = 4
+export const CACHE_VERSION = 5
 /** Keys of earlier, unversioned caches, removed on sight. */
 const LEGACY_KEYS = ['solara_weather']
 /** Locations kept; the least recently fetched entry is evicted first. */

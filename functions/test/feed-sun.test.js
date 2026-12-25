@@ -205,6 +205,25 @@ describe('calendar feed windows', () => {
       { hour: 10, uv: 4, highUV: 4 },
     ])
   })
+
+  test('read the hours of a half-hour zone as the app does', () => {
+    const days = parseSunForecast(
+      {
+        timezone: 'Asia/Kolkata',
+        utc_offset_seconds: 19_800,
+        hourly: {
+          time: ['2026-06-15T09:00', '2026-06-15T10:00', '2026-06-15T11:00'],
+          // The means from 8:30, 9:30 and 10:30 there (core.hourlyValues).
+          uv_index: [2, 4, 6],
+        },
+      },
+      1,
+    )
+    assert.deepEqual(days[0].hourly, [
+      { hour: 9, uv: 3, highUV: 4 },
+      { hour: 10, uv: 5, highUV: 6 },
+    ])
+  })
 })
 
 describe('the feed across a daylight saving change (REVIEW10 VERIFY10 N1)', () => {

@@ -51,7 +51,7 @@ export default function LocationPopover({ places }: { places: PlaceControls }) {
         title={visiting ? t.visitingPlace(shown.city, home.city) : shown.city}
         data-visiting={visiting || undefined}
         className={clsx(
-          'flex max-w-full min-w-0 items-center gap-1 rounded-md px-[7px] py-[3px] text-[13px] transition-colors duration-100 max-sm:px-1',
+          'flex max-w-full min-w-0 items-center gap-1 rounded-md px-[7px] py-[3px] text-13 transition-colors duration-100 max-sm:px-1',
           visiting
             ? 'bg-accent-soft font-semibold text-accent hover:brightness-95'
             : 'text-ink-3 hover:bg-surface-metric',

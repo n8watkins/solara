@@ -35,20 +35,20 @@ export default function Upsell({ icon, title, children, action, onDismiss, focus
       className="card border-[0.5px] border-brand/30 bg-transparent bg-[linear-gradient(180deg,rgba(249,115,22,0.09),rgba(249,115,22,0.03))] outline-offset-2"
     >
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="shrink-0 text-[24px] leading-none">
+        <span aria-hidden="true" className="shrink-0 text-24 leading-none">
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p id={titleId} className="text-[15px] font-bold text-ink">
+          <p id={titleId} className="text-15 font-bold text-ink">
             {title}
           </p>
-          <p className="mt-1 text-[13px] leading-[1.5] text-ink-2">{children}</p>
+          <p className="mt-1 text-13 leading-[1.5] text-ink-2">{children}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {action}
             <button
               type="button"
               aria-describedby={titleId}
-              className="btn btn-ghost px-3 py-[9px] text-[13px] text-ink-2"
+              className="btn btn-ghost px-3 py-[9px] text-13 text-ink-2"
               onClick={onDismiss}
             >
               {m.notNow}

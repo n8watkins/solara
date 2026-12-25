@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { zoneOffsetMs } from '@solara/core/zoned-time'
 import {
   CITIES,
   cityAppHref,
@@ -10,6 +11,7 @@ import {
   hourText,
   monthSpan,
   relatedCities,
+  type MonthUV,
 } from './city-pages'
 import { formatUV } from './weather'
 import climatology from './cities/uv-climatology.json'
@@ -29,6 +31,24 @@ describe('the city data', () => {
       const data = (climatology.cities as Record<string, { months: unknown[] }>)[city.slug]
       expect(data?.months, city.slug).toHaveLength(12)
     }
+  })
+
+  it('centres the hours of UV 3 or more on solar noon', () => {
+    // Reading the source's hour labels wrongly moves every city's hours the same way. Half
+    // an hour is plenty for the cities listed; clouds that build up every afternoon can move
+    // a city further with right hours (Kuala Lumpur, Medellin), so except it by name then.
+    const offCentre = CITIES.map(city => {
+      const data = (climatology.cities as Record<string, { months: MonthUV[] }>)[city.slug]!
+      const hours = data.months.flatMap(({ from, to }, month) => {
+        if (from === null || to === null) return []
+        const offset = zoneOffsetMs(Date.UTC(2025, month, 15), city.timezone) / 3_600_000
+        return [(from + to) / 2 - (12 - city.lon / 15 + offset)]
+      })
+      return { slug: city.slug, by: hours.reduce((sum, h) => sum + h, 0) / hours.length }
+    })
+    for (const { slug, by } of offCentre) expect(Math.abs(by), slug).toBeLessThan(0.5)
+    const average = offCentre.reduce((sum, { by }) => sum + by, 0) / offCentre.length
+    expect(Math.abs(average)).toBeLessThan(0.25)
   })
 
   it('serves every city page without the framework scripts', () => {
@@ -54,6 +74,14 @@ describe('monthSpan', () => {
 })
 
 describe('cityPage', () => {
+  it('counts the hours between the two times it names', () => {
+    for (const { slug } of CITIES) {
+      const times = /from about (.+) to (.+), about (\d+) hours\./.exec(cityPage(slug)!.facts[1]!)
+      const { from, to } = cityPage(slug)!.top
+      expect(times?.slice(1), slug).toEqual([hourText(from!), hourText(to!), `${to! - from!}`])
+    }
+  })
+
   it('describes a city from its data', () => {
     const page = cityPage('london')!
     expect(page.place).toBe('London, England')

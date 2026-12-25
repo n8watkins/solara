@@ -924,18 +924,37 @@ The briefing's fit decision and its two sentences ship in the first load (the br
 
 ### 57. Hourly UV on the hour it covers (UVHOUR, built)
 
-Open-Meteo's `uv_index` and `uv_index_clear_sky` are the mean of the hour before their label (https://open-meteo.com/en/docs), but Solara read them as the hour after it, so mornings looked about an hour safer than they are and "protect from" came 21 to 41 minutes late.
+Open-Meteo's `uv_index` and `uv_index_clear_sky` are the mean of the hour before their label (https://open-meteo.com/en/docs), but Solara read them as the hour after it, so mornings looked about an hour safer than they are and "protect from" came 21 to 41 minutes late in time zones a whole number of hours from UTC.
 
-- `hourlyUV` in `packages/core/src/forecast.ts` puts each value on the hour it covers, matched by its label's time, for the app, the calendar feed and the alerts alike.
-  The forecast's last hour has no value and is not planned in.
-- Each hour also carries its high (`highUV`, `clearSkyHighUV`): the UV at its higher edge, halfway between its mean and its higher neighbour's.
+- `hourlyValues` in `packages/core/src/forecast.ts` puts each value on the hour it covers, matched by its label's time, for the app, the calendar feed and the alerts alike.
+  The forecast's last hour (the last two in Newfoundland) has no value and is not planned in.
+- In the other time zones (India, Nepal, Iran, central Australia, Newfoundland and more), Open-Meteo looks the values up with the offset cut to whole hours but labels them with the true one (https://github.com/open-meteo/open-meteo/issues/2163): in India the value labelled 10am is the mean from 9:30 to 10:30.
+  There `hourlyValues` gives each hour its share of the two values that cover it and follows the curve through the values on either side, since a straight mix reads the top of the day about 0.1 too low under a clear sky and more with broken clouds.
+  The curve never goes above the clear-sky UV or below both of the hour's values.
+  #215 (2026-12-24) missed this, so protection started and ended about half an hour too early in India (about 45 minutes in Nepal), and ended while the clear-sky UV was still 3.1 to 3.7 on average.
+  In Newfoundland it started and ended about half an hour too late, so it started when the clear-sky UV was already 3.1 on average.
+  Before #215 those times were right in India, and about an hour late in Newfoundland.
+  Measured on real GFS values (101 summer and winter days in 10 places, 50 and 51 summer days in Chatham and St John's), protection times in these zones are now within 6 minutes on average and 9 on the worst day; in Los Angeles and Berlin it is 5 and 8.
+  The chance of rain is shared out the same way; rain or snow (item 59) goes to the hour it covers most of, the earlier one when it covers two equally, and the sky is the first one read inside the hour.
+  Temperatures and cloud cover carry the same shift in these zones and stay on their label.
+  If Open-Meteo moves its labels to the values' true times, nothing changes here; if it moves the values to the labels, this has to go.
+- Each hour also carries its high (`highUV`, `clearSkyHighUV`): the UV at its higher edge, taken as the mean of the hour around that edge (in whole-hour zones, halfway between its own mean and its higher neighbour's).
   UV limits, the burn-time fit and the peak UV of a window, a slot or an event use it; averages, the UV strip, the day's peak and the vitamin D log keep the mean.
 - The protection, shade and UV alert times read each mean at the middle of its hour (`protection.ts`).
 - A peak time names the whole hour nearest the peak (`peakHour` in `packages/core/src/uv-peak.ts`): when 2pm is higher than 12pm, a peak in the 1pm hour is "around 2pm".
   The briefing, the pushes, the sun path, the strip's description and calendar events all use it.
-- The device's forecast cache moved to version 3, so values stored on the wrong hour are dropped.
-- The city pages' typical hours of UV 3+ (`lib/cities/uv-climatology.json`) moved one hour earlier for the same reason, in the checked-in data and in `scripts/city-climatology.mjs`.
-- Tests: `packages/core/src/hourly-uv.test.ts` (the labels, a rising morning's plan, burn fit and protection start against the day's true curve) and `uv-peak.test.ts`; every fixture that stands for Open-Meteo now labels an hour's UV with its end.
+- The device's forecast cache moved to version 3, and to 5 with the zones above (4 is item 59's), so values stored on the wrong hour are dropped.
+- The city pages' typical hours of UV 3+ (`lib/cities/uv-climatology.json`) come from the Air Quality API, whose UV is the value at the hour, not a mean (https://open-meteo.com/en/docs/air-quality-api).
+  #215 moved them one hour earlier by mistake, which left them about half an hour too early (about an hour in India); before it they ran about half an hour late, except in India, where they were right.
+  They are now the times UV passes 3 (2.5 or more), to the nearest hour, worked out between the hourly values by `scripts/city-climatology.mjs`, and the page counts "about 8 hours" from the two times it names.
+  By the sun those values are about 8 minutes later than their label; that is not corrected, so the times run about 8 minutes early.
+- Known limit: for most of the UK and Ireland, Open-Meteo takes about the first two days of `uv_index` from the Met Office's 2 km model and passes its values on as they are at the label, not averaged over the hour before.
+  There the hourly UV with clouds reads 35 to 40 minutes early: on a summer afternoon it is 0.3 to 0.6 too low on average and 0.7 to 0.9 at the worst hour of a sunny day, and as much too high in the morning (before #215 it read about 20 minutes late).
+  "UV now" reads about 25 minutes early there, as it always has.
+  Protection times, and plans unless "Account for cloud cover" is on, use `uv_index_clear_sky`, which comes from the GFS model there and is right.
+  The response does not say which model an hour came from; asking for the GFS model by name (`models=gfs_seamless`) would avoid this at the cost of the finer model's clouds, and is not done.
+- Tests: `packages/core/src/hourly-uv.test.ts` (the labels, zones that are not a whole number of hours from UTC, a rising morning's plan, burn fit and protection start against the day's true curve), `forecast-dst.test.ts` (Lord Howe Island's half-hour clock change) and `uv-peak.test.ts`; every fixture that stands for Open-Meteo now labels an hour's UV with its end.
+  `lib/city-pages.test.ts` checks that every city's hours centre on solar noon and that the page's times and count agree.
 
 ### 58. Settings kept across devices, offline and deploys (SYNC, built)
 
@@ -986,7 +1005,7 @@ The chance of rain was applied an hour late, like the UV before item 57.
   Past its last day, the "No forecast yet" advice shows, now offline too, where the page kept loading forever.
 - *The chance of rain is on the hour it covers.*
   Open-Meteo documents `precipitation_probability` as the preceding hour's, and `weather_code` as "Instant for clouds and fog, preceding hour for precipitation"; temperatures, feels-like and cloud cover are instant and stay.
-  `hourlyValues` in `packages/core/src/forecast.ts` (item 57's `hourlyUV`, renamed) moves them for the app, the calendar feed and the alerts alike.
+  `hourlyValues` in `packages/core/src/forecast.ts` (item 57) moves them for the app, the calendar feed and the alerts alike.
 - The device's forecast cache moved to version 4, so rain stored on the wrong hour is dropped.
 - Known limits: the proxy passes on an answer whose later days are short, which the app then fills from its own copy; a first visit has no copy to fill from.
 - Tests: `tests/harness/old-forecast.spec.ts` (each case in the browser), `lib/forecast.test.ts`, `lib/cache.test.ts`, `lib/use-forecast.test.ts`, `packages/core/src/hourly-uv.test.ts` and `functions/test/forecast-proxy.test.js`.
@@ -1037,6 +1056,21 @@ The design is built in the real app and shown only at unlisted addresses, so the
 - Known limits: there is no sign-in in the preview, and its dashboard address also shows tomorrow to a guest, so that another day can be judged.
 - Next: when the owner approves, the new parts replace the old ones and the switch goes away; if not, all of it is removed.
 - Tests: `lib/right-now.test.ts`, `lib/preview-switch.test.ts` and `tests/e2e/preview.spec.ts`.
+
+### 62. Text that follows the person's font size (TEXTSIZE, built)
+
+A UX audit found that Solara ignored the font size a person sets in their browser or phone, because its text sizes were written in px, and that the hour chips collided when text was enlarged.
+
+**Status:** built 2026-12-24.
+
+- *Sizes in rem:* every text size and line height, in the app and on the static pages, is in rem.
+  `text-13` and its siblings (`app/globals.css`) are named by their px at the default size, where every screen looks as it did.
+- *What grows with it:* boxes that hold text, column widths, the hour chips, the calendar's rows, lanes and gutter (`hooks/useTextScale.ts`), and the widths at which layouts change.
+  Padding, gaps and icons stay in px, which leaves a phone's width to the words.
+- *Enlarged text on a phone* (`tight:`, a screen narrower than 19.9 rem, which no screen from 320 px up is at the default size): pairs and tables stack, rows wrap, shortened lines show in full, and a dialog scrolls as a whole.
+- *Phones:* Chrome on Android applies the phone's text size only to a page that asks with `<meta name="text-scale" content="scale">`, which every page now has.
+- Known limits: the sun path's two labels stop growing at 12 and 15 px, because the drawing keeps its height; the phone picture on the landing page is an image; Safari on iPhone has its own page zoom but does not pass the system text size to 1rem.
+- Tests: `tests/text-size.test.ts` refuses px text sizes, and `tests/harness/large-text.spec.ts` opens the main screens at 200% at 320, 390 and 1280 px and looks for text or controls that overlap, are cut off, break inside a word or scroll sideways.
 
 ### 63. Places, high contrast and sun advice made reliable (UXFIX, built)
 

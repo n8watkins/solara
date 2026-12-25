@@ -65,7 +65,7 @@ export default function AccountControls({
   const features = buildAccountFeatures()
   return (
     <>
-      <div className="grid gap-[18px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-[18px]">
         <AccountSection
           title={m.planBilling}
           note={portal ? m.billingNote : undefined}
@@ -117,12 +117,12 @@ export default function AccountControls({
           }
         >
           {canDelete === false ? (
-            <p className="rounded-[10px] border-[0.5px] border-notice-border bg-notice p-3 text-[14px] leading-[1.55] text-notice-ink">
+            <p className="rounded-[10px] border-[0.5px] border-notice-border bg-notice p-3 text-14 leading-[1.55] text-notice-ink">
               {m.serversOnlyStart} <EmailLink /> {m.serversOnlyEnd(DATA_REQUEST_DAYS)}
             </p>
           ) : (
             <>
-              <label className="mb-2 block text-[13px] font-semibold" htmlFor="delete-confirmation">
+              <label className="mb-2 block text-13 font-semibold" htmlFor="delete-confirmation">
                 {m.typeDelete}
               </label>
               <div className="flex flex-wrap gap-2.5">
@@ -132,7 +132,7 @@ export default function AccountControls({
                   onChange={event => onConfirmationChange(event.target.value)}
                   autoComplete="off"
                   aria-describedby={hintId}
-                  className="min-w-0 grow basis-[200px] sm:grow-0 sm:basis-[236px]"
+                  className="min-w-0 grow basis-[200px] sm:grow-0 sm:basis-[14.75rem]"
                 />
                 <button
                   className="btn border-danger/40 text-danger"
@@ -142,7 +142,7 @@ export default function AccountControls({
                   {busy === 'delete' ? m.deleting : m.deletePermanently}
                 </button>
               </div>
-              <p id={hintId} className="mt-2.5 text-[13px] leading-[1.55] text-ink-3">
+              <p id={hintId} className="mt-2.5 text-13 leading-[1.55] text-ink-3">
                 {m.googleAsksAgain}
               </p>
             </>
@@ -172,21 +172,21 @@ export function AccountPageFrame({
 }) {
   return (
     <main className="min-h-screen bg-surface px-4 pt-8 pb-16">
-      <div className="mx-auto max-w-[680px]">
-        <Link href={APP_PATH} className="text-[14px] text-accent no-underline">
+      <div className="mx-auto max-w-[42.5rem]">
+        <Link href={APP_PATH} className="text-14 text-accent no-underline">
           {m.backArrow}
         </Link>
-        <h1 className="mt-6 mb-2 text-[clamp(28px,6vw,42px)] leading-[1.1] font-[750]">
+        <h1 className="mt-6 mb-2 text-[clamp(min(1.75rem,12vw),6vw,2.625rem)] leading-[1.1] font-[750]">
           {m.accountControls}
         </h1>
         <p className="mb-7 leading-[1.6] text-ink-2">{m.accountLead}</p>
         {children}
         {emailFallback && (
-          <p className="mt-[18px] text-[13px] leading-[1.55] text-ink-3">
+          <p className="mt-[18px] text-13 leading-[1.55] text-ink-3">
             {m.notWorkingStart} <EmailLink /> {m.notWorkingEnd(DATA_REQUEST_DAYS)}
           </p>
         )}
-        <p className="mt-[30px] text-[13px] text-ink-3">
+        <p className="mt-[30px] text-13 text-ink-3">
           {m.reviewThe}{' '}
           <Link href="/privacy/" className="underline">
             {m.privacyPolicy}
@@ -221,7 +221,7 @@ function formatDay(date: Date): string {
  */
 function Disclosure({ summary, children }: { summary: string; children: ReactNode }) {
   return (
-    <details className="group mt-1.5 text-[13px] leading-[1.55] text-ink-3">
+    <details className="group mt-1.5 text-13 leading-[1.55] text-ink-3">
       <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md font-semibold text-accent [&::-webkit-details-marker]:hidden">
         {summary}
         <ChevronDown
@@ -266,13 +266,11 @@ function AccountSection({
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className={clsx('card', danger && 'border-danger/40')}>
-      <h2 id={headingId} className={clsx('mb-2 text-[18px] font-[650]', danger && 'text-danger')}>
+      <h2 id={headingId} className={clsx('mb-2 text-18 font-[650]', danger && 'text-danger')}>
         {title}
       </h2>
       <p className={clsx('leading-[1.55] text-ink-2', note || details ? 'mb-1.5' : gap)}>{body}</p>
-      {note && (
-        <p className={clsx('text-[13px] leading-[1.55] text-ink-3', !details && gap)}>{note}</p>
-      )}
+      {note && <p className={clsx('text-13 leading-[1.55] text-ink-3', !details && gap)}>{note}</p>}
       {details && <div className={gap}>{details}</div>}
       {children}
     </section>

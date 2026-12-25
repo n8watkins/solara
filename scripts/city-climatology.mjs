@@ -13,8 +13,13 @@
 // For each city and month it stores, averaged over every day of that month:
 //   peak     - the day's highest UV index (with clouds)
 //   clearSky - the day's highest clear-sky UV index
-//   hours3   - hours with a UV index of 3 or more (a value of 2.5 or more)
-// and, on the days that reach UV 3: the median first and last such hour.
+// and, on the days that reach UV 3 (a value of 2.5 or more), the median time UV rises to it
+// and the median time it falls back below it, to the nearest hour (from, to).
+//
+// The values are the UV at the hour ("Instant" in the API's docs), not the mean of the hour
+// before, as the forecast API's are (hourlyValues in packages/core/src/forecast.ts). By the
+// sun they are about 8 minutes later than their label; that is not corrected, so the times
+// here run about 8 minutes early.
 //
 // Usage: node scripts/city-climatology.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -51,10 +56,7 @@ async function fetchCity({ lat, lon }) {
   }
 }
 
-/**
- * The local date and hour in `timeZone` that a value labelled "2025-07-10T12:00" (UTC)
- * covers: Open-Meteo's UV is the mean of the hour before its label, so 11:00 to 12:00.
- */
+/** "2025-07-10T12:00" in UTC as the local date and hour in `timeZone`; half past five is 17.5. */
 function localHour(utc, timeZone) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -62,11 +64,18 @@ function localHour(utc, timeZone) {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
+    minute: '2-digit',
     hourCycle: 'h23',
-  }).formatToParts(new Date(Date.parse(`${utc}:00Z`) - 3_600_000))
+  }).formatToParts(new Date(`${utc}:00Z`))
   const part = type => parts.find(p => p.type === type).value
-  return { date: `${part('year')}-${part('month')}-${part('day')}`, hour: Number(part('hour')) }
+  return {
+    date: `${part('year')}-${part('month')}-${part('day')}`,
+    hour: Number(part('hour')) + Number(part('minute')) / 60,
+  }
 }
+
+/** When UV passes MODERATE between two values, on the straight line from one to the other. */
+const crossing = (a, b) => a.hour + ((MODERATE - a.uv) / (b.uv - a.uv)) * (b.hour - a.hour)
 
 function climatology(data, timeZone) {
   const { time, uv_index: uv, uv_index_clear_sky: clear } = data.hourly
@@ -81,13 +90,13 @@ function climatology(data, timeZone) {
   for (const [date, hours] of days) {
     // A whole local day (23 or 25 hours on a clock change); the range's edges are partial.
     if (hours.length < 23) continue
-    const moderate = hours.filter(h => h.uv >= MODERATE)
+    const first = hours.findIndex(h => h.uv >= MODERATE)
+    const last = hours.findLastIndex(h => h.uv >= MODERATE)
     months[Number(date.slice(5, 7)) - 1].push({
       peak: Math.max(...hours.map(h => h.uv)),
       clearSky: Math.max(...hours.map(h => h.clear)),
-      hours3: moderate.length,
-      from: moderate[0]?.hour ?? null,
-      to: moderate.length ? moderate.at(-1).hour + 1 : null,
+      from: first === -1 ? null : crossing(hours[first - 1], hours[first]),
+      to: last === -1 ? null : crossing(hours[last], hours[last + 1]),
     })
   }
   return months.map(month => {
@@ -97,7 +106,6 @@ function climatology(data, timeZone) {
     return {
       peak: round1(mean(month.map(d => d.peak))),
       clearSky: round1(mean(month.map(d => d.clearSky))),
-      hours3: round1(mean(month.map(d => d.hours3))),
       from: typical ? Math.round(median(reach.map(d => d.from))) : null,
       to: typical ? Math.round(median(reach.map(d => d.to))) : null,
       days: month.length,

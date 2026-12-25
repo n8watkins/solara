@@ -30,8 +30,8 @@ export function exposureName(exposure: SkinExposure): string {
   return EXPOSURE_TEXT[exposure].name()
 }
 
-const FIELD = 'flex flex-col gap-1 text-[13px] font-medium text-ink-2'
-const ERROR = 'text-[12px] font-medium text-danger'
+const FIELD = 'flex flex-col gap-1 text-13 font-medium text-ink-2'
+const ERROR = 'text-12 font-medium text-danger'
 
 /**
  * The session form: date, start, length, the skin in the sun and sunscreen, and the UV
@@ -88,7 +88,7 @@ export default function SessionForm({
 
   return (
     <form id={id} noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1">
+      <div className="grid grid-cols-2 gap-3 max-[22.4375rem]:grid-cols-1">
         <label htmlFor={ids.date} className={FIELD}>
           {m.date}
           <input
@@ -137,7 +137,7 @@ export default function SessionForm({
           step={1}
           value={form.minutes}
           onChange={event => set({ minutes: event.target.value })}
-          className="w-28"
+          className="w-[7rem]"
           {...invalid('minutes')}
         />
       </label>
@@ -148,7 +148,7 @@ export default function SessionForm({
       )}
 
       <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
-        <legend className="mb-1.5 p-0 text-[13px] font-medium text-ink-2">{m.exposure}</legend>
+        <legend className="mb-1.5 p-0 text-13 font-medium text-ink-2">{m.exposure}</legend>
         <div className="grid grid-cols-2 gap-2">
           {SKIN_EXPOSURES.map(exposure => (
             <label
@@ -169,10 +169,10 @@ export default function SessionForm({
                 onChange={() => set({ exposure })}
                 className="sr-only"
               />
-              <span className="text-[13px] font-semibold text-ink">
+              <span className="text-13 font-semibold text-ink">
                 {EXPOSURE_TEXT[exposure].name()}
               </span>
-              <span className="text-[11px] leading-snug text-ink-3">
+              <span className="text-11 leading-snug text-ink-3">
                 {EXPOSURE_TEXT[exposure].hint()}
               </span>
             </label>
@@ -181,7 +181,7 @@ export default function SessionForm({
       </fieldset>
 
       <div className="flex flex-col gap-1">
-        <label className="flex items-center gap-2 text-[13px] font-medium text-ink">
+        <label className="flex items-center gap-2 text-13 font-medium text-ink">
           <input
             type="checkbox"
             checked={form.sunscreen}
@@ -191,7 +191,7 @@ export default function SessionForm({
           />
           {m.sunscreen}
         </label>
-        <p id={ids.sunscreenHint} className="ml-6 text-[12px] leading-snug text-ink-3">
+        <p id={ids.sunscreenHint} className="ml-6 text-12 leading-snug text-ink-3">
           {m.sunscreenHint}
         </p>
       </div>
@@ -209,14 +209,14 @@ export default function SessionForm({
               step={0.1}
               value={form.uv}
               onChange={event => set({ uv: event.target.value })}
-              className="w-28"
+              className="w-[7rem]"
               aria-describedby={
                 errors.includes('uv') ? `${errorId('uv')} ${ids.uv}-hint` : `${ids.uv}-hint`
               }
               aria-invalid={errors.includes('uv') || undefined}
             />
           </label>
-          <p id={`${ids.uv}-hint`} className="text-[12px] leading-snug text-ink-3">
+          <p id={`${ids.uv}-hint`} className="text-12 leading-snug text-ink-3">
             {m.uvHint}
           </p>
           {errors.includes('uv') && (
@@ -227,18 +227,18 @@ export default function SessionForm({
         </div>
       ) : (
         result.ok && (
-          <p className="text-[12px] text-ink-3" data-testid="vitd-form-uv">
+          <p className="text-12 text-ink-3" data-testid="vitd-form-uv">
             {m.uvFromForecast(formatUV(meanUv(result.uv)))}
           </p>
         )
       )}
 
       <div className="rounded-xl bg-surface-metric px-3.5 py-3" data-testid="vitd-form-estimate">
-        <p className="mb-1 text-[11px] font-bold tracking-[0.055em] text-ink-3 uppercase">
+        <p className="mb-1 text-11 font-bold tracking-[0.055em] text-ink-3 uppercase">
           {m.preview}
         </p>
         {estimate && <SessionEstimateLines estimate={estimate} />}
-        <p className="mt-1.5 text-[11px] text-ink-3">{m.skinTypeNote(skinTypeSkin(skinType))}</p>
+        <p className="mt-1.5 text-11 text-ink-3">{m.skinTypeNote(skinTypeSkin(skinType))}</p>
       </div>
     </form>
   )

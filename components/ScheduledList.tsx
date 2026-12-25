@@ -41,15 +41,13 @@ export default function ScheduledList({ activities, timeZone, nowMs, dayLabel, o
       className="mb-4 rounded-xl border-[0.5px] border-line-strong bg-surface-subtle p-3"
     >
       <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-        <h2 id="scheduled-list-title" className="m-0 text-[14px] font-bold text-ink">
+        <h2 id="scheduled-list-title" className="m-0 text-14 font-bold text-ink">
           {m.scheduled}
         </h2>
         {upcoming.length > 0 && (
-          <span className="text-[12px] font-semibold text-ink-3 tabular-nums">
-            {upcoming.length}
-          </span>
+          <span className="text-12 font-semibold text-ink-3 tabular-nums">{upcoming.length}</span>
         )}
-        <div className="ml-auto flex items-center gap-2 text-[12px] text-ink-3" role="status">
+        <div className="ml-auto flex items-center gap-2 text-12 text-ink-3" role="status">
           {scheduled.sync === 'syncing' && m.checkingGoogle}
           {scheduled.sync === 'synced' &&
             (scheduled.lastChanges ? changesText(scheduled.lastChanges) : m.inSync)}
@@ -58,7 +56,7 @@ export default function ScheduledList({ activities, timeZone, nowMs, dayLabel, o
               <span>{scheduled.sync === 'reconnect' ? m.showingSaved : m.couldNotReach}</span>
               <button
                 type="button"
-                className="btn min-h-7 px-2.5 py-[5px] text-[12px]"
+                className="btn min-h-7 px-2.5 py-[5px] text-12"
                 onClick={() => void scheduled.refresh({ interactive: true })}
               >
                 {scheduled.sync === 'reconnect' ? m.reconnectToSync : m.tryAgain}
@@ -68,7 +66,7 @@ export default function ScheduledList({ activities, timeZone, nowMs, dayLabel, o
         </div>
       </div>
       {upcoming.length > 0 && (
-        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2 p-0">
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-2 p-0">
           {upcoming.map(item => {
             const span = scheduledSpan(item, timeZone)
             const activity = activities.find(a => a.id === item.activityId)
@@ -78,7 +76,7 @@ export default function ScheduledList({ activities, timeZone, nowMs, dayLabel, o
               <li key={item.eventId}>
                 <button
                   type="button"
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-[0.5px] border-line-strong bg-surface-card px-2.5 py-2 text-left text-ink hover:bg-surface-metric"
+                  className="flex w-full cursor-pointer items-center gap-2.5 tight:flex-wrap rounded-[10px] border-[0.5px] border-line-strong bg-surface-card px-2.5 py-2 text-left text-ink hover:bg-surface-metric"
                   data-testid="scheduled-row"
                   aria-haspopup="dialog"
                   onClick={() => onOpen(item)}
@@ -86,12 +84,12 @@ export default function ScheduledList({ activities, timeZone, nowMs, dayLabel, o
                   <ScheduledTile color={activityColor(activities, item.activityId)} small>
                     {activity?.icon ?? item.icon}
                   </ScheduledTile>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-[650]">
+                  <span className="min-w-0 flex-1 tight:basis-[5rem]">
+                    <span className="block truncate text-13 font-[650]">
                       <VisuallyHidden>{m.scheduledPrefix}</VisuallyHidden>
                       {name}
                     </span>
-                    <span className="mt-px block truncate text-[12px] text-ink-2 tabular-nums">
+                    <span className="mt-px block truncate text-12 text-ink-2 tabular-nums">
                       {when}
                     </span>
                   </span>

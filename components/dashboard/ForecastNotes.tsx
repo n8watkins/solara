@@ -13,13 +13,13 @@ export default function ForecastNotes({
   return (
     <ul data-testid="uv-forecast-notes" className="mt-3 grid gap-1.5">
       {cloud && (
-        <li className="flex items-start gap-2 text-[13px] leading-[1.4] text-ink-2">
+        <li className="flex items-start gap-2 text-13 leading-[1.4] text-ink-2">
           <Cloud size={15} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />
           {cloudNote(cloud)}.
         </li>
       )}
       {sureness && (
-        <li className="flex items-start gap-2 text-[13px] leading-[1.4] text-ink-2">
+        <li className="flex items-start gap-2 text-13 leading-[1.4] text-ink-2">
           <Gauge size={15} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />
           {sureness}.
         </li>

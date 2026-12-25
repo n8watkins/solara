@@ -226,7 +226,7 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
       footer={
         confirmingDeleteAll ? (
           <div className="flex flex-col gap-2.5" role="group" aria-labelledby="vitd-confirm-all">
-            <p id="vitd-confirm-all" className="text-[13px] font-medium text-ink">
+            <p id="vitd-confirm-all" className="text-13 font-medium text-ink">
               {m.confirmDeleteAll(entries.length)}
             </p>
             <div className="flex flex-wrap justify-end gap-2">
@@ -249,7 +249,7 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
           only while it says something. */}
       <div role="status" className={status ? 'mb-5' : undefined}>
         {status && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border-[0.5px] border-brand/20 bg-brand/8 px-3.5 py-2.5 text-[13px] text-ink-2">
+          <div className="flex items-center justify-between gap-3 rounded-xl border-[0.5px] border-brand/20 bg-brand/8 px-3.5 py-2.5 text-13 text-ink-2">
             <span>{status.text}</span>
             {status.undo && (
               <button
@@ -272,15 +272,15 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
               { label: m.last7Days, iu: weekIu, id: 'week' },
             ].map(total => (
               <div key={total.id} className="metric-card" data-testid={`vitd-total-${total.id}`}>
-                <p className="text-[12px] text-ink-3">{total.label}</p>
-                <p className="mt-0.5 text-[17px] leading-tight font-bold text-ink">
+                <p className="text-12 text-ink-3">{total.label}</p>
+                <p className="mt-0.5 text-17 leading-tight font-bold text-ink">
                   {iuText(total.iu)}
                 </p>
-                <p className="mt-0.5 text-[11px] text-ink-3">{m.estimateLabel}</p>
+                <p className="mt-0.5 text-11 text-ink-3">{m.estimateLabel}</p>
               </div>
             ))}
           </div>
-          <p className="text-[12px] leading-[1.45] text-ink-3">
+          <p className="text-12 leading-[1.45] text-ink-3">
             {m.comparison(
               formatNumber(DAILY_REFERENCE_IU),
               formatNumber(DAILY_REFERENCE_IU_OVER_70),
@@ -296,7 +296,7 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
               id="vitd-sessions"
               ref={listHeading}
               tabIndex={-1}
-              className="text-[14px] font-bold text-ink outline-none"
+              className="text-14 font-bold text-ink outline-none"
             >
               {m.sessions}
             </h3>
@@ -306,7 +306,7 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
             </button>
           </div>
           {entries.length === 0 ? (
-            <p className="text-[13px] leading-[1.45] text-ink-3">{m.empty}</p>
+            <p className="text-13 leading-[1.45] text-ink-3">{m.empty}</p>
           ) : (
             <ul className="flex flex-col gap-2" data-testid="vitd-sessions">
               {entries.map(entry => {
@@ -319,11 +319,11 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
                     data-testid="vitd-session"
                   >
                     <div>
-                      <p className="text-[13px] font-semibold text-ink">{name}</p>
-                      <p className="text-[12px] text-ink-3">{when}</p>
+                      <p className="text-13 font-semibold text-ink">{name}</p>
+                      <p className="text-12 text-ink-3">{when}</p>
                     </div>
                     <SessionEstimateLines estimate={entryEstimate(entry)} />
-                    <p className="text-[11px] text-ink-3">
+                    <p className="text-11 text-ink-3">
                       {m.details(
                         exposureName(entry.exposure),
                         formatUV(meanUv(entry.uv)),
@@ -333,7 +333,7 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
                     <div className="flex gap-2">
                       <button
                         type="button"
-                        className="btn px-2.5 py-1 text-[12px]"
+                        className="btn px-2.5 py-1 text-12"
                         aria-label={m.editNamed(`${name}, ${when}`)}
                         onClick={() => openForm(entry)}
                       >
@@ -342,7 +342,7 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
                       </button>
                       <button
                         type="button"
-                        className="btn px-2.5 py-1 text-[12px] text-danger"
+                        className="btn px-2.5 py-1 text-12 text-danger"
                         aria-label={m.deleteNamed(`${name}, ${when}`)}
                         onClick={() => remove(entry)}
                       >
@@ -357,10 +357,8 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
           )}
         </section>
 
-        <details className="rounded-xl border-[0.5px] border-line-strong px-3.5 py-2.5 text-[12px] leading-[1.5] text-ink-2">
-          <summary className="cursor-pointer text-[13px] font-semibold text-ink">
-            {m.howTitle}
-          </summary>
+        <details className="rounded-xl border-[0.5px] border-line-strong px-3.5 py-2.5 text-12 leading-[1.5] text-ink-2">
+          <summary className="cursor-pointer text-13 font-semibold text-ink">{m.howTitle}</summary>
           <div className="mt-2 flex flex-col gap-2">
             <p>{m.howModel}</p>
             <p>{m.howLowSun}</p>
@@ -369,21 +367,21 @@ export default function VitaminDLog({ owner, logActivity, onClose, ...context }:
           </div>
         </details>
 
-        <p className="text-[11px] leading-normal text-ink-3">
+        <p className="text-11 leading-normal text-ink-3">
           {m.notMedical} {app.healthQualifier}
         </p>
 
-        <p className="text-[11px] leading-normal text-ink-3">{m.deviceOnly}</p>
+        <p className="text-11 leading-normal text-ink-3">{m.deviceOnly}</p>
 
         {/* Rare actions, at the end, so the sessions keep the room on a small screen. */}
         {entries.length > 0 && !confirmingDeleteAll && (
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn px-3 py-1.5 text-[12px]" onClick={download}>
+            <button type="button" className="btn px-3 py-1.5 text-12" onClick={download}>
               {m.download}
             </button>
             <button
               type="button"
-              className="btn border-danger/30 px-3 py-1.5 text-[12px] text-danger"
+              className="btn border-danger/30 px-3 py-1.5 text-12 text-danger"
               onClick={() => setConfirmingDeleteAll(true)}
             >
               {m.deleteAll}

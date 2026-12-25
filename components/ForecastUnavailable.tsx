@@ -31,10 +31,10 @@ export default function ForecastUnavailable({
       data-testid="forecast-unavailable"
     >
       <CloudOff size={36} strokeWidth={1.75} className="mb-3 text-ink-3" aria-hidden="true" />
-      <h2 className="mb-1.5 text-[18px] font-[650] text-ink">{m.noForecastYet}</h2>
+      <h2 className="mb-1.5 text-18 font-[650] text-ink">{m.noForecastYet}</h2>
       {error && (
         <>
-          <p role="alert" className="mb-5 max-w-[340px] text-[14px] leading-normal text-ink-2">
+          <p role="alert" className="mb-5 max-w-[21.25rem] text-14 leading-normal text-ink-2">
             {dashboard.forecastErrorLoad}
           </p>
           <button type="button" className="btn btn-primary" onClick={onRetry}>
@@ -43,7 +43,7 @@ export default function ForecastUnavailable({
         </>
       )}
       <div
-        className="mt-6 max-w-[400px] border-t-[0.5px] border-line-strong pt-5 text-left text-[13px] leading-normal text-ink-2"
+        className="mt-6 max-w-[25rem] border-t-[0.5px] border-line-strong pt-5 text-left text-13 leading-normal text-ink-2"
         data-testid="no-forecast-advice"
       >
         <p className="font-semibold text-ink">{m.noForecastProtect}</p>
@@ -52,7 +52,7 @@ export default function ForecastUnavailable({
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <p className="mt-2 text-[12px] text-ink-3">
+        <p className="mt-2 text-12 text-ink-3">
           {m.skinNotMedical} {app.healthQualifier}
         </p>
       </div>

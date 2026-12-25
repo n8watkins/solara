@@ -99,7 +99,7 @@ export default function InstallPrompt() {
       onDismiss={dismiss}
       action={
         <button
-          className="btn btn-primary shrink-0 px-3.5 py-2 text-[13px]"
+          className="btn btn-primary shrink-0 px-3.5 py-2 text-13"
           onClick={() => void install()}
         >
           {m.install}
@@ -138,12 +138,12 @@ function Banner({
   return (
     <section
       aria-label={m.installSolara}
-      className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-[520px] items-center gap-3 rounded-2xl border-[0.5px] border-line-strong bg-surface-card px-3.5 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.22)]"
+      className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 mx-auto flex max-h-[calc(100dvh-24px)] max-w-[32.5rem] overflow-y-auto items-center gap-3 rounded-2xl border-[0.5px] border-line-strong bg-surface-card px-3.5 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.22)]"
     >
       <SolaraMark size={24} className="shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-[650] text-ink">{m.addToHomeScreen}</p>
-        <p className="mt-0.5 text-[12px] text-ink-3">{children}</p>
+        <p className="text-14 font-[650] text-ink">{m.addToHomeScreen}</p>
+        <p className="mt-0.5 text-12 text-ink-3">{children}</p>
       </div>
       {action}
       <button

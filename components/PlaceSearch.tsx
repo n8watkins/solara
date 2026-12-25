@@ -193,14 +193,11 @@ export default function PlaceSearch({
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
-          className={clsx('min-w-0 flex-1', small && 'px-2.5 py-[7px] text-[13px]')}
+          className={clsx('min-w-0 flex-1', small && 'px-2.5 py-[7px] text-13')}
         />
         <button
           type="button"
-          className={clsx(
-            'btn shrink-0',
-            small ? 'px-3 py-[7px] text-[13px]' : 'self-stretch px-4',
-          )}
+          className={clsx('btn shrink-0', small ? 'px-3 py-[7px] text-13' : 'self-stretch px-4')}
           onClick={submit}
         >
           {/* On the button and not in the box below the field, which would cover what is there
@@ -236,17 +233,12 @@ export default function PlaceSearch({
               )}
             >
               <span
-                className={clsx(
-                  'truncate font-semibold text-ink',
-                  small ? 'text-[13px]' : 'text-[14px]',
-                )}
+                className={clsx('truncate font-semibold text-ink', small ? 'text-13' : 'text-14')}
               >
                 {suggestion.location.city}
               </span>
               {suggestion.detail && (
-                <span
-                  className={clsx('truncate text-ink-3', small ? 'text-[11px]' : 'text-[12px]')}
-                >
+                <span className={clsx('truncate text-ink-3', small ? 'text-11' : 'text-12')}>
                   {suggestion.detail}
                 </span>
               )}
@@ -261,7 +253,7 @@ export default function PlaceSearch({
             className={clsx(
               box,
               'm-0 text-ink-2',
-              small ? 'px-3 py-2 text-[12px]' : 'px-3.5 py-2.5 text-[13px]',
+              small ? 'px-3 py-2 text-12' : 'px-3.5 py-2.5 text-13',
             )}
           >
             {message}

@@ -40,17 +40,15 @@ function Cell({ value }: { value: string | boolean }) {
   )
 }
 
-const HEADER_CELL = 'px-1.5 py-2.5 text-center text-[13px]'
-const BODY_CELL =
-  'border-t-[0.5px] border-line-strong py-[11px] text-[12px] leading-[1.3] font-normal'
+const HEADER_CELL = 'px-1.5 py-2.5 text-center text-13'
+const BODY_CELL = 'border-t-[0.5px] border-line-strong py-[11px] text-12 leading-[1.3] font-normal'
 /**
  * A plan's value: a long word ("Sincronizado" at 320 px) hyphenates, or breaks, inside its
  * narrow column instead of running into the next one. The row names, in the wider first
  * column, wrap between words only.
  */
 const VALUE_CELL = 'hyphens-auto [overflow-wrap:anywhere]'
-const NOTICE =
-  'rounded-[10px] border-[0.5px] border-notice-border bg-notice px-3 py-2.5 text-[13px]'
+const NOTICE = 'rounded-[10px] border-[0.5px] border-notice-border bg-notice px-3 py-2.5 text-13'
 
 type Column = 'guest' | 'free' | 'pro'
 const COLUMN_NAMES: Record<Column, () => string> = {
@@ -84,20 +82,20 @@ function planOptions(): PlanOption[] {
 function PriceCardBody({ period, price, per, badge }: PlanOption) {
   return (
     <>
-      <span className="flex h-[22px] items-center justify-between gap-2 text-[12px] font-semibold text-ink-2">
+      <span className="flex min-h-[1.375rem] items-center justify-between gap-2 text-12 font-semibold text-ink-2">
         {period}
         {badge && (
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] leading-[16px] font-bold text-accent">
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-11 leading-[1rem] font-bold text-accent">
             {badge}
           </span>
         )}
       </span>
       <span className="text-ink">
         {/* "US$19.99" in Spanish fits the half-width card from 320 px (REVIEW10 QA L4). */}
-        <span className="text-[clamp(15px,calc(9.4vw-15px),22px)] font-extrabold whitespace-nowrap">
+        <span className="text-[clamp(0.9375rem,calc(9.4vw-0.9375rem),1.375rem)] font-extrabold whitespace-nowrap">
           {price}
         </span>
-        <span className="text-[13px] text-ink-3"> / {per}</span>
+        <span className="text-13 text-ink-3"> / {per}</span>
       </span>
     </>
   )
@@ -205,16 +203,14 @@ export default function PricingModal({
   if (store) {
     footer = (
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-        <p className="min-w-45 flex-1 text-[13px] leading-[1.45] text-ink-2">
-          {m.signInGoogleFree}
-        </p>
+        <p className="min-w-45 flex-1 text-13 leading-[1.45] text-ink-2">{m.signInGoogleFree}</p>
         <GoogleSignInButton label={m.signInFree} preload />
       </div>
     )
   } else if (guest) {
     footer = (
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-        <p className="min-w-45 flex-1 text-[13px] leading-[1.45] text-ink-2">
+        <p className="min-w-45 flex-1 text-13 leading-[1.45] text-ink-2">
           {checkoutReady ? m.guestTrial : m.guestWaitlist}
         </p>
         <GoogleSignInButton label={m.signInFree} preload />
@@ -226,14 +222,14 @@ export default function PricingModal({
     footer = (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[20px] font-extrabold text-ink">
+          <p className="text-20 font-extrabold text-ink">
             {chosen.price} / {chosen.per}
           </p>
-          <p className="text-[12px] text-ink-3">{m.afterTrial(PRO_PLAN.trialDays)}</p>
+          <p className="text-12 text-ink-3">{m.afterTrial(PRO_PLAN.trialDays)}</p>
         </div>
         <button
           type="button"
-          className="btn btn-primary w-full justify-center px-5.5 py-2.5 text-[14px] sm:w-auto"
+          className="btn btn-primary w-full justify-center px-5.5 py-2.5 text-14 sm:w-auto"
           onClick={() => void upgrade()}
           disabled={checkoutLoading}
         >
@@ -251,11 +247,11 @@ export default function PricingModal({
           placeholder={m.emailEarlyAccess}
           value={waitEmail}
           onChange={e => setWaitEmail(e.target.value)}
-          className="min-w-45 flex-1 text-[13px]"
+          className="min-w-45 flex-1 text-13"
         />
         <button
           type="button"
-          className="btn btn-primary text-[13px] whitespace-nowrap"
+          className="btn btn-primary text-13 whitespace-nowrap"
           onClick={join}
           disabled={!waitEmail.trim()}
         >
@@ -284,7 +280,7 @@ export default function PricingModal({
           <div className={`${NOTICE} text-ink-2`}>{m.launchingSoon(PRO_PLAN.trialDays)}</div>
         )}
         {checkoutError && (
-          <p role="alert" className="text-[13px] text-danger">
+          <p role="alert" className="text-13 text-danger">
             {checkoutError}
           </p>
         )}
@@ -312,7 +308,7 @@ export default function PricingModal({
                 ))}
               </div>
             )}
-            <p className="mt-2 text-[12px] text-ink-3">
+            <p className="mt-2 text-12 text-ink-3">
               {checkoutReady
                 ? m.newSubscribers(PRO_PLAN.trialDays)
                 : m.bothStartTrial(PRO_PLAN.trialDays)}
@@ -321,22 +317,23 @@ export default function PricingModal({
         )}
 
         <div className="metric-card overflow-hidden p-0">
-          <table className="w-full table-fixed border-collapse">
+          <table role="table" className="w-full table-fixed border-collapse tight:block">
             <caption className="sr-only">
               {store ? m.captionStore : guest ? m.captionGuest : m.captionFree}
             </caption>
-            <colgroup>
+            <colgroup className="tight:hidden">
               <col className={wide ? 'w-[31%]' : 'w-[40%]'} />
               {columns.map(column => (
                 <col key={column} className={wide ? 'w-[23%]' : 'w-[30%]'} />
               ))}
             </colgroup>
-            <thead>
-              <tr>
+            <thead role="rowgroup" className="tight:sr-only">
+              <tr role="row">
                 <td className="px-3 py-2.5" />
                 {columns.map(column => (
                   <th
                     key={column}
+                    role="columnheader"
                     scope="col"
                     className={clsx(
                       HEADER_CELL,
@@ -348,22 +345,31 @@ export default function PricingModal({
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className="tight:block">
               {rows.map(f => (
-                <tr key={f.label}>
-                  <th scope="row" className={`${BODY_CELL} px-3 text-left text-[13px] text-ink`}>
+                <tr key={f.label} role="row" className="tight:block">
+                  <th
+                    role="rowheader"
+                    scope="row"
+                    className={`${BODY_CELL} px-3 text-left text-13 text-ink tight:block`}
+                  >
                     {f.label}
                   </th>
                   {columns.map(column => (
                     <td
                       key={column}
+                      role="cell"
                       className={clsx(
                         BODY_CELL,
                         VALUE_CELL,
-                        'px-1.5 text-center',
+                        'px-1.5 text-center tight:flex tight:flex-wrap tight:justify-between tight:gap-x-3 tight:border-t-0 tight:px-3 tight:py-1.5',
                         column === 'pro' && 'bg-accent-soft',
                       )}
                     >
+                      {/* The column's name beside its value, once the rows are blocks. */}
+                      <span aria-hidden="true" className="hidden text-ink-3 tight:inline">
+                        {COLUMN_NAMES[column]()}
+                      </span>
                       <Cell value={f[column]} />
                     </td>
                   ))}

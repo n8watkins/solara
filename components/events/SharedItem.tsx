@@ -64,7 +64,7 @@ type Run =
   | { state: 'done'; text: string }
   | { state: 'failed'; text: string }
 
-const BUTTON = 'btn justify-center px-3.5 py-2 text-[13px]'
+const BUTTON = 'btn justify-center px-3.5 py-2 text-13'
 
 export default function SharedItem({ id, uid, prefs, pro, onUpgrade, onLink, onClose }: Props) {
   const headingId = useId()
@@ -170,7 +170,7 @@ export default function SharedItem({ id, uid, prefs, pro, onUpgrade, onLink, onC
     >
       <div className="flex items-center gap-2">
         <Share2 size={16} aria-hidden="true" className="shrink-0 text-accent" />
-        <h2 id={headingId} className="text-[16px] font-bold text-ink">
+        <h2 id={headingId} className="text-16 font-bold text-ink">
           {m.sharedWithSolara}
         </h2>
       </div>
@@ -239,14 +239,14 @@ export default function SharedItem({ id, uid, prefs, pro, onUpgrade, onLink, onC
             aria-label={m.eventsIn(name)}
           >
             {shown.map((event, index) => (
-              <li key={index} className="min-w-0 text-[13px] leading-snug">
+              <li key={index} className="min-w-0 text-13 leading-snug">
                 <span className="block font-semibold break-words text-ink">{event.title}</span>{' '}
                 <span className="block text-ink-3">{event.when}</span>
               </li>
             ))}
           </ul>
         )}
-        {more > 0 && <p className="mt-1.5 text-[12px] text-ink-3">{m.andMore(more)}</p>}
+        {more > 0 && <p className="mt-1.5 text-12 text-ink-3">{m.andMore(more)}</p>}
         {events.length === 0 ? (
           <Actions>{notNow(m.close)}</Actions>
         ) : !uid ? (
@@ -350,7 +350,7 @@ export default function SharedItem({ id, uid, prefs, pro, onUpgrade, onLink, onC
 function Text({ children, strong }: { children: ReactNode; strong?: boolean }) {
   return (
     <p
-      className={`mt-2 text-[13px] leading-normal break-words ${strong ? 'font-semibold text-ink' : 'text-ink-2'}`}
+      className={`mt-2 text-13 leading-normal break-words ${strong ? 'font-semibold text-ink' : 'text-ink-2'}`}
     >
       {children}
     </p>
@@ -362,7 +362,7 @@ function Status({ children, alert }: { children: ReactNode; alert?: boolean }) {
     <p
       role={alert ? 'alert' : 'status'}
       data-testid="shared-item-status"
-      className={`mt-2.5 rounded-[10px] px-3 py-2 text-[13px] leading-normal ${
+      className={`mt-2.5 rounded-[10px] px-3 py-2 text-13 leading-normal ${
         alert ? 'bg-danger/8 text-danger' : 'bg-brand/8 text-ink-2'
       }`}
     >

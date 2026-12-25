@@ -27,10 +27,10 @@ export default function MicrosoftRedirectPage() {
         dangerouslySetInnerHTML={{ __html: MICROSOFT_REDIRECT_SCRIPT }}
       />
       <div className="max-w-sm text-center">
-        <h1 className="text-[17px] font-semibold text-ink">
+        <h1 className="text-17 font-semibold text-ink">
           <StaticText text={staticText.outlookTitle} />
         </h1>
-        <p className="mt-1.5 text-[14px] leading-normal text-ink-2">
+        <p className="mt-1.5 text-14 leading-normal text-ink-2">
           <StaticText text={staticText.outlookBody} />
         </p>
       </div>
