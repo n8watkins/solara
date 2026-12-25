@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
-import { startClock } from '../../harness/clock'
+import { pauseClock, startClock } from '../../harness/clock'
 import { buildRawForecast } from '../../harness/fixtures'
 import {
   builtScripts,
@@ -73,10 +73,15 @@ async function firstLoad(page: Page, origin: string, hourlyStrip: string) {
   )
   // Analytics consent stays unanswered: its banner is part of a first visit's screen.
   await page.addInitScript(plan => localStorage.setItem('solara_guest', plan), GUEST)
+  // Paused: the app fetches its dialogs, the travel check and the sunscreen timer on timers
+  // after the page has loaded (preloadDeferred, useTravelPrompt). With a running clock
+  // they counted against the budget whenever the scripts were read late.
   await startClock(page)
+  await pauseClock(page)
   const recording = recordScripts(page, origin)
   await page.goto('/app/')
   await expect(page.getByRole('toolbar', { name: hourlyStrip })).toBeVisible()
+  await page.waitForLoadState('networkidle')
   const loaded = (await recording.scripts()).map(({ url, body }) => ({
     url,
     gzip: gzipSync(body, { level: 9 }).length,

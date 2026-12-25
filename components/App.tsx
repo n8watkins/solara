@@ -90,8 +90,6 @@ function signInRequestedByUrl(): boolean {
 function SignedInApp() {
   const [signInRequested] = useState(signInRequestedByUrl)
   const [view, setView] = useState<AppView>('dashboard')
-  // A guest has just finished setup, whose last button held the focus.
-  const [fromSetup, setFromSetup] = useState(false)
   const [selectedDay, setSelectedDay] = useState<DayWeather | null>(null)
   const [tierOverride, setTierOverride] = useState<TierLevel | null>(null)
   const [syncError, setSyncError] = useState<SyncError | null>(null)
@@ -128,6 +126,16 @@ function SignedInApp() {
     signInRequested,
     prepareSignedIn: preloadSignedInParts,
   })
+
+  // Whether the screen now showing replaced one that was in use (setup, the sign-in
+  // screen, or a dashboard that someone signed in from), rather than only the loading
+  // screen the page opened with. A dashboard that did starts at the top (AppShell).
+  const [lastScreen, setLastScreen] = useState(screen)
+  const [newScreen, setNewScreen] = useState(false)
+  if (screen !== lastScreen) {
+    setLastScreen(screen)
+    if (lastScreen !== 'loading') setNewScreen(true)
+  }
 
   // A visit (ROADMAP item 54): another place this device shows instead of home, kept in
   // this browser for whoever's plan it is (lib/travel-place.ts). Everything on screen that
@@ -231,7 +239,6 @@ function SignedInApp() {
     saveGuestPrefs(answers)
     void loadGuestPrefs().then(guest => {
       setPrefs(guest ?? answers)
-      setFromSetup(true)
       setScreen('dashboard')
     })
   }
@@ -345,7 +352,7 @@ function SignedInApp() {
                 />
               }
               view={effectiveView}
-              focusHeading={fromSetup}
+              focusHeading={newScreen}
               onViewChange={displayTier !== 'anonymous' ? setView : undefined}
               after={isDev && <DevPanel currentTier={displayTier} onOverride={setTierOverride} />}
             >
