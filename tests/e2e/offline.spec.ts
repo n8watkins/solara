@@ -43,6 +43,21 @@ async function openWithShellWorker(page: Page) {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
 }
 
+/** Waits until the worker has stored the parts fetched soon after the page has loaded. */
+async function partsStored(page: Page) {
+  let before = 0
+  const settled = async () => {
+    const stored = await page.evaluate(async () => {
+      const name = (await caches.keys()).find(key => key.startsWith('solara-static-'))
+      return name ? (await (await caches.open(name)).keys()).length : 0
+    })
+    const same = stored > 0 && stored === before
+    before = stored
+    return same
+  }
+  await expect.poll(settled, { intervals: [1_000], timeout: 20_000 }).toBe(true)
+}
+
 test('the app opens offline with the last forecast and when it was updated', async ({
   page,
   context,
@@ -70,17 +85,49 @@ test('the app opens offline with the last forecast and when it was updated', asy
   await expect(offlineNotice(page)).toHaveCount(0)
 })
 
-test('offline without a cached forecast, the app says it will load once online', async ({
+test('offline without a cached forecast, the app says how to protect yourself until one loads', async ({
   page,
   context,
 }) => {
   await openWithShellWorker(page)
+  await partsStored(page)
   await context.setOffline(true)
   await page.evaluate(() => localStorage.removeItem('solara_forecast'))
   await page.reload()
   await expect(offlineNotice(page)).toHaveText(
     "You're offline. The forecast will load when you're back online.",
   )
+  // Nothing is requested, so nothing says it is loading and there is nothing to retry.
+  const noForecast = page.getByTestId('forecast-unavailable')
+  await expect(noForecast).toContainText('Use SPF 50+ broad spectrum sunscreen.')
+  await expect(noForecast.getByRole('button')).toHaveCount(0)
+  await expect(page.getByText('Loading the forecast…')).toHaveCount(0)
+
+  // Back online, the forecast loads by itself.
+  await context.setOffline(false)
+  await expect(forecast(page)).toBeVisible()
+  await expect(noForecast).toHaveCount(0)
+  await expect(offlineNotice(page)).toHaveCount(0)
+})
+
+test('once offline, a forecast service that was not answering is not mentioned', async ({
+  page,
+  context,
+}) => {
+  await page.route('https://api.open-meteo.com/**', route => route.fulfill({ status: 503 }))
+  await page.goto('/app/')
+  const noForecast = page.getByTestId('forecast-unavailable')
+  await expect(noForecast.getByRole('alert')).toContainText("isn't answering", { timeout: 15_000 })
+  await expect(noForecast.getByRole('button')).toHaveText('Try again now')
+
+  // Solara does not "try again in a minute" without a connection.
+  await context.setOffline(true)
+  await expect(offlineNotice(page)).toHaveText(
+    "You're offline. The forecast will load when you're back online.",
+  )
+  await expect(noForecast).toContainText('No forecast yet')
+  await expect(noForecast.getByRole('alert')).toHaveCount(0)
+  await expect(noForecast.getByRole('button')).toHaveCount(0)
 })
 
 test('the shell worker never stores anything but the shell', async ({ page }) => {

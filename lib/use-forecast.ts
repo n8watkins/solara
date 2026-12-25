@@ -88,10 +88,10 @@ export interface WeatherState {
   /** True while there is no forecast to show and one is loading (offline, none is). */
   loading: boolean
   /**
-   * The last fetch failed (the last forecast, if any, stays on screen). The browser is
-   * online (offline, nothing is requested), so the screens name the forecast service, not
-   * the person's connection, and the store tries again every minute while they show
-   * (lib/forecast-store.ts errorRetryMs) (REVIEW8 QA L5).
+   * The last fetch failed (the last forecast, if any, stays on screen) and the browser is
+   * online, so the screens name the forecast service, not the person's connection, and the
+   * store tries again every minute while they show (lib/forecast-store.ts errorRetryMs)
+   * (REVIEW8 QA L5). False offline, where nothing is requested until the connection is back.
    */
   error: boolean
   /** When the forecast on screen was fetched (ms since the epoch); 0 without one. */
@@ -127,7 +127,7 @@ export function useWeather(location: Location | null | undefined): WeatherState 
   return {
     weather,
     loading: !weather && !forecast.error && online && !!location,
-    error: forecast.error,
+    error: forecast.error && online,
     updatedAt: forecast.updatedAt,
     stale: !!data?.stale || now.epochMs - forecast.updatedAt > OLD_FORECAST_MS,
     refresh: refetch,
