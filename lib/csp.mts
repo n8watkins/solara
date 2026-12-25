@@ -17,6 +17,7 @@
  * uses relative imports only and erasable TypeScript syntax.
  */
 import { createHash } from 'node:crypto'
+import { isAnalyticsMeasurementId } from './analytics-consent.ts'
 
 export interface CspEnv {
   /** NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: hosts the sign-in helper iframe. */
@@ -31,6 +32,12 @@ export interface CspEnv {
   emulators?: boolean
   /** NEXT_PUBLIC_SENTRY_DSN: error reports go to this DSN's ingest host. */
   sentryDsn?: string
+  /** NEXT_PUBLIC_GA_MEASUREMENT_ID: a build without a GA4 id allows no analytics host. */
+  analyticsId?: string
+  /** NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY: a build without one allows no reCAPTCHA. */
+  appCheckSiteKey?: string
+  /** NEXT_PUBLIC_FIREBASE_APP_CHECK_PROVIDER: which reCAPTCHA loader App Check adds. */
+  appCheckProvider?: string
 }
 
 /** The CSP env for the current build, from the same variables `next build` reads. */
@@ -40,6 +47,9 @@ export function cspEnvFrom(env: Record<string, string | undefined>): CspEnv {
     functionsUrl: env.NEXT_PUBLIC_FUNCTIONS_URL,
     emulators: env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1',
     sentryDsn: env.NEXT_PUBLIC_SENTRY_DSN,
+    analyticsId: env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
+    appCheckSiteKey: env.NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY,
+    appCheckProvider: env.NEXT_PUBLIC_FIREBASE_APP_CHECK_PROVIDER,
   }
 }
 
@@ -54,16 +64,11 @@ export const HEADER_POLICY: CspDirectives = {
 }
 
 // Each third-party source and what needs it. Keep the privacy policy's
-// processor list in sync when adding one.
+// processor list in sync when adding one. Analytics and App Check add their own only in
+// a build that has them configured (analyticsSources, appCheckSources).
 const SCRIPT_SOURCES = [
   'https://apis.google.com', // Firebase Auth popup helper (gapi)
   'https://accounts.google.com/gsi/', // Google Identity Services, Calendar connect
-  'https://www.googletagmanager.com', // GA4, only after analytics consent
-  // App Check reCAPTCHA, signed-in pages only: api.js, then its versioned release
-  // script. Google's documented CSP for reCAPTCHA:
-  // https://developers.google.com/recaptcha/docs/faq#im-using-content-security-policy-csp-on-my-website.-how-can-i-configure-it-to-work-with-recaptcha
-  'https://www.google.com/recaptcha/',
-  'https://www.gstatic.com/recaptcha/',
 ]
 
 const CONNECT_SOURCES = [
@@ -72,7 +77,6 @@ const CONNECT_SOURCES = [
   'https://firestore.googleapis.com', // Firestore
   'https://firebaseinstallations.googleapis.com', // Firebase Installations (messaging)
   'https://fcmregistrations.googleapis.com', // Firebase Cloud Messaging tokens
-  'https://content-firebaseappcheck.googleapis.com', // App Check
   'https://www.googleapis.com', // Google Calendar REST API
   'https://accounts.google.com/gsi/', // Google Identity Services
   'https://oauth2.googleapis.com', // Revoking Calendar access (GIS oauth2.revoke)
@@ -81,34 +85,72 @@ const CONNECT_SOURCES = [
   // govern), and reading calendars from Microsoft Graph. No script, frame or image source.
   'https://login.microsoftonline.com',
   'https://graph.microsoft.com',
-  // App Check reCAPTCHA: api.js posts client reports to /recaptcha/api2/clr from the
-  // page itself (seen in tests/e2e/integrations against the real script).
-  'https://www.google.com/recaptcha/',
   'https://api.open-meteo.com', // forecasts
   'https://geocoding-api.open-meteo.com', // city search
   'https://nominatim.openstreetmap.org', // "use my location" place names
-  // GA4 picks a regional collection host at runtime, so Google documents these
-  // wildcards as required: https://developers.google.com/tag-platform/security/guides/csp
-  'https://*.google-analytics.com',
-  'https://*.analytics.google.com',
-  'https://*.googletagmanager.com',
 ]
 
-const FRAME_SOURCES = [
-  'https://accounts.google.com/gsi/',
-  // reCAPTCHA's invisible widget frame, and Google's fallback host for it.
-  'https://www.google.com/recaptcha/',
-  'https://recaptcha.google.com/recaptcha/',
-]
+const FRAME_SOURCES = ['https://accounts.google.com/gsi/']
 
 const IMG_SOURCES = [
   'https://*.googleusercontent.com', // Google profile photos
   // Firestore's WebChannel transport loads this one image to test connectivity
   // after a connection error. A path without a trailing slash matches only itself.
   'https://www.google.com/images/cleardot.gif',
-  'https://*.google-analytics.com',
-  'https://*.googletagmanager.com',
 ]
+
+/** The sources one optional integration adds, by directive. */
+interface IntegrationSources {
+  script: string[]
+  connect: string[]
+  img: string[]
+  frame: string[]
+}
+
+const NO_SOURCES: IntegrationSources = { script: [], connect: [], img: [], frame: [] }
+
+/**
+ * GA4: only in a build with a measurement id, and loaded only after consent. Its one
+ * script is the address lib/analytics-runtime.ts loads (a source with no trailing slash
+ * matches that path only, with any query string). GA4 picks a regional collection host
+ * at runtime, so Google documents these wildcards as required:
+ * https://developers.google.com/tag-platform/security/guides/csp
+ */
+function analyticsSources(env: CspEnv): IntegrationSources {
+  if (!isAnalyticsMeasurementId(env.analyticsId)) return NO_SOURCES
+  return {
+    script: ['https://www.googletagmanager.com/gtag/js'],
+    connect: [
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://*.googletagmanager.com',
+    ],
+    img: ['https://*.google-analytics.com', 'https://*.googletagmanager.com'],
+    frame: [],
+  }
+}
+
+/**
+ * App Check with reCAPTCHA: only in a build with a site key, and loaded only once someone
+ * signs in. The scripts are the loader the Firebase SDK adds for the build's provider
+ * (lib/firebase-services.ts), by its exact path, and the versioned release script that
+ * the loader adds. The rest is Google's documented policy for reCAPTCHA: the invisible
+ * widget's frame, Google's fallback host for it, and the client reports the page posts.
+ * https://developers.google.com/recaptcha/docs/faq#im-using-content-security-policy-csp-on-my-website.-how-can-i-configure-it-to-work-with-recaptcha
+ */
+function appCheckSources(env: CspEnv): IntegrationSources {
+  if (!env.appCheckSiteKey) return NO_SOURCES
+  const loader = env.appCheckProvider === 'recaptcha-enterprise' ? 'enterprise.js' : 'api.js'
+  return {
+    script: [`https://www.google.com/recaptcha/${loader}`, 'https://www.gstatic.com/recaptcha/'],
+    connect: [
+      'https://content-firebaseappcheck.googleapis.com', // the App Check token exchange
+      'https://www.google.com/recaptcha/',
+    ],
+    img: [],
+    frame: ['https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/'],
+  }
+}
 
 /** `https://host` for a host name or URL, or null if it is not a valid https origin. */
 export function httpsOrigin(value: string | undefined): string | null {
@@ -189,18 +231,30 @@ export function pagePolicy(hashes: string[], env: CspEnv = {}): CspDirectives {
   const functionsOrigin = httpsOrigin(env.functionsUrl)
   // Only builds with a DSN may talk to Sentry, and only to that DSN's host.
   const sentryOrigin = sentryIngestOrigin(env.sentryDsn)
+  const integrations = [analyticsSources(env), appCheckSources(env)]
+  const added = (kind: keyof IntegrationSources) => integrations.flatMap(sources => sources[kind])
   const present = (values: Array<string | null>) => values.filter((v): v is string => !!v)
   return {
     'default-src': ["'self'"],
-    'script-src': ["'self'", ...hashes, ...SCRIPT_SOURCES],
+    'script-src': ["'self'", ...hashes, ...SCRIPT_SOURCES, ...added('script')],
     'script-src-attr': ["'none'"],
     // React renders `style` attributes, which need 'unsafe-inline' for styles.
     // Styles cannot run code; scripts stay hash-only.
     'style-src': ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
     'font-src': ["'self'"],
-    'img-src': ["'self'", 'data:', 'blob:', ...IMG_SOURCES],
-    'connect-src': ["'self'", ...present([functionsOrigin, sentryOrigin]), ...CONNECT_SOURCES],
-    'frame-src': [...(env.emulators ? ["'self'"] : []), ...present([authOrigin]), ...FRAME_SOURCES],
+    'img-src': ["'self'", 'data:', 'blob:', ...IMG_SOURCES, ...added('img')],
+    'connect-src': [
+      "'self'",
+      ...present([functionsOrigin, sentryOrigin]),
+      ...CONNECT_SOURCES,
+      ...added('connect'),
+    ],
+    'frame-src': [
+      ...(env.emulators ? ["'self'"] : []),
+      ...present([authOrigin]),
+      ...FRAME_SOURCES,
+      ...added('frame'),
+    ],
     'worker-src': ["'self'"],
     'manifest-src': ["'self'"],
     'media-src': ["'none'"],

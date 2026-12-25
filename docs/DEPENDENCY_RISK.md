@@ -1,22 +1,27 @@
 # Dependency Risk Record
 
-_Last reviewed: 2026-10-23_
+_Last reviewed: 2026-12-24_
 
 ## Current result
 
-Production dependencies in both the app and Functions report zero advisories (`npm audit --omit=dev`).
-Firebase's client SDK still pins `@grpc/grpc-js ~1.9.0` (checked 2026-10-23 with `firebase` 13.1.0 and `@firebase/firestore` 4.19.0), so both packages override it to `^1.14.6` to remove two gRPC advisories; Firestore rules tests and Functions tests pass with the override.
+Both the app and Functions report zero advisories, development dependencies included (`npm audit`, checked 2026-12-24).
 
-The app's development dependencies report zero advisories too (`npm audit`), since the Tailwind CSS 4 migration removed `postcss-selector-parser`.
-The Functions development dependencies still report moderate advisories that have no compatible fix (checked 2026-10-23):
+The advisories this record used to list are gone because their parents moved to fixed versions: `tar`, `@opentelemetry/core` and the `uuid` under `gaxios` with `firebase-tools` 16, and `glob` in the app with `@sentry/nextjs` 11.29.
 
-| Package | Severity | Reached through | Notes |
+## Overrides
+
+Each of these overrides stays only while a parent still asks for a vulnerable version (checked 2026-12-24):
+
+| Package | Where | Override | Still needed because |
 | --- | --- | --- | --- |
-| `@opentelemetry/core <2.8.0` | Moderate | `firebase-tools` (Functions) | Emulator and CLI tooling only; the only fix is a firebase-tools downgrade. |
-| `uuid <11.1.1` | Moderate | `firebase-tools` through `gaxios` (Functions) | Only affects calls that pass a caller-supplied buffer; same fix situation. |
+| `@grpc/grpc-js` | App | `^1.14.6` | `@firebase/firestore` 4.19.0 (`firebase` 13.1.0) asks for `~1.9.0`; 4.21.0 (`firebase` 13.5.1) asks for `~1.14.7`. |
+| `minimatch` from 9.0.0 to below 11.0.1 | App | `^11.0.3` | ESLint 10 and typescript-eslint ask for `^10.2`. |
+| `postcss` | App | `^8.5.32` | Next.js 16.4.6 pins 8.5.23. |
+| `uuid` | Functions | `^11.1.1` | `cloudevents`, through `@google-cloud/functions-framework`, asks for `^8.3.2`. |
+| `glob` | Functions | `^14.0.7` | `rimraf`, `archiver-utils` and `exegesis` ask for `^10`. |
+| `minimatch` under `readdir-glob` | Functions | `^11.0.3` | `readdir-glob` asks for `^5.1.0`. |
 
-npm reports the chain packages (`firebase-tools`, `gaxios`, `@google-cloud/pubsub`) as moderate too, because they depend on the packages above.
-The `braces` advisory that this record used to list is no longer reported.
+The app's `eslint` overrides only settle the ESLint plugins' peer ranges; they are not about advisories.
 
 ## CI policy
 
@@ -26,5 +31,6 @@ CI also runs the full audit, including development dependencies, as a non-blocki
 ## Required review
 
 Re-run both audits before each production release and before enabling Firebase Functions or Stripe.
-Remove the `@grpc/grpc-js` override once the Firebase client SDK depends on a fixed version.
-Revisit this record when `firebase-tools` updates its OpenTelemetry and `gaxios` dependencies, or if any development advisory becomes reachable from deployed code.
+Remove the app's `@grpc/grpc-js` override once the app is on `firebase` 13.5.1 or newer.
+Raise `valibot` in `package.json`, `packages/core/package.json` and `functions/package.json` together: `scripts/build-core.mjs` stops the build when the last two differ, so a Dependabot pull request that raises only one of them always fails.
+Revisit this record when either audit reports something new.

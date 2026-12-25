@@ -7,6 +7,7 @@ import {
   expect,
   FAKE_APP_CHECK_TOKEN,
   FAKE_RECAPTCHA_TOKEN,
+  RECAPTCHA_RELEASE,
   RECAPTCHA_SCRIPT,
   restoreSession,
   test,
@@ -42,6 +43,8 @@ test('signing in starts App Check: reCAPTCHA v3 loads and its token is exchanged
   const script = urls.findIndex(url => url.startsWith(RECAPTCHA_SCRIPT))
   expect(lookup).toBeGreaterThanOrEqual(0)
   expect(script).toBeGreaterThan(lookup)
+  // The loader's own script, from Google's other host, is allowed too.
+  expect(network.to(RECAPTCHA_RELEASE)).toHaveLength(1)
 
   const [exchange] = network.to(APP_CHECK_EXCHANGE)
   expect(exchange?.method()).toBe('POST')
