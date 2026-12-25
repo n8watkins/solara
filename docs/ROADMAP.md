@@ -996,6 +996,14 @@ The chance of rain was applied an hour late, like the UV before item 57.
   The live reading counts for 90 minutes; after that "now" is the forecast for the current hour, and the readout and the hour's bar name the hour ("at 3pm") in place of "now".
   Each stored day also keeps its hours outside the plannable ones (`night`), which only "now" reads, so the night has a real value and nothing is ever planned in it.
   When the forecast has no value for the hour, the readout says "No data", without a burn time, and the header shows no UV.
+- *A clock that was fast* (2026-12-25) does not keep an old reading as "now" either.
+  The device's clock dates a forecast, so one fetched while that clock was hours ahead was dated in the future once the clock was right again.
+  Until that time came its reading stayed "now", online too: opening the app asked for nothing new, and what an open page got every half hour counted as older and was thrown away.
+  After that it stayed up to an hour longer online, and 90 minutes longer offline.
+  The answer also gives the provider's own time (`providerTime` in `lib/forecast.ts`), so a forecast fetched on a clock over an hour ahead of it is stored under that time, and an open page counts it from that time once the clock is put back (`checkClock` in `lib/forecast-store.ts`, each minute).
+  The screens read the clock again whenever their forecast gets a new date (`refresh` in `lib/use-zoned-now.ts`), so that right after the correction a new reading does not count as hours old.
+  A forecast dated in the future is replaced at once, and only the proxy's earlier copy can lose to a newer one.
+  Until the new one is here, or offline, a reading over 90 minutes old gives way to the forecast for the hour.
 - *An answer without usable hours is a failed refresh* (`mergeForecast` in `lib/forecast.ts`).
   It needs a known UV from the current hour on, and must know at least as much of the rest of today as the stored forecast; otherwise the stored one stays, with the failure notice and the usual retry, and nothing is written.
   When only later days are short or missing, those days stay as they were, each whole, so one day's hours never come from two forecasts.
@@ -1008,7 +1016,12 @@ The chance of rain was applied an hour late, like the UV before item 57.
   `hourlyValues` in `packages/core/src/forecast.ts` (item 57) moves them for the app, the calendar feed and the alerts alike.
 - The device's forecast cache moved to version 4, so rain stored on the wrong hour is dropped.
 - Known limits: the proxy passes on an answer whose later days are short, which the app then fills from its own copy; a first visit has no copy to fill from.
-- Tests: `tests/harness/old-forecast.spec.ts` (each case in the browser), `lib/forecast.test.ts`, `lib/cache.test.ts`, `lib/use-forecast.test.ts`, `packages/core/src/hourly-uv.test.ts` and `functions/test/forecast-proxy.test.js`.
+  A clock less than an hour fast may not be noticed, so its reading can be "now" for up to two and a half hours.
+  On a clock that stays hours fast, a stored forecast counts as hours old: the app opened again, a place shown again after half an hour or an account change shows the forecast for the hour that clock says until a new one arrives, so for as long as it is offline or the forecast service does not answer.
+  An open page there does the same while the forecast proxy has only its earlier copy, and it asks for a new forecast each time it is shown again.
+  A page that slept while the clock was put right and until after the wrong date shows its old reading until a new forecast arrives, or until 90 minutes after that date.
+  A right clock that jumps back by hours for a moment costs an open page its live reading: "now" is the forecast for the hour until the next half-hourly refresh.
+- Tests: `tests/harness/old-forecast.spec.ts` (each case in the browser), `lib/forecast.test.ts`, `lib/cache.test.ts`, `lib/forecast-store.test.ts`, `lib/use-forecast.test.ts`, `packages/core/src/hourly-uv.test.ts` and `functions/test/forecast-proxy.test.js`.
 
 ### 60. Accounts that cannot be read, are gone or cost too much (ACCT, built)
 

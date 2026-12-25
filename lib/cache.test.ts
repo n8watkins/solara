@@ -99,6 +99,12 @@ describe('forecast cache', () => {
     expect(at('2026-06-25T00:01:00-07:00')).toBeNull()
   })
 
+  it("stores a forecast from a fast clock under the provider's time", () => {
+    const early = NOW - 3 * 3_600_000
+    setCachedForecast(34.05, -118.24, forecast({ providerTime: early }))
+    expect(getCachedForecast(34.05, -118.24)).toEqual(forecast({ fetchedAt: early }))
+  })
+
   it('drops a forecast without hours for today', () => {
     const empty = { dateStr: '2026-06-15', hourly: [], night: [] }
     setCachedForecast(34.05, -118.24, forecast({ days: [empty] }))

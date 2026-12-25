@@ -5,6 +5,8 @@
 // - a forecast older than `staleMs` is refreshed in the background while the cached
 //   one stays on screen: when a screen starts showing it, every `staleMs` while one
 //   does, and when the page becomes visible again or the browser comes back online;
+// - once the device's clock is put back (checkClock), a forecast fetched while it was hours
+//   fast counts from the provider's time, and one dated in the future is replaced;
 // - a failed request is tried once more after `retryDelayMs`, then, while a screen
 //   shows the location, again every `errorRetryMs` until one succeeds (the screens say
 //   so); offline, nothing is requested until the browser is back online;
@@ -14,6 +16,7 @@
 // It is plain TypeScript with no React; lib/use-forecast.ts connects it to the
 // screens with useSyncExternalStore. (It replaced TanStack Query, which the app used
 // for this one query and which cost the first load about 7 KB gzip.)
+import { datedByProvider } from './cache'
 import type { ForecastData, Location } from './types'
 
 /** What a screen sees for one location. A new object whenever anything changes. */
@@ -73,6 +76,8 @@ export class ForecastStore {
   private readonly entries = new Map<string, Entry>()
   private readonly options: Required<ForecastStoreOptions>
   private watching = false
+  /** The device's clock when checkClock last read it. */
+  private checkedAt = 0
 
   constructor(options: ForecastStoreOptions) {
     this.options = {
@@ -133,6 +138,23 @@ export class ForecastStore {
   }
 
   /**
+   * Notices, each minute and when a forecast arrives, that the device's clock was put back. A
+   * forecast fetched while that clock was fast then counts from the provider's time, so an old
+   * reading is not shown as "now", and the screens' forecasts are refreshed where due.
+   */
+  checkClock(): void {
+    const now = this.options.now()
+    const putBack = now < this.checkedAt
+    this.checkedAt = now
+    if (!putBack) return
+    for (const entry of this.entries.values()) {
+      const { data, error } = entry.state
+      if (data?.providerTime !== undefined) this.set(entry, stateFrom(datedByProvider(data), error))
+      if (entry.listeners.size > 0 && this.isStale(entry)) this.fetch(entry)
+    }
+  }
+
+  /**
    * Drops every forecast in memory and aborts every request (the account on screen
    * changed). Screens still showing a location start again from the persisted cache.
    */
@@ -176,8 +198,13 @@ export class ForecastStore {
     return entry
   }
 
-  private isStale(entry: Entry): boolean {
-    return !entry.state.data || this.options.now() - entry.state.updatedAt >= this.options.staleMs
+  /**
+   * Due for a refresh: old, or not to be trusted about its age. It is dated in the future, or
+   * the device's clock was fast at the fetch and may have been put right while nobody looked.
+   */
+  private isStale({ state: { data, updatedAt } }: Entry): boolean {
+    const age = this.options.now() - updatedAt
+    return !data || age >= this.options.staleMs || age < 0 || data.providerTime !== undefined
   }
 
   private set(entry: Entry, state: ForecastState): void {
@@ -211,6 +238,7 @@ export class ForecastStore {
         if (entry.request !== controller) return
         entry.request = null
         this.set(entry, stateFrom(data, false))
+        this.checkClock()
         return
       } catch {
         if (entry.request !== controller) return

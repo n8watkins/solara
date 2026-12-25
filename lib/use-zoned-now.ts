@@ -15,7 +15,8 @@ function floorToMinute(epochMs: number): number {
   return epochMs - (((epochMs % 60_000) + 60_000) % 60_000)
 }
 
-function refresh() {
+/** Reads the clock again now, without waiting for the next minute. */
+export function refresh() {
   const next = floorToMinute(Date.now())
   if (next === minute) return
   minute = next

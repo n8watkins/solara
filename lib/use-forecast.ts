@@ -6,7 +6,7 @@ import { ForecastStore, type ForecastState } from './forecast-store'
 import { useOnline } from './offline'
 import { resolveTimeZone, zonedNow } from './time'
 import type { Location, WeatherResponse } from './types'
-import { useZonedNow } from './use-zoned-now'
+import { refresh as refreshNow, useZonedNow } from './use-zoned-now'
 
 // The forecast data layer. lib/forecast-store.ts owns fetching: one request per
 // location at a time (the dashboard and calendar share it), the request is aborted
@@ -26,9 +26,10 @@ export function createForecastStore(): ForecastStore {
   return new ForecastStore({
     fetchForecast: async (location, signal) => {
       const answer = await fetchForecast(location, { signal })
-      // The proxy's earlier copy (answer.stale) never replaces a newer forecast.
+      // The proxy's earlier copy (answer.stale) never replaces a newer forecast. One dated in
+      // the future does not count as newer: the device's clock was put back since.
       const kept = getCachedForecast(location.lat, location.lon)
-      if (kept && kept.fetchedAt > answer.fetchedAt) return kept
+      if (kept && kept.fetchedAt > answer.fetchedAt && kept.fetchedAt <= Date.now()) return kept
       // Throws for an answer without usable hours: a failed refresh, never stored.
       const data = mergeForecast(answer, kept)
       setCachedForecast(location.lat, location.lon, data)
@@ -113,6 +114,7 @@ export interface WeatherState {
  * Pass null to load nothing.
  */
 export function useWeather(location: Location | null | undefined): WeatherState {
+  const store = useForecastStore()
   const forecast = useForecast(location)
   const data = forecast.data
   const now = useZonedNow(resolveTimeZone(data?.timezone, location?.timezone))
@@ -124,6 +126,11 @@ export function useWeather(location: Location | null | undefined): WeatherState 
   useEffect(() => {
     if (fetchedDate && fetchedDate < now.date) refetch()
   }, [fetchedDate, now.date, refetch])
+  // The store reads the clock itself: after sleep, `now` can be hours behind it for a moment.
+  useEffect(() => store.checkClock(), [store, now.epochMs])
+  // Once the clock is put back, `now` is hours ahead until its next minute: a forecast that
+  // gets a new date meanwhile would look hours old.
+  useEffect(refreshNow, [forecast.updatedAt])
   return {
     weather,
     loading: !weather && !forecast.error && online && !!location,

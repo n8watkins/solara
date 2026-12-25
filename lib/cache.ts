@@ -134,6 +134,14 @@ export function coversToday(data: ForecastData, now: number): boolean {
   return data.days.some(day => day.dateStr === date && day.hourly.length > 0)
 }
 
+/**
+ * The forecast counted from the provider's time when the device's clock was fast at the
+ * fetch: once that clock is put right, it is hours older than `fetchedAt` says.
+ */
+export function datedByProvider({ providerTime, ...data }: ForecastData): ForecastData {
+  return { ...data, fetchedAt: providerTime ?? data.fetchedAt }
+}
+
 /** Cache key for a location: coordinates rounded the same way requests round them. */
 export function locationKey(lat: number, lon: number): string {
   return `${roundCoordinate(lat)},${roundCoordinate(lon)}`
@@ -189,11 +197,16 @@ export function getCachedForecast(lat: number, lon: number, now = Date.now()): F
   return readEntries(now).find(entry => entry.key === key)?.data ?? null
 }
 
-/** Store a location's forecast, keeping the most recently fetched MAX_ENTRIES locations. */
+/**
+ * Store a location's forecast, keeping the most recently fetched MAX_ENTRIES locations. It is
+ * stored datedByProvider: a device's clock that is fast now may be right when it is read.
+ */
 export function setCachedForecast(lat: number, lon: number, data: ForecastData): void {
   const key = locationKey(lat, lon)
   const others = readEntries(Date.now()).filter(entry => entry.key !== key)
-  const entries = [{ key, data }, ...others].sort((a, b) => b.data.fetchedAt - a.data.fetchedAt)
+  const entries = [{ key, data: datedByProvider(data) }, ...others].sort(
+    (a, b) => b.data.fetchedAt - a.data.fetchedAt,
+  )
   writeEntries(entries)
 }
 
