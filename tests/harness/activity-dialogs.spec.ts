@@ -48,13 +48,14 @@ async function shoot(page: Page, name: string, project: string) {
 
 async function expectNoAxeViolations(page: Page, include: Locator) {
   // Let colour transitions (a toggle that was just pressed) settle, or axe measures
-  // contrast halfway between two colours.
+  // contrast halfway between two colours. One that the page cancels, as with a dialog that
+  // gives way to the next, has settled too, but rejects.
   await page.evaluate(() =>
     Promise.all(
       document
         .getAnimations()
         .filter(a => a.effect?.getTiming().iterations !== Infinity)
-        .map(a => a.finished),
+        .map(a => a.finished.catch(() => undefined)),
     ),
   )
   const selector = await include.evaluate(el => {
