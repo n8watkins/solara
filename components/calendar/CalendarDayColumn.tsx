@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import {
   holdsScheduled,
   nowMarker,
+  rem,
   scheduledBlock,
   uvRowBg,
   windowBlock,
@@ -71,7 +72,7 @@ export default function CalendarDayColumn({
           <div
             key={h}
             className="absolute inset-x-0 h-(--row-h) border-t border-line"
-            style={{ top: hi * ROW_H, background: uvRowBg(uvByHour.get(h)) }}
+            style={{ top: rem(hi * ROW_H), background: uvRowBg(uvByHour.get(h)) }}
           />
         ))}
         <div className="absolute inset-x-0 bottom-0 border-t border-line" />
@@ -136,7 +137,7 @@ export default function CalendarDayColumn({
           aria-hidden="true"
           data-testid="calendar-past"
           className="pointer-events-none absolute inset-x-0 top-0 bg-surface-card opacity-55"
-          style={{ height: now.pastHeight }}
+          style={{ height: rem(now.pastHeight) }}
         />
       )}
       {now && now.lineTop !== null && (
@@ -144,7 +145,7 @@ export default function CalendarDayColumn({
           aria-hidden="true"
           data-testid="calendar-now"
           className="pointer-events-none absolute inset-x-0 z-3 h-0.5 bg-accent"
-          style={{ top: now.lineTop }}
+          style={{ top: rem(now.lineTop) }}
         >
           <div className="absolute -top-[3px] left-0 size-2 rounded-full bg-accent" />
         </div>

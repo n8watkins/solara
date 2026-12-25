@@ -11,7 +11,7 @@ export interface Pager {
   onPage: (direction: 1 | -1) => void
 }
 
-const pagerButton = 'btn h-8 w-8 justify-center p-0 text-[18px] leading-none'
+const pagerButton = 'btn size-[2rem] justify-center p-0 text-18 leading-none'
 
 /** Activity filter, hour range switch and, when days scroll, the day pager. */
 export default function CalendarToolbar({
@@ -33,15 +33,18 @@ export default function CalendarToolbar({
 }) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
-      <label className="flex items-center gap-2" htmlFor="calendar-activity-filter">
-        <span className="text-[11px] font-semibold tracking-[0.06em] text-ink-3 uppercase">
+      <label
+        className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1"
+        htmlFor="calendar-activity-filter"
+      >
+        <span className="text-11 font-semibold tracking-[0.06em] text-ink-3 uppercase">
           {m.show}
         </span>
         <select
           id="calendar-activity-filter"
           value={activityId}
           onChange={e => onActivity(e.target.value)}
-          className="px-2 py-1.5 text-[13px]"
+          className="px-2 py-1.5 text-13"
         >
           <option value="all">{m.allActivities}</option>
           {activities.map(a => (
@@ -67,7 +70,7 @@ export default function CalendarToolbar({
               aria-pressed={active}
               onClick={() => onView(v.key)}
               className={clsx(
-                'min-h-7 rounded-[7px] border-none px-1.5 py-[5px] text-[12px] whitespace-nowrap min-[400px]:px-2.5',
+                'min-h-7 rounded-[7px] border-none px-1.5 py-[5px] text-12 whitespace-nowrap min-[25rem]:px-2.5',
                 active
                   ? 'bg-surface-card font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]'
                   : 'bg-transparent font-medium text-ink-2',
@@ -79,7 +82,7 @@ export default function CalendarToolbar({
         })}
       </div>
       {pager && (
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex max-w-full items-center gap-1.5">
           <button
             type="button"
             className={pagerButton}
@@ -91,7 +94,7 @@ export default function CalendarToolbar({
           </button>
           <span
             aria-live="polite"
-            className="min-w-[92px] text-center text-[13px] font-semibold text-ink tabular-nums"
+            className="min-w-[5.75rem] text-center tight:min-w-0 text-13 font-semibold text-ink tabular-nums"
           >
             {pager.label}
           </span>

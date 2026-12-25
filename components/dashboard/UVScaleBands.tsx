@@ -15,7 +15,7 @@ export default function UVScaleBands() {
   return (
     <div className="mt-1 flex flex-wrap gap-x-3.5 gap-y-1.5">
       {BANDS.map(([band, label]) => (
-        <span key={band} className="inline-flex items-center gap-[5px] text-[12px] text-ink-3">
+        <span key={band} className="inline-flex items-center gap-[5px] text-12 text-ink-3">
           <span className={`size-2.5 shrink-0 rounded-[3px] ${UV_BG[band]}`} />
           {label()}
         </span>

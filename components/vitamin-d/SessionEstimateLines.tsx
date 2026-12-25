@@ -30,12 +30,12 @@ export default function SessionEstimateLines({ estimate }: { estimate: SessionEs
   const risk = estimate.burnMinutes === null ? null : RISK[burnRisk(estimate.burnShare)]
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-[14px] font-semibold text-ink" data-testid="vitd-session-iu">
+      <p className="text-14 font-semibold text-ink" data-testid="vitd-session-iu">
         {sessionIuText(estimate.iu)}
       </p>
       <div
         className={clsx(
-          'flex items-start gap-1.5 text-[12px] leading-snug',
+          'flex items-start gap-1.5 text-12 leading-snug',
           risk?.tone ?? 'text-ink-3',
         )}
         data-testid="vitd-session-burn"
@@ -55,8 +55,8 @@ export default function SessionEstimateLines({ estimate }: { estimate: SessionEs
           <p className="font-medium">{m.burnNone}</p>
         )}
       </div>
-      {estimate.capped && <p className="text-[12px] leading-snug text-ink-3">{m.cappedNote}</p>}
-      {estimate.lowUv && <p className="text-[12px] leading-snug text-ink-3">{m.lowUvNote}</p>}
+      {estimate.capped && <p className="text-12 leading-snug text-ink-3">{m.cappedNote}</p>}
+      {estimate.lowUv && <p className="text-12 leading-snug text-ink-3">{m.lowUvNote}</p>}
     </div>
   )
 }

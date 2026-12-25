@@ -24,7 +24,7 @@ export default function DayDialog({
             <button
               key={day.dateStr}
               onClick={() => onSelectDay(i === 0 ? null : day)}
-              className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-[15px] py-[13px] text-left text-[14px] font-semibold ${
+              className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-[15px] py-[13px] text-left text-14 font-semibold ${
                 active
                   ? 'border-0 bg-accent text-accent-on'
                   : 'border-[0.5px] border-line-strong bg-surface-metric text-ink'

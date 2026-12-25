@@ -296,7 +296,7 @@ export default function SunArc({ hourly, nowHour, focused, onSelectHour, sunDown
                 y={mid.y - 10}
                 textAnchor="middle"
                 fill="var(--text-3)"
-                fontSize="10.5"
+                fontSize="min(0.65625rem, 12px)"
                 fontWeight="600"
               >
                 {m.noData}

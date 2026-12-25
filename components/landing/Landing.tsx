@@ -31,7 +31,7 @@ function planFeatures(column: Column, comingSoon: (feature: string) => string): 
 
 const STORE_BUILD = process.env.NEXT_PUBLIC_STORE_BUILD === '1'
 
-const BUTTON = 'btn justify-center px-5 py-3 text-[15px] font-semibold no-underline'
+const BUTTON = 'btn justify-center px-5 py-3 text-15 font-semibold no-underline'
 
 /** The landing page's title, description and alternates in a language. */
 export function landingMetadata(locale: Locale) {
@@ -71,12 +71,12 @@ function PlanCard({
           : 'card flex flex-col'
       }
     >
-      <h3 id={`plan-${column}`} className="text-[15px] font-bold text-ink">
+      <h3 id={`plan-${column}`} className="text-15 font-bold text-ink">
         {name}
       </h3>
       <p className="mt-1.5 text-ink">{price}</p>
-      <p className="mt-1 text-[13px] text-ink-3">{note}</p>
-      <ul className="mt-4 mb-5 flex flex-col gap-2 text-[14px] text-ink-2">
+      <p className="mt-1 text-13 text-ink-3">{note}</p>
+      <ul className="mt-4 mb-5 flex flex-col gap-2 text-14 text-ink-2">
         {features.map(feature => (
           <li key={feature} className="flex gap-2">
             <Check size={16} strokeWidth={2.5} className="mt-[3px] shrink-0 text-success" />
@@ -120,19 +120,19 @@ export default function Landing({ locale }: { locale: Locale }) {
           path="/"
           locale={locale}
           action={{ href: SIGN_IN_PATH, label: site.signIn }}
-          width="max-w-[1080px]"
+          width="max-w-[67.5rem]"
         />
 
         <main>
-          <section className="mx-auto grid max-w-[1080px] items-center gap-10 px-4 pt-6 pb-16 sm:px-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-12 md:pt-14 md:pb-24">
+          <section className="mx-auto grid max-w-[67.5rem] items-center gap-10 px-4 pt-6 pb-16 sm:px-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-12 md:pt-14 md:pb-24">
             <div>
-              <p className="text-[13px] font-semibold tracking-[0.06em] text-accent uppercase">
+              <p className="text-13 font-semibold tracking-[0.06em] text-accent uppercase">
                 {t.eyebrow}
               </p>
-              <h1 className="mt-3 text-[clamp(38px,7vw,58px)] leading-[1.04] font-[750] tracking-[-0.02em] text-ink">
+              <h1 className="mt-3 text-[clamp(min(2.375rem,13vw),7vw,3.625rem)] leading-[1.04] font-[750] tracking-[-0.02em] text-ink">
                 {t.heading}
               </h1>
-              <p className="mt-5 max-w-[540px] text-[17px] leading-[1.6] text-ink-2">{t.intro}</p>
+              <p className="mt-5 max-w-[33.75rem] text-17 leading-[1.6] text-ink-2">{t.intro}</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href={APP_PATH} className={`${BUTTON} btn-primary min-w-[150px]`}>
                   {t.tryItNow}
@@ -141,10 +141,10 @@ export default function Landing({ locale }: { locale: Locale }) {
                   {site.signIn}
                 </a>
               </div>
-              <p className="mt-3.5 text-[13px] text-ink-3">{t.freeToUse}</p>
+              <p className="mt-3.5 text-13 text-ink-3">{t.freeToUse}</p>
             </div>
 
-            <figure className="mx-auto w-full max-w-[330px] md:max-w-[380px]">
+            <figure className="mx-auto w-full max-w-[20.625rem] md:max-w-[23.75rem]">
               <picture>
                 <source srcSet={shot('dark')} media="(prefers-color-scheme: dark)" />
                 <img
@@ -165,21 +165,21 @@ export default function Landing({ locale }: { locale: Locale }) {
             aria-labelledby="how-heading"
             className="border-t-[0.5px] border-line-strong bg-surface-subtle"
           >
-            <div className="mx-auto max-w-[1080px] px-4 py-16 sm:px-6 md:py-20">
-              <h2 id="how-heading" className="text-[28px] font-[750] tracking-[-0.01em] text-ink">
+            <div className="mx-auto max-w-[67.5rem] px-4 py-16 sm:px-6 md:py-20">
+              <h2 id="how-heading" className="text-28 font-[750] tracking-[-0.01em] text-ink">
                 {t.howItWorks}
               </h2>
               <ol className="mt-8 grid gap-4 md:grid-cols-3">
                 {steps.map((step, i) => (
                   <li key={step.title} className="card">
-                    <p className="flex items-center gap-2.5 text-[13px] font-semibold text-ink-3">
+                    <p className="flex items-center gap-2.5 text-13 font-semibold text-ink-3">
                       <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent">
                         <step.Icon size={18} />
                       </span>
                       {t.step(i + 1)}
                     </p>
-                    <h3 className="mt-3 text-[17px] font-bold text-ink">{step.title}</h3>
-                    <p className="mt-1.5 text-[14px] leading-[1.6] text-ink-2">{step.body}</p>
+                    <h3 className="mt-3 text-17 font-bold text-ink">{step.title}</h3>
+                    <p className="mt-1.5 text-14 leading-[1.6] text-ink-2">{step.body}</p>
                   </li>
                 ))}
               </ol>
@@ -190,14 +190,11 @@ export default function Landing({ locale }: { locale: Locale }) {
               goes straight to the app. */}
           {!STORE_BUILD && (
             <section aria-labelledby="plans-heading" id="plans">
-              <div className="mx-auto max-w-[1080px] px-4 py-16 sm:px-6 md:py-20">
-                <h2
-                  id="plans-heading"
-                  className="text-[28px] font-[750] tracking-[-0.01em] text-ink"
-                >
+              <div className="mx-auto max-w-[67.5rem] px-4 py-16 sm:px-6 md:py-20">
+                <h2 id="plans-heading" className="text-28 font-[750] tracking-[-0.01em] text-ink">
                   {t.plansHeading}
                 </h2>
-                <p className="mt-2 max-w-[600px] text-[15px] leading-[1.6] text-ink-2">
+                <p className="mt-2 max-w-[37.5rem] text-15 leading-[1.6] text-ink-2">
                   {t.plansIntro}
                 </p>
                 <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -205,7 +202,7 @@ export default function Landing({ locale }: { locale: Locale }) {
                     name={t.guest}
                     column="guest"
                     features={features.guest}
-                    price={<span className="text-[28px] font-extrabold">$0</span>}
+                    price={<span className="text-28 font-extrabold">$0</span>}
                     note={t.guestNote}
                     action={
                       <a href={APP_PATH} className={`${BUTTON} btn-primary w-full`}>
@@ -217,7 +214,7 @@ export default function Landing({ locale }: { locale: Locale }) {
                     name={t.freeAccount}
                     column="free"
                     features={features.free}
-                    price={<span className="text-[28px] font-extrabold">$0</span>}
+                    price={<span className="text-28 font-extrabold">$0</span>}
                     note={t.freeNote}
                     action={
                       <a href={SIGN_IN_PATH} className={`${BUTTON} w-full bg-surface-card`}>
@@ -232,8 +229,8 @@ export default function Landing({ locale }: { locale: Locale }) {
                     featured
                     price={
                       <>
-                        <span className="text-[28px] font-extrabold">{PRO_PLAN.monthly}</span>
-                        <span className="text-[14px] text-ink-3">{t.perMonth}</span>
+                        <span className="text-28 font-extrabold">{PRO_PLAN.monthly}</span>
+                        <span className="text-14 text-ink-3">{t.perMonth}</span>
                       </>
                     }
                     note={t.proNote(PRO_PLAN.yearly, PRO_PLAN.trialDays)}
@@ -252,17 +249,14 @@ export default function Landing({ locale }: { locale: Locale }) {
             aria-labelledby="cities-heading"
             className="border-t-[0.5px] border-line-strong bg-surface-subtle"
           >
-            <div className="mx-auto max-w-[1080px] px-4 py-14 sm:px-6 md:py-16">
-              <h2
-                id="cities-heading"
-                className="text-[22px] font-[750] tracking-[-0.01em] text-ink"
-              >
+            <div className="mx-auto max-w-[67.5rem] px-4 py-14 sm:px-6 md:py-16">
+              <h2 id="cities-heading" className="text-22 font-[750] tracking-[-0.01em] text-ink">
                 {t.citiesHeading}
               </h2>
-              <p className="mt-2 max-w-[600px] text-[15px] leading-[1.6] text-ink-2">
+              <p className="mt-2 max-w-[37.5rem] text-15 leading-[1.6] text-ink-2">
                 {t.citiesIntro}
               </p>
-              <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-[14px]">
+              <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-14">
                 {cities.map(city => (
                   <li key={city.slug}>
                     <a
@@ -283,10 +277,8 @@ export default function Landing({ locale }: { locale: Locale }) {
           </section>
 
           <section className="border-t-[0.5px] border-line-strong">
-            <div className="mx-auto flex max-w-[1080px] flex-col items-center gap-2 px-4 py-8 text-center sm:px-6">
-              <p className="max-w-[720px] text-[13px] leading-[1.6] text-ink-3">
-                {site.disclaimer}
-              </p>
+            <div className="mx-auto flex max-w-[67.5rem] flex-col items-center gap-2 px-4 py-8 text-center sm:px-6">
+              <p className="max-w-[45rem] text-13 leading-[1.6] text-ink-3">{site.disclaimer}</p>
               <DataAttribution text={attribution} />
             </div>
           </section>

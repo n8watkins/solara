@@ -22,7 +22,7 @@ export function ChoiceButton({ pressed, onClick, compact, title, children }: Cho
       title={title}
       className={clsx(
         'flex-1 rounded-[10px] px-2.5 font-[650] text-ink',
-        compact ? 'py-2 text-[12px]' : 'py-[9px] text-[13px]',
+        compact ? 'py-2 text-12' : 'py-[9px] text-13',
         pressed
           ? 'border-[1.5px] border-accent bg-accent-soft'
           : 'border-[0.5px] border-line-strong bg-surface-card',
@@ -53,7 +53,7 @@ const SUNSCREEN_OPTIONS = [
 /** The No SPF / SPF 30+ choice for an activity. */
 export function SunscreenChoice({ value, onChange, compact, ...aria }: SunscreenChoiceProps) {
   return (
-    <div role="group" {...aria} className="flex gap-2">
+    <div role="group" {...aria} className="flex gap-2 tight:flex-wrap">
       {SUNSCREEN_OPTIONS.map(option => (
         <ChoiceButton
           key={String(option.value)}

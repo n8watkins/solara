@@ -71,14 +71,14 @@ export default function PlanAhead({
 
   return (
     <div className="card" data-testid="plan-ahead">
-      <div className="mb-3 flex items-start justify-between gap-3">
+      <div className="mb-3 flex items-start justify-between gap-3 tight:flex-wrap">
         <div>
-          <p className="text-[15px] font-bold text-ink">{m.bestDayThisWeek}</p>
-          <p className="mt-[3px] text-[13px] text-ink-3">{m.bestDayLead}</p>
+          <p className="text-15 font-bold text-ink">{m.bestDayThisWeek}</p>
+          <p className="mt-[3px] text-13 text-ink-3">{m.bestDayLead}</p>
         </div>
         {canExport && (
           <button
-            className="btn shrink-0 text-[12px] whitespace-nowrap"
+            className="btn shrink-0 text-12 whitespace-nowrap"
             onClick={() => void exportIcs()}
             title={m.exportTitle}
           >
@@ -96,13 +96,13 @@ export default function PlanAhead({
             data-date={dateStr}
             data-start={slot.start}
             data-end={slot.end}
-            className="flex items-center gap-3 rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5"
+            className="flex items-center gap-3 tight:flex-wrap rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5"
           >
-            <span className="shrink-0 text-[20px]">{activity.icon}</span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold text-ink">{activity.name}</p>
+            <span className="shrink-0 text-20">{activity.icon}</span>
+            <div className="min-w-0 flex-1 tight:basis-[7rem]">
+              <p className="truncate text-13 font-semibold text-ink">{activity.name}</p>
               {/* On a narrow phone the line breaks after the dot, never inside the times. */}
-              <p className="mt-0.5 text-[12px] text-ink-3" data-testid="plan-ahead-when">
+              <p className="mt-0.5 text-12 text-ink-3" data-testid="plan-ahead-when">
                 <span className="whitespace-nowrap">{label} ·</span>{' '}
                 <span className="whitespace-nowrap">
                   {timeRange(fmt.time(slot.start), fmt.time(slot.end))}
@@ -111,20 +111,20 @@ export default function PlanAhead({
             </div>
             {/* Color means one thing here: the slot's average UV, on the same scale
                 as the hourly strip. The time-of-day label stays neutral. */}
-            <div className="shrink-0 text-right">
-              <p className="text-[12px] font-semibold text-ink-2">
+            <div className="shrink-0 text-right tight:text-left">
+              <p className="text-12 font-semibold text-ink-2">
                 {windowLabelText(slot.windowLabel)}
               </p>
               <span
                 title={m.averageUv(formatUV(slot.avgUV), uvLabel(slot.avgUV))}
-                className={`mt-[3px] inline-block rounded-full px-[7px] py-0.5 text-[11px] font-[650] whitespace-nowrap text-uv-ink ${UV_BG[uvBand(slot.avgUV)]}`}
+                className={`mt-[3px] inline-block rounded-full px-[7px] py-0.5 text-11 font-[650] whitespace-nowrap text-uv-ink ${UV_BG[uvBand(slot.avgUV)]}`}
               >
                 {m.avgUv(formatUV(slot.avgUV))}
               </span>
             </div>
             {onBook && (
               <button
-                className="btn shrink-0 px-2.5 py-1.5 text-[11px]"
+                className="btn shrink-0 px-2.5 py-1.5 text-11"
                 onClick={() => onBook(activity, slot, dateStr)}
               >
                 <CalendarPlus size={14} /> {m.book}
@@ -137,7 +137,7 @@ export default function PlanAhead({
       {upgradeCopy && lockedDays > 0 && (
         <button
           onClick={onUpgrade}
-          className="btn mt-3 w-full justify-center border-brand/40 text-[12px] text-accent"
+          className="btn mt-3 w-full justify-center border-brand/40 text-12 text-accent"
         >
           <Lock size={14} /> {m.seeMoreDays(upgradeCopy, lockedDays)}
         </button>

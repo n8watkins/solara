@@ -61,7 +61,7 @@ export default function EditActivityModal({ activity, onSave, onDelete, onClose 
           <button type="button" className="btn border-danger/30 text-danger" onClick={handleDelete}>
             {m.delete}
           </button>
-          <div className="ml-auto flex gap-2.5">
+          <div className="ml-auto flex gap-2.5 tight:flex-wrap">
             <button type="button" className="btn" onClick={requestClose}>
               {m.cancel}
             </button>
@@ -77,7 +77,7 @@ export default function EditActivityModal({ activity, onSave, onDelete, onClose 
         </div>
       }
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-3.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(18.75rem,100%),1fr))] gap-3.5">
         <div className="metric-card col-span-full flex items-center gap-3">
           <ActivityIconButton
             value={form.icon}
@@ -85,8 +85,8 @@ export default function EditActivityModal({ activity, onSave, onDelete, onClose 
             label={m.changeIcon}
             size="lg"
           />
-          <div className="flex-1">
-            <label htmlFor={ids.name} className="mb-[5px] block text-[12px] text-ink-3">
+          <div className="min-w-0 flex-1">
+            <label htmlFor={ids.name} className="mb-[5px] block text-12 text-ink-3">
               {m.activityName}
             </label>
             <input
@@ -94,7 +94,7 @@ export default function EditActivityModal({ activity, onSave, onDelete, onClose 
               value={form.name}
               onChange={e => update({ name: e.target.value })}
               placeholder={m.activityName}
-              className="w-full text-[15px]"
+              className="w-full text-15"
             />
           </div>
         </div>
@@ -120,9 +120,9 @@ export default function EditActivityModal({ activity, onSave, onDelete, onClose 
               id={`${ids.duration}-input`}
               aria-describedby={`${ids.duration}-desc`}
               onChange={e => update({ durationMins: clampDuration(parseInt(e.target.value)) })}
-              className="w-24 text-[14px]"
+              className="w-[6rem] text-14"
             />
-            <span className="text-[13px] text-ink-3">{m.minutes}</span>
+            <span className="text-13 text-ink-3">{m.minutes}</span>
             <button
               type="button"
               className="btn"
@@ -194,11 +194,9 @@ export default function EditActivityModal({ activity, onSave, onDelete, onClose 
           title={<label htmlFor={`${ids.uv}-range`}>{m.baseLimit}</label>}
           description={m.baseLimitHint}
           aside={
-            <div className="shrink-0 text-right">
-              <p className="text-[12px] text-ink-3">{m.effectiveLimit}</p>
-              <p className="mt-0.5 text-[22px] font-extrabold text-accent">
-                {effectiveMaxUV(draft)}
-              </p>
+            <div className="shrink-0 text-right tight:shrink tight:text-left">
+              <p className="text-12 text-ink-3">{m.effectiveLimit}</p>
+              <p className="mt-0.5 text-22 font-extrabold text-accent">{effectiveMaxUV(draft)}</p>
             </div>
           }
           wide
@@ -214,8 +212,8 @@ export default function EditActivityModal({ activity, onSave, onDelete, onClose 
             onChange={e => update({ maxUV: parseFloat(e.target.value) })}
             className="w-full"
           />
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[12px] text-ink-3">{m.strict}</span>
+          <div className="flex items-center justify-between gap-3 tight:flex-wrap">
+            <span className="text-12 text-ink-3">{m.strict}</span>
             <input
               type="number"
               min="0"
@@ -224,9 +222,9 @@ export default function EditActivityModal({ activity, onSave, onDelete, onClose 
               value={form.maxUV}
               aria-labelledby={ids.uv}
               onChange={e => update({ maxUV: clampUV(parseFloat(e.target.value)) })}
-              className="w-[90px] text-center text-[13px]"
+              className="w-[5.625rem] text-center text-13"
             />
-            <span className="text-[12px] text-ink-3">{m.flexible}</span>
+            <span className="text-12 text-ink-3">{m.flexible}</span>
           </div>
         </ActivityEditSection>
       </div>

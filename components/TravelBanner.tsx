@@ -25,17 +25,17 @@ export default function TravelBanner({
       role="status"
       data-testid="travel-banner"
       className={clsx(
-        'mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl border-[0.5px] px-4 py-3 text-[14px]',
+        'mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl border-[0.5px] px-4 py-3 text-14',
         NOTICE_TONES.info,
       )}
     >
       <Plane size={16} aria-hidden="true" className="shrink-0" />
       <span className="min-w-0 flex-[1_1_14rem]">{m.seemToBeIn(place.city)}</span>
       <span className="ml-auto flex shrink-0 gap-2">
-        <button type="button" className="btn text-[12px]" onClick={onNotNow}>
+        <button type="button" className="btn text-12" onClick={onNotNow}>
           {m.notNow}
         </button>
-        <button type="button" className="btn btn-primary text-[12px]" onClick={onSwitch}>
+        <button type="button" className="btn btn-primary text-12" onClick={onSwitch}>
           {m.switchHere}
         </button>
       </span>

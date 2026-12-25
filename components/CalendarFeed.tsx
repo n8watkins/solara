@@ -22,8 +22,8 @@ interface Props {
 
 type Busy = 'create' | 'regenerate' | 'revoke' | null
 
-const hint = 'text-[13px] text-ink-2'
-const small = 'btn text-[12px]'
+const hint = 'text-13 text-ink-2'
+const small = 'btn text-12'
 
 /**
  * Live calendar feed. Lets a signed-in user subscribe their calendar app to a stable URL
@@ -131,7 +131,7 @@ function CalendarFeedPanel({ uid }: { uid: string }) {
               readOnly
               value={url}
               onFocus={e => e.currentTarget.select()}
-              className="mt-2 box-border w-full rounded-lg border-[0.5px] border-line-strong bg-surface px-[9px] py-[7px] text-[12px] text-ink-2"
+              className="mt-2 box-border w-full rounded-lg border-[0.5px] border-line-strong bg-surface px-[9px] py-[7px] text-12 text-ink-2"
             />
             <div className="mt-2 flex flex-wrap gap-2">
               <button
@@ -159,11 +159,11 @@ function CalendarFeedPanel({ uid }: { uid: string }) {
                 {busy === 'revoke' ? m.turningOff : m.turnOff}
               </button>
             </div>
-            <p className="mt-2 text-[11px] text-ink-3">{m.feedPrivate}</p>
+            <p className="mt-2 text-11 text-ink-3">{m.feedPrivate}</p>
           </>
         )}
         {message && (
-          <p role="status" className="mt-2 text-[12px] text-ink-2">
+          <p role="status" className="mt-2 text-12 text-ink-2">
             {message}
           </p>
         )}

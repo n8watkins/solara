@@ -45,7 +45,16 @@ export function cityPageMetadata(slug: string, locale: Locale) {
 /** The chart's scale: UV 12 fills the bar area (Extreme starts at 11). */
 const CHART_MAX = 12
 
-const LINK_BUTTON = 'btn justify-center px-5 py-3 text-[15px] font-semibold no-underline'
+const LINK_BUTTON = 'btn justify-center px-5 py-3 text-15 font-semibold no-underline'
+
+/** A column's name inside its cell, once the rows are blocks (enlarged text on a phone). */
+function ColumnLabel({ children }: { children: string }) {
+  return (
+    <span aria-hidden="true" className="hidden text-12 text-ink-3 tight:block">
+      {children}
+    </span>
+  )
+}
 
 export default function CityPageView({ slug, locale }: { slug: string; locale: Locale }) {
   const found = localPage(slug, locale)
@@ -65,7 +74,7 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
         data-static=""
         dangerouslySetInnerHTML={{ __html: structured }}
       />
-      <nav aria-label={t.breadcrumb} className="text-[13px] text-ink-3">
+      <nav aria-label={t.breadcrumb} className="text-13 text-ink-3">
         <a href={localePath('/uv/', locale)} className="text-inherit underline">
           {t.uvByCity}
         </a>
@@ -73,10 +82,10 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
         <span aria-current="page">{city.name}</span>
       </nav>
 
-      <h1 className="mt-3 text-[clamp(30px,6vw,46px)] leading-[1.08] font-[750] tracking-[-0.02em] text-ink">
+      <h1 className="mt-3 text-[clamp(min(1.875rem,12vw),6vw,2.875rem)] leading-[1.08] font-[750] tracking-[-0.02em] text-ink">
         {t.heading(city.name)}
       </h1>
-      <p className="mt-2 text-[16px] text-ink-2">
+      <p className="mt-2 text-16 text-ink-2">
         {city.region && city.region !== city.name ? `${city.region}, ` : ''}
         {city.country} · {t.typicalByMonth}
       </p>
@@ -86,8 +95,8 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
         className="card mt-7 flex flex-col gap-4 border-accent-border bg-accent-soft/40 sm:flex-row sm:items-center sm:justify-between"
       >
         <div>
-          <p className="text-[17px] font-bold text-ink">{t.todaysUv(city.name)}</p>
-          <p className="mt-1 text-[14px] leading-[1.5] text-ink-2">{t.todayBody}</p>
+          <p className="text-17 font-bold text-ink">{t.todaysUv(city.name)}</p>
+          <p className="mt-1 text-14 leading-[1.5] text-ink-2">{t.todayBody}</p>
         </div>
         <a href={appHref} className={`${LINK_BUTTON} btn-primary shrink-0`}>
           {t.seeToday}
@@ -95,12 +104,12 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
       </section>
 
       <section aria-labelledby="facts-heading" className="mt-10">
-        <h2 id="facts-heading" className="text-[22px] font-[750] tracking-[-0.01em] text-ink">
+        <h2 id="facts-heading" className="text-22 font-[750] tracking-[-0.01em] text-ink">
           {t.yearAtAGlance}
         </h2>
         <ul className="mt-4 grid gap-2.5">
           {facts.map(fact => (
-            <li key={fact} className="flex gap-2.5 text-[15px] leading-[1.6] text-ink-2">
+            <li key={fact} className="flex gap-2.5 text-15 leading-[1.6] text-ink-2">
               <span
                 aria-hidden="true"
                 className="mt-[9px] size-1.5 shrink-0 rounded-full bg-accent"
@@ -112,10 +121,10 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
       </section>
 
       <section aria-labelledby="months-heading" className="mt-12">
-        <h2 id="months-heading" className="text-[22px] font-[750] tracking-[-0.01em] text-ink">
+        <h2 id="months-heading" className="text-22 font-[750] tracking-[-0.01em] text-ink">
           {t.monthsHeading}
         </h2>
-        <p className="mt-1.5 text-[14px] leading-[1.6] text-ink-3">
+        <p className="mt-1.5 text-14 leading-[1.6] text-ink-3">
           {t.monthsIntro(CLIMATOLOGY_SOURCE.first, CLIMATOLOGY_SOURCE.last)}
         </p>
 
@@ -123,59 +132,88 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
         <div
           aria-hidden="true"
           data-testid="city-chart"
-          className="card mt-5 grid grid-cols-12 items-end gap-1 px-3 pt-4 pb-3 max-[399px]:gap-0.5 max-[399px]:px-2 sm:gap-2 sm:px-5"
+          className="card mt-5 grid grid-cols-12 items-end gap-1 tight:grid-cols-6 tight:gap-y-4 px-3 pt-4 pb-3 max-[24.9375rem]:gap-0.5 max-[24.9375rem]:px-2 sm:gap-2 sm:px-5"
         >
           {months.map(m => (
             <div key={m.month} className="flex min-w-0 flex-col items-center">
-              <span className="text-[11px] font-semibold tracking-[-0.03em] text-ink-2 tabular-nums max-[399px]:text-[10px] sm:text-[12px] sm:tracking-normal">
+              <span className="text-11 font-semibold tracking-[-0.03em] text-ink-2 tabular-nums max-[24.9375rem]:text-10 sm:text-12 sm:tracking-normal">
                 {m.peakText}
               </span>
               <div className="mt-1 flex h-[132px] w-full items-end justify-center">
                 <div
-                  className="w-full max-w-[34px] rounded-t-[6px]"
+                  className="w-full max-w-[2.125rem] rounded-t-[6px]"
                   style={{
                     height: `${Math.max(4, (Math.min(m.peak, CHART_MAX) / CHART_MAX) * 100)}%`,
                     background: uvBandColor(m.band),
                   }}
                 />
               </div>
-              <span className="mt-1.5 text-[11px] text-ink-3 sm:text-[12px]">
-                {capitalized(m.short)}
-              </span>
+              <span className="mt-1.5 text-11 text-ink-3 sm:text-12">{capitalized(m.short)}</span>
             </div>
           ))}
         </div>
 
+        {/* Enlarged text on a phone leaves no room for four columns: each month becomes a
+            block with its column names in it. The roles keep it a table for screen readers,
+            which some browsers drop once the parts are laid out as blocks. */}
         <div className="mt-5 rounded-xl border-[0.5px] border-line-strong">
-          <table className="w-full border-collapse text-left text-[13px] sm:text-[14px]">
+          <table
+            role="table"
+            className="w-full tight:block border-collapse text-left text-13 sm:text-14"
+          >
             <caption className="sr-only">{t.tableCaption(city.name)}</caption>
-            <thead className="bg-surface-subtle text-[12px] text-ink-3">
-              <tr>
-                <th scope="col" className="px-2.5 py-2.5 max-[359px]:px-1.5 sm:px-4 font-semibold">
+            <thead role="rowgroup" className="tight:sr-only bg-surface-subtle text-12 text-ink-3">
+              <tr role="row">
+                <th
+                  role="columnheader"
+                  scope="col"
+                  className="px-2.5 py-2.5 max-[22.4375rem]:px-1.5 sm:px-4 font-semibold"
+                >
                   {t.month}
                 </th>
-                <th scope="col" className="px-2.5 py-2.5 max-[359px]:px-1.5 sm:px-4 font-semibold">
+                <th
+                  role="columnheader"
+                  scope="col"
+                  className="px-2.5 py-2.5 max-[22.4375rem]:px-1.5 sm:px-4 font-semibold"
+                >
                   {t.typicalPeak}
                 </th>
-                <th scope="col" className="px-2.5 py-2.5 max-[359px]:px-1.5 sm:px-4 font-semibold">
+                <th
+                  role="columnheader"
+                  scope="col"
+                  className="px-2.5 py-2.5 max-[22.4375rem]:px-1.5 sm:px-4 font-semibold"
+                >
                   {t.clearSky}
                 </th>
-                <th scope="col" className="px-2.5 py-2.5 max-[359px]:px-1.5 sm:px-4 font-semibold">
+                <th
+                  role="columnheader"
+                  scope="col"
+                  className="px-2.5 py-2.5 max-[22.4375rem]:px-1.5 sm:px-4 font-semibold"
+                >
                   {t.moderateOrHigher}
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className="tight:block">
               {months.map(m => (
-                <tr key={m.month} className="border-t-[0.5px] border-line text-ink-2">
+                <tr
+                  role="row"
+                  key={m.month}
+                  className="border-t-[0.5px] border-line text-ink-2 first:tight:border-t-0 tight:block tight:py-2"
+                >
                   <th
+                    role="rowheader"
                     scope="row"
-                    className="px-2.5 py-2.5 max-[359px]:px-1.5 sm:px-4 font-semibold text-ink"
+                    className="tight:block tight:py-1 px-2.5 py-2.5 max-[22.4375rem]:px-1.5 sm:px-4 font-semibold text-ink"
                   >
                     <span className="sm:hidden">{capitalized(m.short)}</span>
                     <span className="hidden sm:inline">{capitalized(m.month)}</span>
                   </th>
-                  <td className="px-2.5 py-2.5 max-[359px]:px-1.5 sm:px-4 tabular-nums">
+                  <td
+                    role="cell"
+                    className="tight:block tight:py-1 px-2.5 py-2.5 max-[22.4375rem]:px-1.5 sm:px-4 tabular-nums"
+                  >
+                    <ColumnLabel>{t.typicalPeak}</ColumnLabel>
                     <span className="inline-flex items-center gap-2">
                       <span
                         aria-hidden="true"
@@ -185,10 +223,18 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
                       {m.peakText} {m.label}
                     </span>
                   </td>
-                  <td className="px-2.5 py-2.5 max-[359px]:px-1.5 sm:px-4 tabular-nums">
+                  <td
+                    role="cell"
+                    className="tight:block tight:py-1 px-2.5 py-2.5 max-[22.4375rem]:px-1.5 sm:px-4 tabular-nums"
+                  >
+                    <ColumnLabel>{t.clearSky}</ColumnLabel>
                     {m.clearSkyText}
                   </td>
-                  <td className="px-2.5 py-2.5 max-[359px]:px-1.5 sm:px-4">
+                  <td
+                    role="cell"
+                    className="tight:block tight:py-1 px-2.5 py-2.5 max-[22.4375rem]:px-1.5 sm:px-4"
+                  >
+                    <ColumnLabel>{t.moderateOrHigher}</ColumnLabel>
                     {/* May break after the dash on a narrow phone ("10 a.m.-" / "2 p.m."). */}
                     {m.hours ? (
                       <>
@@ -209,10 +255,10 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
       </section>
 
       <section aria-labelledby="about-heading" className="mt-12">
-        <h2 id="about-heading" className="text-[17px] font-bold text-ink">
+        <h2 id="about-heading" className="text-17 font-bold text-ink">
           {t.aboutHeading}
         </h2>
-        <p className="mt-2 max-w-[720px] text-[13px] leading-[1.65] text-ink-3">
+        <p className="mt-2 max-w-[45rem] text-13 leading-[1.65] text-ink-3">
           {t.aboutSource(CLIMATOLOGY_SOURCE.first, CLIMATOLOGY_SOURCE.last)}
           <a
             href="https://atmosphere.copernicus.eu/"
@@ -245,7 +291,7 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
       </section>
 
       <nav aria-labelledby="related-heading" className="mt-12">
-        <h2 id="related-heading" className="text-[17px] font-bold text-ink">
+        <h2 id="related-heading" className="text-17 font-bold text-ink">
           {t.otherCities}
         </h2>
         <ul className="mt-3 flex flex-wrap gap-2">
@@ -253,7 +299,7 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
             <li key={other.slug}>
               <a
                 href={localePath(cityPath(other.slug), locale)}
-                className="btn px-3.5 py-2 text-[14px] font-semibold no-underline"
+                className="btn px-3.5 py-2 text-14 font-semibold no-underline"
               >
                 {other.name}
               </a>
@@ -262,7 +308,7 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
           <li>
             <a
               href={localePath('/uv/', locale)}
-              className="btn px-3.5 py-2 text-[14px] font-semibold no-underline"
+              className="btn px-3.5 py-2 text-14 font-semibold no-underline"
             >
               {t.allCities}
             </a>

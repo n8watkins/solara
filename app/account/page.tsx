@@ -348,14 +348,14 @@ function AccountPage() {
             {m.loadingAccount}
           </p>
           <div aria-hidden="true" className="invisible">
-            <h2 className="mb-2 text-[18px] font-[650]">{m.signInRequired}</h2>
+            <h2 className="mb-2 text-18 font-[650]">{m.signInRequired}</h2>
             <p className="mb-[18px] leading-[1.55]">{m.signInRequiredBody}</p>
             <span className="btn btn-primary">{m.goToSignIn}</span>
           </div>
         </div>
       ) : !user ? (
         <div className="card">
-          <h2 className="mb-2 text-[18px] font-[650]">
+          <h2 className="mb-2 text-18 font-[650]">
             {deletion === 'done'
               ? m.deletedTitle
               : deletion === 'pending'

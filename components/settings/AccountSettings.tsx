@@ -53,10 +53,8 @@ export default function AccountSettings({
     <div className="flex flex-col gap-4">
       <SettingsCard className="flex items-center justify-between gap-3">
         <div>
-          <p className="mb-[3px] text-[12px] text-ink-3">{m.currentPlan}</p>
-          <p
-            className={clsx('text-[17px] font-bold', tier === 'paid' ? 'text-accent' : 'text-ink')}
-          >
+          <p className="mb-[3px] text-12 text-ink-3">{m.currentPlan}</p>
+          <p className={clsx('text-17 font-bold', tier === 'paid' ? 'text-accent' : 'text-ink')}>
             {tier === 'paid' ? m.planPro : user ? m.planFree : m.notSignedIn}
           </p>
         </div>
@@ -64,7 +62,7 @@ export default function AccountSettings({
         {tier !== 'paid' && !(store && user) && (
           <button
             type="button"
-            className="btn btn-primary text-[12px] whitespace-nowrap"
+            className="btn btn-primary text-12 whitespace-nowrap"
             onClick={onSeePlans}
           >
             {store ? m.signInFree : waitlisted ? m.onWaitlist : m.seeProPlans}
@@ -73,14 +71,12 @@ export default function AccountSettings({
       </SettingsCard>
 
       <div className="flex flex-col gap-2 rounded-[10px] bg-surface-metric px-3.5 py-3">
-        <p className="text-[12px] font-[650] tracking-[0.06em] text-ink-2 uppercase">
-          {m.planLimits}
-        </p>
+        <p className="text-12 font-[650] tracking-[0.06em] text-ink-2 uppercase">{m.planLimits}</p>
         {/* A store build lists what the account has, not what a plan would add (REVIEW9 QA L5). */}
         {planLimitRows(tier, prefs.activities.length)
           .filter(({ value }) => !store || value !== false)
           .map(({ label, value }) => (
-            <div key={label} className="flex justify-between text-[13px]">
+            <div key={label} className="flex justify-between text-13">
               <span className="text-ink-2">{label}</span>
               <span className={clsx('font-semibold', value === false ? 'text-ink-3' : 'text-ink')}>
                 {typeof value === 'string' ? (
@@ -99,8 +95,8 @@ export default function AccountSettings({
       {user ? (
         <div className="flex flex-col gap-2">
           <SettingsCard>
-            <p className="mb-0.5 text-[12px] text-ink-3">{m.signedInAs}</p>
-            <p className="text-[14px] font-semibold text-ink">{user.displayName || user.email}</p>
+            <p className="mb-0.5 text-12 text-ink-3">{m.signedInAs}</p>
+            <p className="text-14 font-semibold text-ink">{user.displayName || user.email}</p>
           </SettingsCard>
           <button
             type="button"
@@ -117,7 +113,7 @@ export default function AccountSettings({
           {firebaseEnabled ? (
             <GoogleSignInButton />
           ) : (
-            <p className="text-[12px] text-ink-3 italic">{m.signInUnavailable}</p>
+            <p className="text-12 text-ink-3 italic">{m.signInUnavailable}</p>
           )}
         </div>
       )}

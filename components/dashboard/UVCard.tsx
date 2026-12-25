@@ -59,7 +59,7 @@ export default function UVCard({
   const confidence = forecastConfidence(leadDays)
   return (
     <div className="card">
-      <div className="mb-3 text-[16px] font-[650] text-ink">
+      <div className="mb-3 text-16 font-[650] text-ink">
         <Tooltip text={m.uvByHourHelp}>
           <h2>{m.uvByHour}</h2>
         </Tooltip>
@@ -84,7 +84,7 @@ export default function UVCard({
           />
         ) : sunDown && !focused ? (
           <>
-            <p className="flex min-h-10 items-center text-[28px] leading-none font-bold text-ink-2">
+            <p className="flex min-h-10 items-center text-28 leading-none font-bold text-ink-2">
               {sunDown.phase === 'after-sunset' ? m.sunIsDown : m.beforeSunrise}
             </p>
             <DetailLine
@@ -103,11 +103,11 @@ export default function UVCard({
           <>
             <div className="flex min-h-10 items-baseline gap-2.5">
               <span
-                className={`shrink-0 text-[40px] leading-none font-bold ${UV_NUMBER_TEXT[uvNumberTone(headUV ?? 0)]}`}
+                className={`shrink-0 text-40 leading-none font-bold ${UV_NUMBER_TEXT[uvNumberTone(headUV ?? 0)]}`}
               >
                 {headUV === null ? '--' : formatUV(headUV)}
               </span>
-              <span className="min-w-0 text-[14px] leading-[1.2] font-semibold text-ink-2">
+              <span className="min-w-0 text-14 leading-[1.2] font-semibold text-ink-2">
                 {headUV === null ? m.noData : uvLabel(headUV)}
                 <span className="font-medium text-ink-3">{headSuffix}</span>
               </span>
@@ -160,7 +160,7 @@ function DetailLine({ parts }: { parts: (string | null)[] }) {
   return (
     <p
       data-testid="uv-readout-detail"
-      className="mt-1.5 min-h-[18px] text-[13.5px] leading-[1.3] text-ink-3"
+      className="mt-1.5 min-h-[18px] text-[0.84375rem] leading-[1.3] text-ink-3"
     >
       {parts
         .filter((part): part is string => !!part)

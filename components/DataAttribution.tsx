@@ -20,7 +20,7 @@ export default function DataAttribution({
   text?: Pick<typeof m, 'attribution' | 'attributionCompact' | 'attributionAnd' | 'osmContributors'>
 }) {
   return (
-    <p className={`m-0 text-[11px] leading-normal text-ink-3 ${className}`}>
+    <p className={`m-0 text-11 leading-normal text-ink-3 ${className}`}>
       {compact ? text.attributionCompact : text.attribution}
       <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className={LINK}>
         Open-Meteo

@@ -186,14 +186,14 @@ export default function Onboarding({ user, short = false, onSignedIn, onStartAsG
         step === 'location' ? 'pt-[max(20px,5vh)]' : 'justify-center',
       )}
     >
-      <div className="mx-auto w-full max-w-[460px]">
+      <div className="mx-auto w-full max-w-[28.75rem]">
         <div className="flex flex-col items-center pb-4">
           {/* A full page load on purpose: the landing page is static HTML with no app
               code, and next/link would add its router to every guest's first load. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
             href="/"
-            className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[17px] font-bold text-ink no-underline"
+            className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-17 font-bold text-ink no-underline"
           >
             <SolaraMark size={22} />
             Solara

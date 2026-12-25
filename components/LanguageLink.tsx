@@ -24,7 +24,7 @@ export default function LanguageLink({
       hrefLang={other}
       lang={other}
       aria-label={text.otherLanguageLabel}
-      className={`inline-flex items-center gap-1.5 rounded-lg text-[14px] font-semibold text-ink-2 no-underline hover:text-ink ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-lg text-14 font-semibold text-ink-2 no-underline hover:text-ink ${className}`}
     >
       <Globe size={16} aria-hidden="true" className="shrink-0" />
       {text.otherLanguage}

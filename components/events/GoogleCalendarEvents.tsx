@@ -48,7 +48,7 @@ interface Props {
 
 type Busy = 'connect' | 'refresh' | 'choose' | 'disconnect' | null
 
-const SMALL_BUTTON = 'btn px-2.5 py-[5px] text-[12px]'
+const SMALL_BUTTON = 'btn px-2.5 py-[5px] text-12'
 const MAX = GOOGLE_EVENT_LIMITS.maxCalendars
 
 export default function GoogleCalendarEvents({
@@ -244,18 +244,18 @@ export default function GoogleCalendarEvents({
       aria-labelledby={headingId}
       role="group"
     >
-      <h3 id={headingId} className="text-[14px] font-semibold text-ink">
+      <h3 id={headingId} className="text-14 font-semibold text-ink">
         {m.googleCalendar}
       </h3>
 
       {link === null && (
         <>
-          <p id={hintId} className="mt-1 text-[12px] leading-normal text-ink-3">
+          <p id={hintId} className="mt-1 text-12 leading-normal text-ink-3">
             {m.googleHint(GOOGLE_EVENT_LIMITS.windowDays)}
           </p>
           <button
             type="button"
-            className="btn btn-primary mt-2.5 px-3.5 py-2 text-[13px] max-sm:w-full max-sm:justify-center"
+            className="btn btn-primary mt-2.5 px-3.5 py-2 text-13 max-sm:w-full max-sm:justify-center"
             aria-describedby={hintId}
             disabled={working}
             onClick={connect}
@@ -276,7 +276,7 @@ export default function GoogleCalendarEvents({
               <CalendarDays size={16} className="mt-0.5 shrink-0 text-ink-3" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 text-[13px] leading-snug font-semibold break-words text-ink">
+                  <p className="min-w-0 text-13 leading-snug font-semibold break-words text-ink">
                     {calendarsText(link.calendars)}
                   </p>
                   {/* In a narrow card, a quiet text button here, so the three actions never
@@ -284,7 +284,7 @@ export default function GoogleCalendarEvents({
                   {!confirming && (
                     <button
                       type="button"
-                      className="-my-1 -mr-1.5 shrink-0 rounded-[8px] px-1.5 py-1 text-[12px] font-semibold text-ink-3 hover:text-danger focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 @lg:hidden"
+                      className="-my-1 -mr-1.5 shrink-0 rounded-[8px] px-1.5 py-1 text-12 font-semibold text-ink-3 hover:text-danger focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 @lg:hidden"
                       disabled={working}
                       onClick={askToDisconnect}
                     >
@@ -292,7 +292,7 @@ export default function GoogleCalendarEvents({
                     </button>
                   )}
                 </div>
-                <p className="mt-0.5 text-[12px] leading-normal break-words text-ink-3">
+                <p className="mt-0.5 text-12 leading-normal break-words text-ink-3">
                   {syncedText(link.syncedAt, nowMs)}
                   {link.syncedAt && m.upcomingCount(shownCount)}
                 </p>
@@ -301,7 +301,7 @@ export default function GoogleCalendarEvents({
             <div className="flex shrink-0 flex-wrap items-center gap-2 @lg:justify-end">
               {confirming ? (
                 <>
-                  <span className="mr-auto text-[12px] text-ink-2">{m.removeAccessConfirm}</span>
+                  <span className="mr-auto text-12 text-ink-2">{m.removeAccessConfirm}</span>
                   <button
                     type="button"
                     className={`${SMALL_BUTTON} text-danger`}
@@ -355,20 +355,20 @@ export default function GoogleCalendarEvents({
             </div>
           </div>
           {confirming && (
-            <p className="mt-2 text-[12px] leading-normal text-ink-2">{m.googleEndsAll}</p>
+            <p className="mt-2 text-12 leading-normal text-ink-2">{m.googleEndsAll}</p>
           )}
 
           {choosing && (
             <fieldset className="mt-2.5 border-t-[0.5px] border-line pt-2.5">
               <legend className="sr-only">{m.calendarsToShow}</legend>
-              <p className="text-[12px] leading-normal text-ink-2">{m.upToCalendars(MAX)}</p>
+              <p className="text-12 leading-normal text-ink-2">{m.upToCalendars(MAX)}</p>
               <ul className="mt-1.5 flex flex-col">
                 {choosing.options.map(option => {
                   const checked = choosing.picked.includes(option.id)
                   const full = !checked && choosing.picked.length >= MAX
                   return (
                     <li key={option.id}>
-                      <label className="flex min-h-9 items-center gap-2.5 text-[13px] text-ink">
+                      <label className="flex min-h-9 items-center gap-2.5 text-13 text-ink">
                         <input
                           type="checkbox"
                           className="size-4 shrink-0 accent-accent"
@@ -394,7 +394,7 @@ export default function GoogleCalendarEvents({
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className={`btn px-3 py-1.5 text-[12px] ${
+                  className={`btn px-3 py-1.5 text-12 ${
                     working || choosing.picked.length === 0 ? '' : 'btn-primary'
                   }`}
                   disabled={working || choosing.picked.length === 0}
@@ -404,7 +404,7 @@ export default function GoogleCalendarEvents({
                 </button>
                 <button
                   type="button"
-                  className="btn px-3 py-1.5 text-[12px]"
+                  className="btn px-3 py-1.5 text-12"
                   onClick={() => setChoosing(null)}
                 >
                   {m.cancel}
@@ -419,7 +419,7 @@ export default function GoogleCalendarEvents({
         <p
           role={status?.error || (!status && !progress && loadError) ? 'alert' : 'status'}
           data-testid="google-calendar-status"
-          className={`mt-2.5 rounded-[10px] px-3 py-2 text-[13px] leading-normal ${
+          className={`mt-2.5 rounded-[10px] px-3 py-2 text-13 leading-normal ${
             status?.error || (!status && !progress && loadError)
               ? 'bg-danger/8 text-danger'
               : 'bg-brand/8 text-ink-2'

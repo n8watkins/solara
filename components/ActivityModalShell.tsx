@@ -35,13 +35,13 @@ export default function ActivityModalShell({
       labelledBy={titleId}
       describedBy={description ? descriptionId : undefined}
     >
-      <div className="flex shrink-0 items-start justify-between gap-4 border-b-[0.5px] border-line-strong px-[22px] pt-5 pb-4">
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b-[0.5px] border-line-strong px-[22px] pt-5 pb-4 tight:px-3.5">
         <div>
-          <h2 id={titleId} className="text-[18px] font-[750] text-ink">
+          <h2 id={titleId} className="text-18 font-[750] text-ink">
             {title}
           </h2>
           {description && (
-            <p id={descriptionId} className="mt-[5px] text-[13px] leading-[1.45] text-ink-3">
+            <p id={descriptionId} className="mt-[5px] text-13 leading-[1.45] text-ink-3">
               {description}
             </p>
           )}
@@ -49,7 +49,7 @@ export default function ActivityModalShell({
         <button
           type="button"
           onClick={onClose}
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-metric text-[18px] text-ink-2"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-metric text-18 text-ink-2"
           aria-label={m.close}
         >
           <X size={18} />
@@ -61,13 +61,13 @@ export default function ActivityModalShell({
         tabIndex={bodyTabIndex}
         role={bodyTabIndex === undefined ? undefined : 'region'}
         aria-labelledby={bodyTabIndex === undefined ? undefined : titleId}
-        className="min-h-0 flex-1 overflow-y-auto px-[22px] py-5"
+        className="min-h-0 flex-1 overflow-y-auto px-[22px] py-5 tight:px-3.5 tight:flex-none tight:overflow-visible"
       >
         <div>{children}</div>
       </div>
 
       {footer && (
-        <div className="shrink-0 border-t-[0.5px] border-line-strong px-[22px] py-[15px]">
+        <div className="shrink-0 border-t-[0.5px] border-line-strong px-[22px] py-[15px] tight:px-3.5">
           {footer}
         </div>
       )}

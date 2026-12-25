@@ -23,6 +23,11 @@ import { formatDate, zonedNow } from './time'
 import { uvBand } from './calendar-layout'
 import core from '@solara/core/messages/core'
 
+// Vertical sizes are px at the default text size. The grid draws them in rem, so rows and
+// blocks grow with the text they hold when a person sets a larger font size.
+/** `px` at the default text size, as a length that follows the person's font size. */
+export const rem = (px: number) => `${px / 16}rem`
+
 /** Height of one hour row in px. */
 export const ROW_H = 44
 /** Room above the first and below the last hour line so their labels are not cut. */

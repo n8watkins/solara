@@ -91,7 +91,7 @@ export default function Header({
             <SolaraMark size={22} />
             {/* Under 360 px only the mark shows, which leaves the place its room; the
                 name stays the button's accessible name. */}
-            <span className="text-[17px] font-bold text-ink max-[359px]:sr-only">Solara</span>
+            <span className="text-17 font-bold text-ink max-[22.4375rem]:sr-only">Solara</span>
           </button>
 
           <div className={styles.location}>
@@ -122,7 +122,7 @@ export default function Header({
             )}
             {tier === 'paid' && (
               <span
-                className={`${styles.pro} shrink-0 rounded-full bg-accent-soft px-2 py-1 text-[10px] font-extrabold tracking-[0.055em] text-accent uppercase`}
+                className={`${styles.pro} shrink-0 rounded-full bg-accent-soft px-2 py-1 text-10 font-extrabold tracking-[0.055em] text-accent uppercase`}
               >
                 {m.pro}
               </span>
@@ -164,7 +164,7 @@ export default function Header({
       {signOutError && (
         <div
           role="alert"
-          className="mx-auto mt-3 max-w-[900px] px-3.5 text-[13px] text-danger lg:max-w-[1240px]"
+          className="mx-auto mt-3 max-w-[56.25rem] px-3.5 text-13 text-danger lg:max-w-[77.5rem]"
         >
           {signOutError}
         </div>
