@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLocale } from '@solara/core/i18n'
 import {
+  GEOCODING_TIMEOUT_MS,
   locationFromCoordinates,
   PLACE_SEARCH_MIN_INTERVAL_MS,
   rankPlaces,
@@ -594,6 +595,46 @@ describe('locationFromCoordinates', () => {
   })
 })
 
+describe('a service that never answers', () => {
+  /** A fetch that ends only when its time limit does; returns what ends it. */
+  function neverAnswers() {
+    const limit = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
+    const fetchMock = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    return async () => {
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+      expect(timeout).toHaveBeenCalledWith(GEOCODING_TIMEOUT_MS)
+      timeout.mockRestore()
+      limit.abort(new DOMException('Timed out', 'TimeoutError'))
+    }
+  }
+
+  it('fails the place search after its time limit, and the next one asks again', async () => {
+    const giveUp = neverAnswers()
+    const search = searchPlaces('Pasadena')
+    await giveUp()
+    await expect(search).rejects.toMatchObject({ name: 'TimeoutError' })
+
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(placeResponse([NEW_YORK_CITY_ES])))
+    await expect(settle(searchPlaces('Pasadena'))).resolves.toHaveLength(1)
+  })
+
+  it('names a position "Your location" after its time limit', async () => {
+    resetReverseGeocodeCache()
+    const giveUp = neverAnswers()
+    const place = reverseGeocode(34.15, -118.14)
+    await giveUp()
+    await expect(place).resolves.toEqual({ city: 'Your location', region: '' })
+  })
+})
+
 describe('place search through the proxy', () => {
   it('asks the placeSearch Function with App Check once the forecast proxy is on', async () => {
     vi.stubEnv('NEXT_PUBLIC_FORECAST_PROXY', '1')
@@ -617,7 +658,7 @@ describe('place search through the proxy', () => {
     expect(requested.searchParams.get('name')).toBe('Pasadena')
     expect(requested.searchParams.get('count')).toBe('10')
     expect(requested.searchParams.get('language')).toBe('en')
-    expect(init).toEqual({ headers: { 'X-Firebase-AppCheck': 'app-check-token' } })
+    expect(init).toMatchObject({ headers: { 'X-Firebase-AppCheck': 'app-check-token' } })
     // Never the free API once the proxy is on.
     expect(String(url)).not.toContain('open-meteo.com')
   })

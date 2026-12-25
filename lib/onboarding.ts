@@ -36,23 +36,6 @@ export const ONBOARDING_BACK: Readonly<Record<OnboardingStep, OnboardingStep | n
   finish: 'skin',
 }
 
-/**
- * What to tell someone whose "Use my location" failed, by the browser's
- * GeolocationPositionError code (null: the browser has no geolocation at all).
- */
-export function geolocationErrorMessage(code: number | null): string {
-  switch (code) {
-    case null:
-      return m.geoUnsupported
-    case 1:
-      return m.geoDenied
-    case 3:
-      return m.geoTimeout
-    default:
-      return m.geoUnavailable
-  }
-}
-
 const SKIN_DESCRIPTIONS: Readonly<Record<SkinType, () => string>> = {
   'very-fair': () => m.skinDescVeryFair,
   fair: () => m.skinDescFair,

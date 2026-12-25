@@ -5,7 +5,6 @@ import {
   ONBOARDING_PROGRESS,
   SKIN_OPTIONS,
   fetchCurrentUV,
-  geolocationErrorMessage,
   setupBurnMinutes,
   setupBurnNote,
   setupBurnUV,
@@ -106,14 +105,5 @@ describe('setup data', () => {
       skin: 'location',
       finish: 'skin',
     })
-  })
-})
-
-describe('geolocationErrorMessage', () => {
-  it('says why "Use my location" failed', () => {
-    expect(geolocationErrorMessage(1)).toMatch(/turned off for this site/)
-    expect(geolocationErrorMessage(2)).toMatch(/couldn't be found/)
-    expect(geolocationErrorMessage(3)).toMatch(/took too long/)
-    expect(geolocationErrorMessage(null)).toMatch(/can't share your location/)
   })
 })

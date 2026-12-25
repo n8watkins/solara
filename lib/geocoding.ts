@@ -174,6 +174,12 @@ function createLookupCache<T>(limit: number) {
   }
 }
 
+/**
+ * How long either service may take to answer. Without a limit, a request that never gets
+ * one would leave "Searching…" or "Detecting…" on screen for good.
+ */
+export const GEOCODING_TIMEOUT_MS = 10_000
+
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search'
 
 /**
@@ -285,7 +291,10 @@ async function fetchResults(query: string, signal?: AbortSignal): Promise<Geocod
   return searchCache.set(
     key,
     placeSearchRequest(query, language).then(async ({ url, init }) => {
-      const response = await fetch(url, init)
+      const response = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(GEOCODING_TIMEOUT_MS),
+      })
       if (!response.ok) throw new Error(`Location search failed with status ${response.status}`)
       // Results without a usable position or name are dropped; a malformed body throws.
       return rankPlaces(parseGeocodingResponse(await response.json()))
@@ -398,6 +407,7 @@ async function requestPlaceName(lat: number, lon: number, language: Locale): Pro
   // referrer policy the page itself uses.
   const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
     referrerPolicy: 'strict-origin',
+    signal: AbortSignal.timeout(GEOCODING_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`Reverse geocoding failed with status ${response.status}`)
   const address = parseReverseGeocodeResponse(await response.json())

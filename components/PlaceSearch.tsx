@@ -8,6 +8,7 @@ import { useId, useState, type KeyboardEvent } from 'react'
 import clsx from 'clsx'
 import { searchPlaces, type PlaceSuggestion } from '@/lib/geocoding'
 import type { Location } from '@/lib/types'
+import { useLookup } from '@/lib/use-lookup'
 import { usePlaceSuggestions } from '@/lib/use-place-suggestions'
 import m from '@/messages/setup'
 
@@ -20,12 +21,17 @@ interface Props {
   ariaLabel?: string
   placeholder: string
   value: string
+  /** Called as the text changes; another lookup still running no longer counts. */
   onValueChange: (value: string) => void
+  /** The place the text was picked for, if any: "Go" takes it, not another of its name. */
+  chosen?: Location | null
+  /** Called when "Go" or Enter asks for the text; another lookup no longer counts. */
+  onSearch: () => void
   /** Called with the chosen place; its coordinates are already rounded. */
   onSelect: (location: Location) => void
   /** Called when "Go" finds nothing ('none') or the search fails ('error'). */
   onMiss: (reason: PlaceSearchMiss) => void
-  /** Another lookup is running (such as "Use my location"); "Go" waits. */
+  /** Another lookup is running (such as "Use my location"): a search before it no longer counts. */
   busy?: boolean
   /** `sm` for the compact header panel. */
   size?: 'md' | 'sm'
@@ -42,6 +48,8 @@ export default function PlaceSearch({
   placeholder,
   value,
   onValueChange,
+  chosen = null,
+  onSearch,
   onSelect,
   onMiss,
   busy = false,
@@ -55,19 +63,25 @@ export default function PlaceSearch({
 
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
-  const [submitting, setSubmitting] = useState(false)
   const { status, suggestions } = usePlaceSuggestions(value)
+  const search = useLookup<PlaceSuggestion[]>({
+    onAnswer: ([best]) => (best ? onSelect(best.location) : onMiss('none')),
+    onError: () => onMiss('error'),
+  })
+  if (busy && search.waiting) search.drop()
 
   const showList = open && suggestions.length > 0
-  const message = !open
-    ? null
-    : status === 'done' && suggestions.length === 0
-      ? m.noPlacesMatch(value.trim())
-      : status === 'error'
-        ? m.suggestionsUnavailable
-        : status === 'loading' && suggestions.length === 0
-          ? m.searching
-          : null
+  const message = search.waiting
+    ? m.searching
+    : !open
+      ? null
+      : status === 'done' && suggestions.length === 0
+        ? m.noPlacesMatch(value.trim())
+        : status === 'error'
+          ? m.suggestionsUnavailable
+          : status === 'loading' && suggestions.length === 0
+            ? m.searching
+            : null
   const activeIndex = showList && active < suggestions.length ? active : -1
   // Screen readers hear how many places the list offers; the messages above are
   // visible text inside a live region of their own.
@@ -77,26 +91,20 @@ export default function PlaceSearch({
   function choose(suggestion: PlaceSuggestion) {
     setOpen(false)
     setActive(-1)
+    search.drop()
     onValueChange(suggestion.location.city)
     onSelect(suggestion.location)
   }
 
-  async function submit() {
+  function submit() {
     const query = value.trim()
-    if (!query || submitting) return
+    if (!query) return
     setOpen(false)
     setActive(-1)
-    setSubmitting(true)
-    try {
-      // The same search the suggestions use, so it is usually answered from the cache.
-      const [best] = await searchPlaces(query)
-      if (best) onSelect(best.location)
-      else onMiss('none')
-    } catch {
-      onMiss('error')
-    } finally {
-      setSubmitting(false)
-    }
+    onSearch()
+    if (chosen) onSelect(chosen)
+    // The same search the suggestions use, so it is usually answered from the cache.
+    else search.start(signal => searchPlaces(query, { signal }))
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -113,9 +121,11 @@ export default function PlaceSearch({
       }
       case 'Enter': {
         event.preventDefault()
+        // Holding the key down asks once.
+        if (event.repeat) return
         const highlighted = activeIndex >= 0 ? suggestions[activeIndex] : undefined
         if (highlighted) choose(highlighted)
-        else if (!busy) void submit()
+        else submit()
         return
       }
       case 'Escape':
@@ -156,6 +166,7 @@ export default function PlaceSearch({
           value={value}
           autoFocus={autoFocus}
           onChange={event => {
+            search.drop()
             onValueChange(event.target.value)
             setOpen(true)
             setActive(-1)
@@ -171,10 +182,9 @@ export default function PlaceSearch({
             'btn shrink-0',
             small ? 'px-3 py-[7px] text-[13px]' : 'self-stretch px-4',
           )}
-          onClick={() => void submit()}
-          disabled={busy || submitting}
+          onClick={submit}
         >
-          {small && submitting ? '…' : m.go}
+          {m.go}
         </button>
       </div>
 

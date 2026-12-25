@@ -47,7 +47,7 @@ test('completes setup up to the start choice', async ({ page }) => {
   await page.getByRole('button', { name: 'Go' }).click()
 
   await expect(page.getByText('UV index right now in')).toBeVisible()
-  await expect(page.getByText('Pasadena', { exact: true })).toBeVisible()
+  await expect(page.getByText('Pasadena, California', { exact: true })).toBeVisible()
   await expect(page.getByText('3.2', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Continue/ }).click()
 
@@ -231,7 +231,7 @@ test('suggests places while typing and picks one with the keyboard', async ({ pa
 
   await field.press('Enter')
   await expect(page.getByText('UV index right now in')).toBeVisible()
-  await expect(page.getByText('Pasadena', { exact: true })).toBeVisible()
+  await expect(page.getByText('Pasadena, Texas', { exact: true })).toBeVisible()
   // The chosen town's coordinates, rounded to 2 decimals, are what leaves the device.
   expect(forecasts.at(-1)?.searchParams.get('latitude')).toBe('29.69')
   expect(forecasts.at(-1)?.searchParams.get('longitude')).toBe('-95.21')
@@ -320,7 +320,9 @@ test("a new city never shows the last city's UV when its own cannot load", async
   )
   // Nor does the last step promise today's windows without a forecast.
   await page.getByRole('button', { name: /Continue/ }).click()
-  await expect(page.getByText("The forecast isn't loading right now")).toBeVisible()
+  await expect(
+    page.getByText("The forecast didn't load just now. Solara tries again when your plan opens."),
+  ).toBeVisible()
   await expect(page.getByText("See today's lower-UV windows now.")).toHaveCount(0)
 })
 
@@ -343,7 +345,7 @@ test('a slow "Use my location" does not replace a city picked meanwhile', async 
   await page.getByRole('button', { name: 'Use my location' }).click()
   await page.getByLabel('City or location').fill('Lima')
   await page.getByRole('option', { name: /Lima/ }).click()
-  await expect(page.getByText('Lima', { exact: true })).toBeVisible()
+  await expect(page.getByText('Lima, Testland', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Continue/ }).click()
   await page.evaluate(() => (window as unknown as { answerLocation: () => void }).answerLocation())
   await page.waitForTimeout(500)
@@ -373,6 +375,28 @@ test('each setup step, and the dashboard after it, takes the focus', async ({ pa
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
+test('a new setup step leaves the focus on the analytics question', async ({ page }) => {
+  let answer = () => {}
+  const answered = new Promise<void>(resolve => {
+    answer = resolve
+  })
+  await page.unroute('https://api.open-meteo.com/**')
+  await page.route('https://api.open-meteo.com/**', async route => {
+    await answered
+    await route.fulfill({ json: { current: { uv_index: 3.2 } } })
+  })
+  await page.goto('/app/')
+  await page.getByLabel('City or location').fill('Pasadena')
+  await page.getByRole('button', { name: 'Go' }).click()
+  await expect(page.getByRole('button', { name: 'Detecting…' })).toBeVisible()
+  // Someone reads the question at the bottom while the forecast loads.
+  const notNow = page.getByRole('button', { name: 'Not now' })
+  await notNow.focus()
+  answer()
+  await expect(page.getByRole('heading', { name: /UV index right now in/ })).toBeVisible()
+  await expect(notNow).toBeFocused()
+})
+
 test('forced colors still show the chosen skin type and the progress', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   await page.goto('/app/')
@@ -380,14 +404,34 @@ test('forced colors still show the chosen skin type and the progress', async ({ 
   await page.getByLabel('City or location').fill('Pasadena')
   await page.getByRole('button', { name: 'Go' }).click()
   await page.getByRole('button', { name: /Continue/ }).click()
-  const width = (name: RegExp) =>
-    page.getByRole('button', { name }).evaluate(el => getComputedStyle(el).borderTopWidth)
-  await expect.poll(() => width(/^Fair/)).toBe('4px')
-  expect(await width(/^Medium/)).toBe('1px')
-  const fills = await page
+
+  // A frame over the chosen type (app/globals.css), which moves nothing.
+  const framed = () =>
+    page
+      .locator('button[aria-pressed]')
+      .evaluateAll(types => types.map(el => getComputedStyle(el, '::after').content !== 'none'))
+  const tops = () =>
+    page
+      .locator('button[aria-pressed]')
+      .evaluateAll(types => types.map(el => el.getBoundingClientRect().top))
+  await expect.poll(framed).toEqual([false, true, false, false, false])
+  const before = await tops()
+  await page.getByRole('button', { name: /^Medium/ }).click()
+  await expect.poll(framed).toEqual([false, false, true, false, false])
+  expect(await tops()).toEqual(before)
+
+  // The steps done are filled, and the one to come is hollow.
+  const steps = await page
     .getByRole('progressbar')
     .locator('div')
-    .evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor))
-  expect(fills[0]).toBe(fills[1])
-  expect(fills[2]).not.toBe(fills[1])
+    .evaluateAll(els =>
+      els.map(el => {
+        const { backgroundColor, borderTopWidth } = getComputedStyle(el)
+        return { fill: backgroundColor, edge: borderTopWidth }
+      }),
+    )
+  expect(steps[0]).toEqual(steps[1])
+  expect(steps[1]!.edge).toBe('0px')
+  expect(steps[2]!.edge).toBe('1px')
+  expect(steps[2]!.fill).not.toBe(steps[1]!.fill)
 })

@@ -17,7 +17,7 @@ interface Props {
  * link and notifications use; a place shown from the header is a visit (ROADMAP item 54).
  */
 export default function LocationSettings({ location, onChange }: Props) {
-  const { query, changeQuery, loading, error, choose, missed, locate } =
+  const { query, changeQuery, startOver, loading, error, choose, missed, locate } =
     useSettingsLocation(onChange)
 
   return (
@@ -38,6 +38,7 @@ export default function LocationSettings({ location, onChange }: Props) {
         placeholder={m.searchCityPlaceholder}
         value={query}
         onValueChange={changeQuery}
+        onSearch={startOver}
         onSelect={choose}
         onMiss={missed}
         busy={loading}

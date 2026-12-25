@@ -211,6 +211,7 @@ export default function EventCard({
             placeholder={m.searchCity}
             value={query}
             onValueChange={setQuery}
+            onSearch={() => setPlaceError(null)}
             onSelect={place => void choosePlace(place)}
             onMiss={missed}
             size="sm"

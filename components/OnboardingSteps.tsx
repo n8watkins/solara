@@ -49,7 +49,9 @@ const UV_FILL: Record<UVBand, string> = {
 
 export function LocationStep({
   city,
+  chosen,
   onCityChange,
+  onSearch,
   onSelectPlace,
   onMiss,
   onGeolocate,
@@ -57,7 +59,10 @@ export function LocationStep({
   error,
 }: {
   city: string
+  /** The place `city` was picked for, if any. */
+  chosen: Location | null
   onCityChange: (city: string) => void
+  onSearch: () => void
   onSelectPlace: (location: Location) => void
   onMiss: (reason: PlaceSearchMiss) => void
   onGeolocate: () => void
@@ -79,6 +84,8 @@ export function LocationStep({
           placeholder={m.cityPlaceholder}
           value={city}
           onValueChange={onCityChange}
+          chosen={chosen}
+          onSearch={onSearch}
           onSelect={onSelectPlace}
           onMiss={onMiss}
           busy={loading}
@@ -110,13 +117,13 @@ export function LocationStep({
 
 export function UVPreviewStep({
   uv,
-  city,
+  place: { city, region },
   sunUp = false,
   onContinue,
   onBack,
 }: {
   uv: number
-  city: string
+  place: Pick<Location, 'city' | 'region'>
   /** The sun is above the horizon at the place now (@solara/core sunPhaseAt). */
   sunUp?: boolean
   onContinue: () => void
@@ -132,7 +139,10 @@ export function UVPreviewStep({
           <span className="mb-0.5 block text-[13px] font-normal text-ink-3">
             {m.uvIndexRightNowIn}
           </span>
-          <span className="mb-3.5 block text-[16px] font-[650] text-ink">{city}</span>
+          {/* The region tells same-named towns apart before the plan starts on one. */}
+          <span className="mb-3.5 block text-[16px] font-[650] text-balance text-ink">
+            {region && region !== city ? `${city}, ${region}` : city}
+          </span>
         </h1>
         {sunDown ? (
           // After dark (or before sunrise) a giant "0.0 Low" says nothing useful.

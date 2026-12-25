@@ -2,15 +2,11 @@
 // only when location permission is already granted, it reads the device's position once
 // and, when it is far from the shown place, names the place to offer. It never asks for
 // permission.
-import { decideTravelPrompt, type Point } from '@solara/core/travel'
+import { decideTravelPrompt } from '@solara/core/travel'
+import { devicePosition } from './device-position'
 import { namedLocationAt } from './geocoding'
 import { readTravel, type TravelOwner } from './travel-place'
 import type { Location } from './types'
-
-/** How old a cached device position may be (default, owner may change). */
-export const POSITION_MAX_AGE_MS = 10 * 60 * 1000
-/** How long the position may take before the check gives up quietly. */
-export const POSITION_TIMEOUT_MS = 15 * 1000
 
 /**
  * Whether this site already has location permission. False without the Permissions API
@@ -24,24 +20,6 @@ export async function locationAlreadyAllowed(): Promise<boolean> {
   } catch {
     return false
   }
-}
-
-function devicePosition(): Promise<Point | null> {
-  return new Promise(resolve => {
-    try {
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
-        () => resolve(null),
-        {
-          enableHighAccuracy: false,
-          maximumAge: POSITION_MAX_AGE_MS,
-          timeout: POSITION_TIMEOUT_MS,
-        },
-      )
-    } catch {
-      resolve(null)
-    }
-  })
 }
 
 /**
@@ -63,7 +41,7 @@ export async function placeToOffer({
   now?: number
 }): Promise<Location | null> {
   if (!(await locationAlreadyAllowed())) return null
-  const device = await devicePosition()
+  const device = await devicePosition().catch(() => null)
   if (!device) return null
   const decision = decideTravelPrompt({
     device,

@@ -32,7 +32,7 @@ export default {
   allSetLead:
     'Mira ahora los horarios de UV más bajo de hoy. Tu plan se guarda en este navegador; inicia sesión para tenerlo en todos tus dispositivos.',
   allSetLeadNoForecast:
-    'El pronóstico no carga en este momento y Solara lo sigue intentando. Tu plan se guarda en este navegador; inicia sesión para tenerlo en todos tus dispositivos.',
+    'El pronóstico no cargó. Solara volverá a intentarlo al abrir tu plan. Tu plan se guarda en este navegador; inicia sesión para tenerlo en todos tus dispositivos.',
   seeTodaysPlan: 'Ver el plan de hoy',
   signInToSolara: 'Inicia sesión en Solara',
   signInLead: 'Recupera tu plan guardado y tus horarios de sol en cualquier dispositivo.',
@@ -48,8 +48,6 @@ export default {
   suggestedPlaces: 'Lugares sugeridos',
   cityNotFound: 'No se encontró la ciudad.',
   searchUnavailable: 'La búsqueda no está disponible. Vuelve a intentarlo.',
-  couldNotResolve: 'No se pudo identificar el lugar.',
-  locationDenied: 'Se denegó el acceso a la ubicación.',
   location: 'Ubicación',
   addCity: 'Agrega una ciudad',
   addCityPlaceholder: 'Agrega una ciudad…',
@@ -77,8 +75,6 @@ export default {
     'El acceso a la ubicación está desactivado para este sitio. Permítelo en tu navegador o escribe una ciudad.',
   geoTimeout: 'Encontrar tu ubicación tardó demasiado. Vuelve a intentarlo o escribe una ciudad.',
   geoUnavailable: 'No se pudo encontrar tu ubicación. Vuelve a intentarlo o escribe una ciudad.',
-  lookupFailed: 'No se pudo identificar tu ubicación. Busca una ciudad.',
-  locationOff: 'El acceso a la ubicación está desactivado. Busca una ciudad.',
   stepOf: (step, total) => `Paso ${step} de ${total}`,
   uvRightNow: uv => `UV ${uv} en este momento`,
   aboutMinutes: minutes => `, unos ${minutes} minutos`,

@@ -1,8 +1,10 @@
 'use client'
 import { useState } from 'react'
 import type { PlaceSearchMiss } from '@/components/PlaceSearch'
+import { devicePosition, positionErrorMessage } from './device-position'
 import { locationFromCoordinates } from './geocoding'
 import type { Location } from './types'
+import { useLookup } from './use-lookup'
 import m from '@/messages/setup'
 
 /**
@@ -12,16 +14,25 @@ import m from '@/messages/setup'
  */
 export function useSettingsLocation(onFound: (location: Location) => void) {
   const [query, setQuery] = useState('')
-  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const lookup = useLookup<Location>({
+    onAnswer: onFound,
+    onError: reason => setError(positionErrorMessage(reason)),
+  })
 
-  function changeQuery(value: string) {
-    setQuery(value)
+  /** Something else is typed or searched for: what was asked before no longer counts. */
+  function startOver() {
+    lookup.drop()
     setError(null)
   }
 
+  function changeQuery(value: string) {
+    startOver()
+    setQuery(value)
+  }
+
   function choose(location: Location) {
-    setError(null)
+    startOver()
     setQuery('')
     onFound(location)
   }
@@ -30,27 +41,22 @@ export function useSettingsLocation(onFound: (location: Location) => void) {
     setError(reason === 'none' ? m.cityNotFound : m.searchUnavailable)
   }
 
-  async function resolve({ coords }: GeolocationPosition) {
-    try {
-      onFound(await locationFromCoordinates(coords.latitude, coords.longitude))
-    } catch {
-      setError(m.lookupFailed)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   function locate() {
-    setLoading(true)
     setError(null)
-    navigator.geolocation.getCurrentPosition(
-      position => void resolve(position),
-      () => {
-        setError(m.locationOff)
-        setLoading(false)
-      },
-    )
+    lookup.start(async () => {
+      const here = await devicePosition()
+      return locationFromCoordinates(here.lat, here.lon)
+    })
   }
 
-  return { query, changeQuery, loading, error, choose, missed, locate }
+  return {
+    query,
+    changeQuery,
+    startOver,
+    loading: lookup.waiting,
+    error,
+    choose,
+    missed,
+    locate,
+  }
 }

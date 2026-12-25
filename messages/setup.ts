@@ -32,9 +32,9 @@ export default defineMessages('setup', {
   allSet: "You're all set",
   allSetLead:
     "See today's lower-UV windows now. Your plan is saved in this browser; sign in to keep it on every device.",
-  /** The same step when the forecast service did not answer during setup. */
+  /** The same step when the forecast service did not answer during setup, which asks once. */
   allSetLeadNoForecast:
-    "The forecast isn't loading right now, and Solara keeps trying. Your plan is saved in this browser; sign in to keep it on every device.",
+    "The forecast didn't load just now. Solara tries again when your plan opens. Your plan is saved in this browser; sign in to keep it on every device.",
   seeTodaysPlan: "See today's plan",
   signInToSolara: 'Sign in to Solara',
   signInLead: 'Pick up your saved plan and sun windows on any device.',
@@ -50,8 +50,6 @@ export default defineMessages('setup', {
   suggestedPlaces: 'Suggested places',
   cityNotFound: 'City not found.',
   searchUnavailable: 'Search is unavailable. Try again.',
-  couldNotResolve: 'Could not resolve.',
-  locationDenied: 'Location denied.',
   location: 'Location',
   addCity: 'Add a city',
   addCityPlaceholder: 'Add a city…',
@@ -79,8 +77,6 @@ export default defineMessages('setup', {
     'Location access is turned off for this site. Allow it in your browser, or type a city.',
   geoTimeout: 'Finding your location took too long. Try again, or type a city.',
   geoUnavailable: "Your location couldn't be found. Try again, or type a city.",
-  lookupFailed: 'Could not look up your location. Search for a city instead.',
-  locationOff: 'Location access is off. Search for a city instead.',
   stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
   uvRightNow: (uv: string) => `UV ${uv} right now`,
   aboutMinutes: (minutes: number) => `, about ${minutes} minutes`,

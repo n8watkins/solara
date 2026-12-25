@@ -114,7 +114,6 @@ const LANGUAGES = [
     showing: /Showing/,
     setHome: 'Set as home',
     useMyLocation: 'Use my location',
-    denied: 'Location denied.',
   },
   {
     code: 'es',
@@ -128,7 +127,6 @@ const LANGUAGES = [
     showing: /Mostrando/,
     setHome: 'Usar como casa',
     useMyLocation: 'Usar mi ubicación',
-    denied: 'Ubicación denegada.',
   },
 ] as const
 
@@ -271,7 +269,9 @@ for (const permission of ['not yet asked', 'denied'] as const) {
     const menu = page.getByRole('dialog', { name: 'Places' })
     await menu.getByRole('button', { name: 'Use my location' }).click()
     // Playwright grants nothing here, so the browser refuses: the menu says so.
-    await expect(menu.getByRole('alert')).toHaveText('Location denied.')
+    await expect(menu.getByRole('alert')).toHaveText(
+      'Location access is turned off for this site. Allow it in your browser, or type a city.',
+    )
     expect(await positionReads(page)).toBe(1)
     await expect(page.getByTestId('header-place-name')).toHaveText('Los Angeles')
   })

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { User } from 'firebase/auth'
 import { createAccountPrefs } from '@/lib/account-prefs'
@@ -7,6 +7,8 @@ import { requestPersistentStorage } from '@/lib/persistent-storage'
 import { defaultPrefs } from '@/lib/local-prefs'
 import type { UserPreferences, Location, SkinType } from '@/lib/types'
 import { CITY_PARAM, cityParam, loadCityLocation } from '@/lib/city-preset'
+import { devicePosition, positionErrorMessage } from '@/lib/device-position'
+import { focusLost } from '@/lib/focus'
 import { locationFromCoordinates } from '@/lib/geocoding'
 import { sunPhaseAt } from '@solara/core'
 import { isValidTimeZone } from '@/lib/time'
@@ -14,11 +16,10 @@ import {
   ONBOARDING_BACK,
   ONBOARDING_PROGRESS,
   fetchCurrentUV,
-  geolocationErrorMessage,
   type OnboardingStep,
 } from '@/lib/onboarding'
+import { useLookup } from '@/lib/use-lookup'
 import { FinishStep, LocationStep, SkinStep, UVPreviewStep } from './OnboardingSteps'
-import type { PlaceSearchMiss } from './PlaceSearch'
 import SolaraMark from './SolaraMark'
 import m from '@/messages/setup'
 
@@ -35,131 +36,87 @@ interface Props {
   onStartAsGuest: (answers: UserPreferences) => void
 }
 
+/** A place setup has found, with the UV there right now. */
+interface FoundPlace {
+  location: Location
+  /** Null when it did not load: it is a preview only, and setup moves on to skin type. */
+  uv: number | null
+  /** Whether the sun is up there; false for a place without a known zone. */
+  sunUp: boolean
+}
+
+async function withCurrentUV(location: Location): Promise<FoundPlace> {
+  const uv = await fetchCurrentUV(location).catch(() => null)
+  const { timezone } = location
+  const sunUp = isValidTimeZone(timezone) && sunPhaseAt(location, timezone, Date.now()) === 'up'
+  return { location, uv, sunUp }
+}
+
+/** A city page's city, or null when it is unknown or the list cannot load. */
+async function linkedCity(slug: string): Promise<FoundPlace | null> {
+  const location = await loadCityLocation(slug).catch(() => null)
+  return location && withCurrentUV(location)
+}
+
 /** Setup: location (with a live UV preview), skin type, then start as a guest or sign in. */
 export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) {
   // A city page's link (/app/?city=<slug>, lib/city-preset.ts) starts setup on that city.
   const [initialCity] = useState(() => cityParam(window.location.search))
   const [step, setStep] = useState<OnboardingStep>('location')
-  // A city page's city shows as loading until it is chosen, not as an empty search.
-  const [locLoading, setLocLoad] = useState(!!initialCity)
-  const [cityInput, setCityInput] = useState('')
-  const [geoError, setGeoError] = useState<string | null>(null)
-  const [location, setLocation] = useState<Location | null>(null)
-  const [uvNow, setUvNow] = useState<number | null>(null)
-  const [uvCity, setUvCity] = useState('')
-  const [uvSunUp, setUvSunUp] = useState(false)
+  const [cityInput, setCityInput] = useState<{ text: string; chosen: Location | null }>({
+    text: '',
+    chosen: null,
+  })
+  const [error, setError] = useState<string | null>(null)
+  const [place, setPlace] = useState<FoundPlace | null>(null)
   const [skinType, setSkinType] = useState<SkinType>('fair')
-  // Counts the places asked for, so only the latest one's answer is used: a slow
-  // "Use my location" never replaces a city picked meanwhile.
-  const lookup = useRef(0)
   const cardRef = useRef<HTMLDivElement>(null)
   const shownStep = useRef<OnboardingStep>(step)
+
+  // The place asked for last, with its UV: both arrive together, so no step ever shows
+  // one place with another's UV. A linked city is loading from the start.
+  const lookup = useLookup<FoundPlace | null>({
+    initial: initialCity ? () => linkedCity(initialCity) : null,
+    onAnswer: found => {
+      if (!found) return
+      setPlace(found)
+      setStep(found.uv === null ? 'skin' : 'uvpreview')
+    },
+    onError: reason => setError(positionErrorMessage(reason)),
+  })
+
+  // Read once: drop the link's city from the address so a reload starts setup afresh.
+  useEffect(() => {
+    if (!initialCity) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete(CITY_PARAM)
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+  }, [initialCity])
 
   // The button that was pressed goes away with its step, so focus moves to the new
   // step's heading: a screen reader reads it, and Tab goes on from there.
   useEffect(() => {
     if (shownStep.current === step) return
     shownStep.current = step
-    cardRef.current?.querySelector('h1')?.focus()
+    if (focusLost()) cardRef.current?.querySelector('h1')?.focus()
   }, [step])
 
-  /** A new place was asked for: nothing of the last one, its UV included, stays. */
-  function startLookup(): number {
-    setGeoError(null)
-    setUvNow(null)
-    setLocLoad(true)
-    lookup.current += 1
-    return lookup.current
-  }
-
-  const answers: UserPreferences | null = location
-    ? { ...defaultPrefs(location), skinType, onboardingComplete: true }
+  const answers: UserPreferences | null = place
+    ? { ...defaultPrefs(place.location), skinType, onboardingComplete: true }
     : null
 
-  function handleGeolocate() {
-    setGeoError(null)
-    if (!('geolocation' in navigator)) {
-      setGeoError(geolocationErrorMessage(null))
-      return
-    }
-    const id = startLookup()
-    async function resolvePosition(pos: GeolocationPosition) {
-      try {
-        const loc = await locationFromCoordinates(pos.coords.latitude, pos.coords.longitude)
-        if (id !== lookup.current) return
-        setLocation(loc)
-        await fetchUVPreview(loc, id)
-      } catch {
-        if (id === lookup.current) setGeoError(geolocationErrorMessage(2))
-      } finally {
-        if (id === lookup.current) setLocLoad(false)
-      }
-    }
-    navigator.geolocation.getCurrentPosition(
-      pos => void resolvePosition(pos),
-      error => {
-        if (id !== lookup.current) return
-        setGeoError(geolocationErrorMessage(error.code))
-        setLocLoad(false)
-      },
-      { timeout: 15_000, maximumAge: 10 * 60_000 },
-    )
+  /** Something else is typed or searched for: what was asked before no longer counts. */
+  function startOver() {
+    lookup.drop()
+    setError(null)
   }
 
-  async function handlePlaceChosen(loc: Location) {
-    const id = startLookup()
-    try {
-      setLocation(loc)
-      await fetchUVPreview(loc, id)
-    } finally {
-      if (id === lookup.current) setLocLoad(false)
-    }
-  }
-
-  // A city page's link: choose its city as if picked from the suggestions. An
-  // unknown city, or a list that cannot load, leaves setup on the location step.
-  const startWithCity = useEffectEvent((loc: Location) => void handlePlaceChosen(loc))
-  useEffect(() => {
-    if (!initialCity) return
-    // Read once: drop it from the address so a reload starts setup afresh.
-    const url = new URL(window.location.href)
-    url.searchParams.delete(CITY_PARAM)
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
-    let active = true
-    loadCityLocation(initialCity).then(
-      loc => {
-        if (!active) return
-        if (loc) startWithCity(loc)
-        else setLocLoad(false)
-      },
-      () => {
-        if (active) setLocLoad(false)
-      },
-    )
-    return () => {
-      active = false
-    }
-  }, [initialCity])
-
-  function handlePlaceMiss(reason: PlaceSearchMiss) {
-    setGeoError(reason === 'none' ? m.cityNotFoundSpelling : m.placeSearchDown)
-  }
-
-  // The live UV is a preview only: when it cannot load, setup moves on to skin type.
-  async function fetchUVPreview(loc: Location, id: number) {
-    try {
-      const uv = await fetchCurrentUV(loc)
-      if (id !== lookup.current) return
-      setUvNow(uv)
-      setUvCity(loc.city)
-      // Whether the sun is up there now; a place without a known zone falls back to the UV.
-      setUvSunUp(
-        isValidTimeZone(loc.timezone) && sunPhaseAt(loc, loc.timezone, Date.now()) === 'up',
-      )
-      setStep('uvpreview')
-    } catch {
-      if (id === lookup.current) setStep('skin')
-    }
+  function geolocate() {
+    setError(null)
+    lookup.start(async () => {
+      const here = await devicePosition()
+      return withCurrentUV(await locationFromCoordinates(here.lat, here.lon))
+    })
   }
 
   const progress = ONBOARDING_PROGRESS[step]
@@ -201,10 +158,10 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
                 key={i}
                 className={clsx(
                   'h-1 w-[26px] rounded-[2px]',
-                  // Forced colors drop these fills, so system colors stand in.
+                  // Forced colors drop these fills: the steps to come are hollow there.
                   i <= progress
                     ? 'bg-accent forced-colors:bg-[Highlight]'
-                    : 'bg-ink-3/35 forced-colors:bg-[GrayText]',
+                    : 'bg-ink-3/35 forced-colors:border',
                 )}
               />
             ))}
@@ -214,23 +171,30 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
         <div ref={cardRef} className="card sm:px-7 sm:py-6">
           {step === 'location' && (
             <LocationStep
-              city={cityInput}
-              onCityChange={city => {
-                setCityInput(city)
-                setGeoError(null)
+              city={cityInput.text}
+              chosen={cityInput.chosen}
+              onCityChange={text => {
+                startOver()
+                setCityInput({ text, chosen: null })
               }}
-              onSelectPlace={loc => void handlePlaceChosen(loc)}
-              onMiss={handlePlaceMiss}
-              onGeolocate={handleGeolocate}
-              loading={locLoading}
-              error={geoError}
+              onSearch={startOver}
+              onSelectPlace={chosen => {
+                setCityInput(input => ({ ...input, chosen }))
+                lookup.start(() => withCurrentUV(chosen))
+              }}
+              onMiss={reason =>
+                setError(reason === 'none' ? m.cityNotFoundSpelling : m.placeSearchDown)
+              }
+              onGeolocate={geolocate}
+              loading={lookup.waiting}
+              error={error}
             />
           )}
-          {step === 'uvpreview' && uvNow !== null && (
+          {step === 'uvpreview' && place && place.uv !== null && (
             <UVPreviewStep
-              uv={uvNow}
-              city={uvCity}
-              sunUp={uvSunUp}
+              uv={place.uv}
+              place={place.location}
+              sunUp={place.sunUp}
               onContinue={() => setStep('skin')}
               onBack={goBack}
             />
@@ -238,7 +202,7 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
           {step === 'skin' && (
             <SkinStep
               value={skinType}
-              uvNow={uvNow}
+              uvNow={place?.uv}
               onChange={setSkinType}
               onContinue={() => setStep('finish')}
               onBack={goBack}
@@ -248,7 +212,7 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
             <FinishStep
               user={user}
               answers={answers}
-              forecastKnown={uvNow !== null}
+              forecastKnown={typeof place?.uv === 'number'}
               onStartAsGuest={() => {
                 // Asks the browser to keep the guest plan (REVIEW10 VERIFY10 N4).
                 void requestPersistentStorage()

@@ -4,8 +4,10 @@ import clsx from 'clsx'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { samePlace } from '@solara/core/coordinates'
 import { distanceKm, nearby } from '@solara/core/travel'
+import { devicePosition, positionErrorMessage } from '@/lib/device-position'
 import type { PlaceControls } from '@/lib/places'
 import type { Location } from '@/lib/types'
+import { useLookup } from '@/lib/use-lookup'
 import { clampShift } from '@/lib/viewport-clamp'
 import DataAttribution from './DataAttribution'
 import PlaceSearch, { type PlaceSearchMiss } from './PlaceSearch'
@@ -35,7 +37,6 @@ export default function LocationPanel({
 }) {
   const { home, shown, visiting, others, limit, signedIn } = places
   const [query, setQuery] = useState('')
-  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -65,6 +66,10 @@ export default function LocationPanel({
     panelRef.current?.querySelector<HTMLElement>('button')?.focus()
   }, [])
 
+  const lookup = useLookup<Location>({
+    onAnswer: choose,
+    onError: reason => setError(positionErrorMessage(reason)),
+  })
   const saved = [home, ...others]
   const shownSaved = saved.some(place => samePlace(place, shown))
   const atLimit = saved.length >= limit
@@ -78,59 +83,44 @@ export default function LocationPanel({
     setNote(places.save(shown) ? null : m.placesFull(limit))
   }
 
+  /** Something else is typed or searched for: what was asked before no longer counts. */
+  function startOver() {
+    lookup.drop()
+    setError(null)
+    setNote(null)
+  }
+
   /** A place picked from the search: show it, and save it when there is room. */
   function choosePlace(place: Location) {
-    setError(null)
+    startOver()
     setQuery('')
     places.show(place)
-    if (saved.some(p => samePlace(p, place)) || places.save(place)) {
-      setNote(null)
-      onClose({ refocus: true })
-    } else {
-      setNote(m.placesFull(limit))
-    }
+    if (saved.some(p => samePlace(p, place)) || places.save(place)) onClose({ refocus: true })
+    else setNote(m.placesFull(limit))
   }
 
   function placeMissed(reason: PlaceSearchMiss) {
-    setNote(null)
     setError(reason === 'none' ? m.cityNotFound : m.searchUnavailable)
   }
 
   /** "Use my location": the only place this menu asks for location permission. */
   function geolocate() {
-    setLoading(true)
     setError(null)
     setNote(null)
-    async function resolvePosition(pos: GeolocationPosition) {
-      try {
-        const here = { lat: pos.coords.latitude, lon: pos.coords.longitude }
-        // A saved place nearby is the one to show, under its saved name.
-        const near = saved
-          .filter(place => nearby(here, place))
-          .sort((a, b) => distanceKm(here, a) - distanceKm(here, b))[0]
-        if (near) {
-          choose(near)
-          return
-        }
-        // The geocoding code loads only when someone looks a place up.
-        const { locationFromCoordinates } = await withMessages(
-          ['setup'],
-          () => import('@/lib/geocoding'),
-        )
-        choose(await locationFromCoordinates(here.lat, here.lon))
-      } catch {
-        setError(m.couldNotResolve)
-      } finally {
-        setLoading(false)
-      }
-    }
-    navigator.geolocation.getCurrentPosition(
-      pos => void resolvePosition(pos),
-      () => {
-        setError(m.locationDenied)
-        setLoading(false)
-      },
-    )
+    lookup.start(async () => {
+      const here = await devicePosition()
+      // A saved place nearby is the one to show, under its saved name.
+      const near = saved
+        .filter(place => nearby(here, place))
+        .sort((a, b) => distanceKm(here, a) - distanceKm(here, b))[0]
+      if (near) return near
+      // The geocoding code loads only when someone looks a place up.
+      const { locationFromCoordinates } = await withMessages(
+        ['setup'],
+        () => import('@/lib/geocoding'),
+      )
+      return locationFromCoordinates(here.lat, here.lon)
+    })
   }
 
   return (
@@ -227,21 +217,23 @@ export default function LocationPanel({
         type="button"
         className="btn mb-2 w-full justify-center text-[13px]"
         onClick={geolocate}
-        disabled={loading}
+        disabled={lookup.waiting}
       >
-        <LocateFixed size={15} aria-hidden="true" /> {loading ? m.detecting : m.useMyLocation}
+        <LocateFixed size={15} aria-hidden="true" />
+        {lookup.waiting ? m.detecting : m.useMyLocation}
       </button>
       <PlaceSearch
         ariaLabel={m.addCity}
         placeholder={m.addCityPlaceholder}
         value={query}
         onValueChange={value => {
+          startOver()
           setQuery(value)
-          setError(null)
         }}
+        onSearch={startOver}
         onSelect={choosePlace}
         onMiss={placeMissed}
-        busy={loading}
+        busy={lookup.waiting}
         size="sm"
       />
       <p className="mt-2 text-[11px] text-ink-3">{m.placesCount(saved.length, limit)}</p>
