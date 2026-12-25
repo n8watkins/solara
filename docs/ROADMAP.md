@@ -1043,25 +1043,32 @@ The design is built in the real app and shown only at unlisted addresses, so the
 What a UX audit of the first visit ("can I go out now, for how long, and what protection do I need?") and two reviews of its fixes found.
 Setup could show one city's UV under another's name, and a slow answer to "Use my location" or a typed town could replace the place picked after it, in setup, the place menu, Settings and an event's place.
 In Windows high contrast nothing showed which day, hour, tab or option was chosen.
-An exported event said "Planned for no sunscreen." for a run whose card asks for SPF 50+.
+An exported event said "Planned for no sunscreen." for a run whose card asks for SPF 50+, and a card offered any start from 4pm above "Fits without sunscreen", which was true at 7pm only.
 
 **Status:** built 2026-12-24 (#214) and 2026-12-25 (the follow-up).
 
 - *Only the last place asked for counts* (`lib/use-lookup.ts`).
   A place and its UV arrive together, so no step shows one place with another's UV; typing or searching again drops what was asked before; and an answer that comes after the plan changed is added to the plan as it is by then.
   Every "Use my location" waits as long for the position and gives the same reasons when there is none (`lib/device-position.ts`).
+  A search that takes a while says so on its "Go" button, where it covers nothing, and in Settings its answer arrives whichever tab is open.
 - *Without a forecast* the dashboard still gives the advice for a very high UV (`components/ForecastUnavailable.tsx`), and once offline it no longer says that the forecast service is not answering or offers to try again.
 - *Forced colors* (`app/globals.css`): a chosen control gets a frame and a chosen tab a bar, drawn over it, so choosing never moves or resizes anything; the calendar's windows, its now line, the vitamin D log's bars and the city pages' bars use system colors.
+  The strip's current hour is underlined when its reading is too old to say "Now".
 - *The header never moves the page* (`components/AppShell.tsx`): opening or closing one of its menus, or tabbing along it, no longer scrolls what is being read.
+  A menu taller than the window (a phone held sideways, 200 percent zoom) scrolls inside itself, where its end was out of reach (the `header-menu` class in `app/globals.css`), and the place menu's suggestions push down what follows instead of covering it.
   A new screen's heading takes the focus only when nothing else has it, such as the analytics question (`lib/focus.ts`).
-- *Calendar events repeat the card's sunscreen advice* for their slot and skin type (`slotFit` in `packages/core/src/next-slot.ts`): the .ics export, Google Calendar bookings and the calendar feed.
+- *Calendar events give the card's sunscreen advice* for their own start and skin type (`slotFit` in `packages/core/src/next-slot.ts`): the .ics export, Google Calendar bookings, the prefilled Google Calendar links and the calendar feed.
+  Each names the start it is for, as an event can be moved.
   Only a card's suggestion of a better time ("or move it to 6pm–8pm") stays on the card, as the event has its time.
-- *The sunscreen guide* says "under a clear sky" only when the forecast has a clear-sky UV for every hour.
+- *Only starts that need no more protection are offered* (`startsLikeSlot`), on the card and in the event: the plan's own UV limit, up to 10 with sunscreen, says nothing about how much protection a start needs.
+- *The sunscreen guide* names the clear sky only when its number is the clear sky's, and gives the rule for any day when hours are missing in the middle of a low one (`lib/sunscreen-guide.ts`).
+- *An imported event at another place* says when it has no forecast, instead of "Loading the forecast…" for as long as the service fails.
+- *At 320 px* "Best day this week" puts "Book" on a line of its own, where the UV pill lay over the time.
 - *Spanish:* the texts that were still in English in the app, and articles before the times in calendar events; the lint rule `solara/no-literal-ui-text` now also reads text chosen in code (`busy ? 'Saving' : ...`).
-- Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; and before sunrise setup in Spanish says that the sun has set.
+- Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; before sunrise setup in Spanish says that the sun has set; and with midday missing from the forecast the briefing still calls the highest UV it knows the day's peak.
 - Left for the owner: a direct "right now" answer and a shorter setup, whose preview is item 61; text that follows the browser's font size, with the 10 and 11 px labels.
 - Not tested: Safari and Firefox, Windows high contrast on a real PC, real screen readers.
-- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `tests/harness/uv-gaps.spec.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts` and `functions/test/feed-sun.test.js`.
+- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `tests/harness/events.spec.ts`, `tests/harness/uv-gaps.spec.ts`, `tests/harness/dashboard-polish.spec.ts`, `tests/harness/dialogs.spec.ts`, `packages/core/src/next-slot.test.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts`, `lib/sunscreen-guide.test.ts` and `functions/test/feed-sun.test.js`.
 
 ## Decisions
 

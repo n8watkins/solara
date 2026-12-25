@@ -292,4 +292,16 @@ describe('the native review sheet', () => {
     if (process.env.UPDATE_I18N_REVIEW === '1') writeFileSync(path, sheet)
     expect(readFileSync(path, 'utf8')).toBe(sheet)
   })
+
+  it('shows each form of a message that has more than one', () => {
+    // The forms without a known clear sky once stayed out of it, so a reviewer could approve
+    // the row without having seen them.
+    const row = (key: string) => readFileSync(path, 'utf8').match(`\\| \`${key}\` .*`)?.[0] ?? ''
+    expect(row('spfLowUv')).toMatch(/Incluso con cielo despejado, hoy el UV .*Or: Hoy el UV llega/)
+    expect(row('spfStandard')).toMatch(/Or: FPS 30\+ de amplio espectro: hoy el UV puede/)
+    expect(row('fitsWithSunscreen')).toMatch(/reaplicado cada \{3\}: sin él .*Or: [^|]*\+: sin él/)
+    expect(row('calendarDetails')).toMatch(/suponiendo FPS 30\+.*Or: [^|]*de \{3\} a \{4\}\. /)
+    // One form only.
+    expect(row('gearRule')).not.toContain('Or: ')
+  })
 })

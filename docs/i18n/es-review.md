@@ -5,7 +5,7 @@
 These Spanish messages give health and safety guidance: burn times, SPF advice, seeking shade, UV categories and sunscreen amounts.
 A machine or a non-native speaker wrote the first draft, so a native speaker of Latin American Spanish checks each one before release ([ROADMAP item 46](../ROADMAP.md#46-languages-setup-and-the-app-in-spanish-built)).
 UV categories follow the WHO and PAHO Spanish terms (Bajo, Moderado, Alto, Muy alto, Extremo).
-Values such as times, UV readings and names appear as {1}, {2} and so on.
+Values such as times, UV readings and names appear as {1}, {2} and so on. A message that reads differently without one of them shows each form, after "Or:".
 
 How to review: for each row, check that the Spanish says the same thing as the English, in plain and friendly neutral Latin American Spanish with "tú".
 Write corrections in the Notes column (or send them to the owner); once a row is right, its key comes off the `needsReview` list in the Spanish catalogue and leaves this sheet.
@@ -21,9 +21,9 @@ Activity cards, the hero slot and the activity editor
 | `notifyDevices` | It also comes to your devices with alerts on, even with Solara closed. | También llega a tus dispositivos con las alertas activadas, aunque Solara esté cerrada. |  |
 | `reapplyAt` | Reapply sunscreen at {1} | Vuelve a aplicar protector solar a las {1} |  |
 | `exposureSummary` | {1} · {2} of forecast UV | {1} · {2} del UV pronosticado |  |
-| `shareText` | Let's do {1} {2} from {3} to {4} in {5}. Solara estimates this as a lower-UV {6} planning window. Peak UV {7}. Recheck current conditions and use sun protection. | Plan para {2}: {1} de {3} a {4} en {5}. Solara lo estima como un horario de {6} con UV más bajo. UV máximo {7}. Vuelve a revisar las condiciones y protégete del sol. |  |
+| `shareText` | Let's do {1} {2} from {3} to {4} in {5}. Solara estimates this as a lower-UV {6} planning window. Peak UV {7}. Recheck current conditions and use sun protection.<br>Or: Let's do {1} {2} from {3} to {4} in {5}. Solara estimates this as a lower-UV {6} planning window. Recheck current conditions and use sun protection. | Plan para {2}: {1} de {3} a {4} en {5}. Solara lo estima como un horario de {6} con UV más bajo. UV máximo {7}. Vuelve a revisar las condiciones y protégete del sol.<br>Or: Plan para {2}: {1} de {3} a {4} en {5}. Solara lo estima como un horario de {6} con UV más bajo. Vuelve a revisar las condiciones y protégete del sol. |  |
 | `sunscreenNotMedical` | General guidance, not medical advice. | Orientación general, no consejo médico. |  |
-| `calendarDetails` | Estimated lower-UV window for {1}. Forecast UV stays at or below the planning limit of {2} from {3} to {4} assuming SPF 30+. Schedule your {6} session in this range. Recheck conditions and use sun protection; this is not medical advice. | Horario estimado de UV más bajo para {1}. El UV pronosticado se mantiene en el límite de {2} que planificaste o por debajo, de {3} a {4}, suponiendo FPS 30+. Programa tu sesión de {6} dentro de este rango. Vuelve a revisar las condiciones y protégete del sol; esto no es consejo médico. |  |
+| `calendarDetails` | Estimated lower-UV window for {1}. Forecast UV stays at or below the planning limit of {2} from {3} to {4} assuming SPF 30+. Schedule your {6} session in this range. Recheck conditions and use sun protection; this is not medical advice.<br>Or: Estimated lower-UV window for {1}. Forecast UV stays at or below the planning limit of {2} from {3} to {4}. Schedule your {6} session in this range. Recheck conditions and use sun protection; this is not medical advice. | Horario estimado de UV más bajo para {1}. El UV pronosticado se mantiene en el límite de {2} que planificaste o por debajo, de {3} a {4}, suponiendo FPS 30+. Programa tu sesión de {6} dentro de este rango. Vuelve a revisar las condiciones y protégete del sol; esto no es consejo médico.<br>Or: Horario estimado de UV más bajo para {1}. El UV pronosticado se mantiene en el límite de {2} que planificaste o por debajo, de {3} a {4}. Programa tu sesión de {6} dentro de este rango. Vuelve a revisar las condiciones y protégete del sol; esto no es consejo médico. |  |
 
 ## app
 
@@ -107,7 +107,7 @@ Imported events and their UV
 | `whoGroup` | {1} ({2}, the most sensitive) | {1} ({2}, la más sensible) |  |
 | `burn` | Unprotected, {1} could burn in about {2} min at the peak. | Sin protección, {1} podría quemarse en unos {2} min en el momento de UV máximo. |  |
 | `burnOutlasts` | Unprotected, {1} could burn in about {2} min at the peak; the event lasts {3}. | Sin protección, {1} podría quemarse en unos {2} min en el momento de UV máximo; el evento dura {3}. |  |
-| `sunscreenReapplyAt` | Sunscreen: apply {1}, reapply at {2}, and after swimming or heavy sweating. | Protector solar: aplícalo {1}, vuelve a aplicarlo a las {2}, y después de nadar o sudar mucho. |  |
+| `sunscreenReapplyAt` | Sunscreen: apply {1}, reapply at {2}, and after swimming or heavy sweating. | Protector solar: aplícalo {1}, vuelve a aplicarlo {2}, y después de nadar o sudar mucho. |  |
 | `sunscreenApply` | Sunscreen: apply {1}; reapply after swimming or heavy sweating. | Protector solar: aplícalo {1}; vuelve a aplicarlo después de nadar o sudar mucho. |  |
 | `headsUpRule` | about {1} hours before an outdoor event (one with an activity set) with UV {2} or higher, from {3}, at most one every {4} hours (it also counts the others coming up) | unas {1} horas antes de un evento al aire libre (uno con una actividad elegida) con UV {2} o más, desde {3}, como máximo uno cada {4} horas (también cuenta los demás que vienen) |  |
 
@@ -119,7 +119,7 @@ The direct answer at the top of the dashboard (design preview, ROADMAP item 61):
 | --- | --- | --- | --- |
 | `fineToGo` | Fine to go out | Puedes salir |  |
 | `fineWithProtection` | Fine to go out with sun protection | Puedes salir con protección solar |  |
-| `shadeUntil` | Keep to the shade until about {1} | Quédate a la sombra hasta cerca de las {1} |  |
+| `shadeUntil` | Keep to the shade until about {1}<br>Or: Keep to the shade | Quédate a la sombra hasta cerca de las {1}<br>Or: Quédate a la sombra |  |
 | `lowExpectedAt` | Low UV expected at {1} | Se espera un UV bajo a las {1} |  |
 | `sunIsDown` | Fine to go out: the sun is down | Puedes salir: el sol ya se puso |  |
 | `sunNotUp` | Fine to go out: the sun isn't up yet | Puedes salir: todavía no amanece |  |
@@ -132,8 +132,8 @@ The direct answer at the top of the dashboard (design preview, ROADMAP item 61):
 | `burnAtPeak` | At the peak, around {1}, {2} can burn in about {3} without protection. | En el máximo, hacia las {1}, {2} puede quemarse en aproximadamente {3} sin protección. |  |
 | `tooLowToBurn` | The UV is too low to burn. | El UV es demasiado bajo para quemarte. |  |
 | `tooLowUntil` | The UV is too low to burn until about {1}. | El UV es demasiado bajo para quemarte hasta cerca de las {1}. |  |
-| `protect` | Use SPF {1}+, a shirt, a hat and sunglasses until about {2}. | Usa FPS {1}+, camisa, sombrero y lentes de sol hasta cerca de las {2}. |  |
-| `protectIfClear` | The sky can clear: use SPF {1}+, a shirt, a hat and sunglasses until about {2}. | El cielo puede despejarse: usa FPS {1}+, camisa, sombrero y lentes de sol hasta cerca de las {2}. |  |
+| `protect` | Use SPF {1}+, a shirt, a hat and sunglasses until about {2}.<br>Or: Use SPF {1}+, a shirt, a hat and sunglasses. | Usa FPS {1}+, camisa, sombrero y lentes de sol hasta cerca de las {2}.<br>Or: Usa FPS {1}+, camisa, sombrero y lentes de sol. |  |
+| `protectIfClear` | The sky can clear: use SPF {1}+, a shirt, a hat and sunglasses until about {2}.<br>Or: The sky can clear: use SPF {1}+, a shirt, a hat and sunglasses. | El cielo puede despejarse: usa FPS {1}+, camisa, sombrero y lentes de sol hasta cerca de las {2}.<br>Or: El cielo puede despejarse: usa FPS {1}+, camisa, sombrero y lentes de sol. |  |
 | `protectFromTo` | Use SPF {1}+, a shirt, a hat and sunglasses from {2} to {3}. | Usa FPS {1}+, camisa, sombrero y lentes de sol de las {2} a las {3}. |  |
 | `noSunscreenUntil` | Most people need no sunscreen until about {1}, when UV reaches {2}. | La mayoría de las personas no necesita protector solar hasta cerca de las {1}, cuando el UV llega a {2}. |  |
 | `noSunscreenRest` | Most people need no sunscreen: UV stays low for the rest of the day. | La mayoría de las personas no necesita protector solar: el UV sigue bajo el resto del día. |  |
@@ -226,7 +226,7 @@ The daily briefing at the top of the dashboard, and shared briefings
 | `staysBandUnlessClear` | UV stays {1} {2} unless the sky clears | El UV se mantiene {1} {2}, salvo que el cielo se despeje |  |
 | `isBandDuring` | UV is {1} {2} | El UV es {1} {2} |  |
 | `burn` | at the peak, unprotected skin like yours can burn in about {1} min | en el máximo, una piel como la tuya sin protección puede quemarse en unos {1} min |  |
-| `fitSunscreen` | {1} needs sunscreen to stay well within your burn time: SPF {2}+, reapplied every {3} | {1} necesita protector solar para quedar bien dentro de tu tiempo hasta quemarte: FPS {2}+, reaplicado cada {3} |  |
+| `fitSunscreen` | {1} needs sunscreen to stay well within your burn time: SPF {2}+, reapplied every {3}<br>Or: {1} needs sunscreen to stay well within your burn time: SPF {2}+ | {1} necesita protector solar para quedar bien dentro de tu tiempo hasta quemarte: FPS {2}+, reaplicado cada {3}<br>Or: {1} necesita protector solar para quedar bien dentro de tu tiempo hasta quemarte: FPS {2}+ |  |
 | `fitTooLong` | {1} is too long for your skin even with SPF {2}+: split it into shorter sessions, or plan it for a lower UV | {1} dura demasiado para tu piel aun con FPS {2}+: divídelo en sesiones más cortas o planifícalo para un UV más bajo |  |
 | `seekShade` | seek shade while UV is {1}, {2}; wear a hat, sunglasses and sunscreen {3} | busca la sombra mientras el UV sea {1}, {2}; usa sombrero, lentes de sol y protector solar {3} |  |
 | `seekShadeIfClear` | seek shade {1}, as UV can be {2} if the sky clears; wear a hat, sunglasses and sunscreen {3} | busca la sombra {1}, porque el UV puede ser {2} si el cielo se despeja; usa sombrero, lentes de sol y protector solar {3} |  |
@@ -301,10 +301,10 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `amountShort` | about {1} tsp for {2} | unas {1} cucharaditas para {2} |  |
 | `amountShortWholeBody` | about {1} tsp, whole body | unas {1} cucharaditas, todo el cuerpo |  |
 | `teaspoonRule` | About 1 teaspoon (5 mL) for each part: face, neck and ears; each arm; each leg; the front of your body; the back of your body. | Más o menos 1 cucharadita (5 mL) por cada parte: cara, cuello y orejas; cada brazo; cada pierna; el frente del cuerpo; la espalda. |  |
-| `spfLowUv` | Even under a clear sky, UV peaks at {1} today: most people need no sunscreen below UV {2}. | Incluso con cielo despejado, hoy el UV llega a {1}: la mayoría de las personas no necesita protector solar con UV menor de {2}. |  |
-| `spfVeryHigh` | SPF 50+ broad spectrum: under a clear sky, UV can reach {1} today. | FPS 50+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}. |  |
-| `spfFairSkin` | SPF 50+ broad spectrum: under a clear sky, UV can reach {1} today, and type {2} skin burns easily. | FPS 50+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}, y la piel tipo {2} se quema con facilidad. |  |
-| `spfStandard` | SPF 30+ broad spectrum: under a clear sky, UV can reach {1} today. | FPS 30+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}. |  |
+| `spfLowUv` | Even under a clear sky, UV peaks at {1} today: most people need no sunscreen below UV {2}.<br>Or: UV peaks at {1} today: most people need no sunscreen below UV {2}. | Incluso con cielo despejado, hoy el UV llega a {1}: la mayoría de las personas no necesita protector solar con UV menor de {2}.<br>Or: Hoy el UV llega a {1}: la mayoría de las personas no necesita protector solar con UV menor de {2}. |  |
+| `spfVeryHigh` | SPF 50+ broad spectrum: under a clear sky, UV can reach {1} today.<br>Or: SPF 50+ broad spectrum: UV can reach {1} today. | FPS 50+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}.<br>Or: FPS 50+ de amplio espectro: hoy el UV puede llegar a {1}. |  |
+| `spfFairSkin` | SPF 50+ broad spectrum: under a clear sky, UV can reach {1} today, and type {2} skin burns easily.<br>Or: SPF 50+ broad spectrum: UV can reach {1} today, and type {2} skin burns easily. | FPS 50+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}, y la piel tipo {2} se quema con facilidad.<br>Or: FPS 50+ de amplio espectro: hoy el UV puede llegar a {1}, y la piel tipo {2} se quema con facilidad. |  |
+| `spfStandard` | SPF 30+ broad spectrum: under a clear sky, UV can reach {1} today.<br>Or: SPF 30+ broad spectrum: UV can reach {1} today. | FPS 30+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a {1}.<br>Or: FPS 30+ de amplio espectro: hoy el UV puede llegar a {1}. |  |
 | `spfRuleFair` | With type {1} skin, use SPF 50+ broad spectrum whenever UV is {2} or more. | Con piel tipo {1}, usa FPS 50+ de amplio espectro siempre que el UV sea {2} o más. |  |
 | `spfRule` | Use SPF 30+ broad spectrum whenever UV is {1} or more, and SPF 50+ when it reaches {2}. | Usa FPS 30+ de amplio espectro siempre que el UV sea {1} o más, y FPS 50+ cuando llegue a {2}. |  |
 | `reapplyRule` | Put it on {1} before you go out. Reapply every {2}, and straight after swimming, sweating or towelling off. | Aplícalo {1} antes de salir. Vuelve a aplicarlo cada {2}, y justo después de nadar, sudar o secarte con la toalla. |  |
@@ -314,11 +314,13 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `fitsNoBurn` | Fits without sunscreen: the UV is too low to burn. | Puedes hacerlo sin protector solar: el UV es demasiado bajo para quemarte. |  |
 | `fitsUnprotected` | Fits without sunscreen: you'd burn in about {1}. | Puedes hacerlo sin protector solar: te quemarías en unos {1}. |  |
 | `fitsUnprotectedProtect` | Use SPF {2}+ at this UV: without it you'd burn in about {1}. | Usa FPS {2}+ con este UV: sin él te quemarías en unos {1}. |  |
-| `fitsWithSunscreen` | Fits with SPF {2}+, reapplied every {3}: without it you'd burn in about {1}. | Hazlo con FPS {2}+, reaplicado cada {3}: sin él te quemarías en unos {1}. |  |
+| `fitsWithSunscreen` | Fits with SPF {2}+, reapplied every {3}: without it you'd burn in about {1}.<br>Or: Fits with SPF {2}+: without it you'd burn in about {1}. | Hazlo con FPS {2}+, reaplicado cada {3}: sin él te quemarías en unos {1}.<br>Or: Hazlo con FPS {2}+: sin él te quemarías en unos {1}. |  |
 | `tooLongMove` | Too long even with SPF {1}+ (you'd burn in about {2}): split it, or move it to {3}. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo o muévelo a {3}. |  |
 | `tooLongSplit` | Too long even with SPF {1}+ (you'd burn in about {2}): split it into shorter sessions. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo en sesiones más cortas. |  |
+| `fitAtStart` | This is for a start at {1}. At another time you may need more protection. | Esto vale si empiezas a las {1}. A otra hora puedes necesitar más protección. |  |
+| `fitAtStarts` | Flexible: any start from {1} to {2} needs no more protection than this. At another time you may need more. | Flexible: si empiezas entre las {1} y las {2} no necesitas más protección que esta. A otra hora puedes necesitar más. |  |
 
-182 messages to review.
+184 messages to review.
 
 ## Legal pages
 

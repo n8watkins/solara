@@ -119,6 +119,30 @@ function show(message: Messages[string]): string {
   }
 }
 
+/**
+ * The other forms of a message that reads differently without one of its values (a flag
+ * such as "is the clear sky known", or a value that can be absent), so that the reviewer
+ * sees each one. A form that prints the missing value is no form of its own.
+ */
+function otherForms(message: Messages[string], shown: string): string[] {
+  if (typeof message === 'string') return []
+  const names = Array.from({ length: message.length }, (_, i) => `{${i + 1}}`)
+  const forms = names.flatMap((_, missing) => {
+    try {
+      return [message(...names.map((name, i) => (i === missing ? false : name)))]
+    } catch {
+      return []
+    }
+  })
+  return [...new Set(forms)].filter(form => form !== shown && !form.includes('false'))
+}
+
+/** A message as a table cell, each of its forms on a line. */
+function allForms(message: Messages[string]): string {
+  const shown = show(message)
+  return [shown, ...otherForms(message, shown).map(form => `Or: ${form}`)].map(cell).join('<br>')
+}
+
 function cell(text: string): string {
   return text.replaceAll('|', '\\|').replaceAll('\n', ' ').replaceAll('\u00a0', ' ')
 }
@@ -136,7 +160,7 @@ export function reviewSheet(
     'These Spanish messages give health and safety guidance: burn times, SPF advice, seeking shade, UV categories and sunscreen amounts.',
     'A machine or a non-native speaker wrote the first draft, so a native speaker of Latin American Spanish checks each one before release ([ROADMAP item 46](../ROADMAP.md#46-languages-setup-and-the-app-in-spanish-built)).',
     'UV categories follow the WHO and PAHO Spanish terms (Bajo, Moderado, Alto, Muy alto, Extremo).',
-    'Values such as times, UV readings and names appear as {1}, {2} and so on.',
+    'Values such as times, UV readings and names appear as {1}, {2} and so on. A message that reads differently without one of them shows each form, after "Or:".',
     '',
     'How to review: for each row, check that the Spanish says the same thing as the English, in plain and friendly neutral Latin American Spanish with "tú".',
     'Write corrections in the Notes column (or send them to the owner); once a row is right, its key comes off the `needsReview` list in the Spanish catalogue and leaves this sheet.',
@@ -153,9 +177,7 @@ export function reviewSheet(
     lines.push(`## ${namespace}`, '', CONTEXT[namespace] ?? namespace, '')
     lines.push('| Key | English | Spanish | Notes |', '| --- | --- | --- | --- |')
     for (const key of spanishModule.needsReview) {
-      lines.push(
-        `| \`${key}\` | ${cell(show(source[key]!))} | ${cell(show(translation[key]!))} |  |`,
-      )
+      lines.push(`| \`${key}\` | ${allForms(source[key]!)} | ${allForms(translation[key]!)} |  |`)
       total += 1
     }
     lines.push('')
