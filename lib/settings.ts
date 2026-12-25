@@ -76,12 +76,21 @@ export function settingsDraftFrom(prefs: UserPreferences): SettingsDraft {
  * its saved value (or to the default the saved value stands for) is not a change.
  */
 export function isSettingsDraftDirty(prefs: UserPreferences, draft: SettingsDraft): boolean {
+  return Object.keys(changedSettings(prefs, draft)).length > 0
+}
+
+function changedSettings(prefs: UserPreferences, draft: SettingsDraft): Partial<SettingsDraft> {
   const saved = settingsDraftFrom(prefs)
-  return DRAFT_FIELDS.some(field => JSON.stringify(saved[field]) !== JSON.stringify(draft[field]))
+  return Object.fromEntries(
+    DRAFT_FIELDS.filter(field => JSON.stringify(saved[field]) !== JSON.stringify(draft[field])).map(
+      field => [field, draft[field]],
+    ),
+  )
 }
 
 /**
- * The preferences to save: everything the dialog does not edit stays as it was. Set to
+ * The preferences to save: only what the dialog changed since it opened on `opened`, so a
+ * default it fills in, or a value another device changed meanwhile, is not written. Set to
  * Automatic, the plan also keeps the language this device resolves (lib/device-language.ts),
  * saved with the rest, so an account switched back to Automatic gets its pushes in it.
  */
@@ -89,8 +98,9 @@ export function applySettingsDraft(
   prefs: UserPreferences,
   draft: SettingsDraft,
   languages: readonly string[] = deviceLanguages(),
+  opened: UserPreferences = prefs,
 ): UserPreferences {
-  const updated = { ...prefs, ...draft }
+  const updated = { ...prefs, ...changedSettings(opened, draft) }
   const deviceLanguage = deviceLanguageToSave(updated, languages)
   return deviceLanguage ? { ...updated, deviceLanguage } : updated
 }

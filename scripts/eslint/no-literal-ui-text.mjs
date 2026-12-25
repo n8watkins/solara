@@ -72,7 +72,27 @@ const rule = {
   create(context) {
     const report = (node, text) =>
       context.report({ node, messageId: 'literal', data: { text: text.trim().slice(0, 60) } })
+    /** Reports every string an expression can show: `a ? 'x' : 'y'`, `a && 'x'`, `x`. */
+    const check = expression => {
+      if (expression.type === 'Literal' && typeof expression.value === 'string') {
+        if (isWords(expression.value)) report(expression, expression.value)
+      } else if (expression.type === 'TemplateLiteral') {
+        const text = expression.quasis.map(q => q.value.cooked ?? '').join(' ')
+        if (isWords(text)) report(expression, text)
+      } else if (expression.type === 'ConditionalExpression') {
+        check(expression.consequent)
+        check(expression.alternate)
+      } else if (expression.type === 'LogicalExpression') {
+        // The left of && is a condition; it only shows when it is falsy.
+        if (expression.operator !== '&&') check(expression.left)
+        check(expression.right)
+      }
+    }
     return {
+      // {busy ? 'Saving…' : m.save} between tags; attributes are read below.
+      'JSXElement > JSXExpressionContainer, JSXFragment > JSXExpressionContainer'(node) {
+        check(node.expression)
+      },
       JSXText(node) {
         if (isWords(node.value)) report(node, node.value)
       },
@@ -84,13 +104,7 @@ const rule = {
           report(value, value.value)
         }
         if (value.type === 'JSXExpressionContainer') {
-          const expression = value.expression
-          if (expression.type === 'Literal' && typeof expression.value === 'string') {
-            if (isWords(expression.value)) report(expression, expression.value)
-          } else if (expression.type === 'TemplateLiteral') {
-            const text = expression.quasis.map(q => q.value.cooked ?? '').join(' ')
-            if (isWords(text)) report(expression, text)
-          }
+          check(value.expression)
         }
       },
     }

@@ -27,10 +27,14 @@ export default defineMessages('setup', {
   skinNotMedical: 'Estimates for planning, not medical advice.',
   setupSaveFailed: 'Could not save your setup. Check your connection and try again.',
   finishSettingUp: 'Finish setting up',
+  saving: 'Saving…',
   finishSetup: 'Finish setup',
   allSet: "You're all set",
   allSetLead:
     "See today's lower-UV windows now. Your plan is saved in this browser; sign in to keep it on every device.",
+  /** The same step when the forecast service did not answer during setup. */
+  allSetLeadNoForecast:
+    "The forecast isn't loading right now, and Solara keeps trying. Your plan is saved in this browser; sign in to keep it on every device.",
   seeTodaysPlan: "See today's plan",
   signInToSolara: 'Sign in to Solara',
   signInLead: 'Pick up your saved plan and sun windows on any device.',
@@ -56,6 +60,10 @@ export default defineMessages('setup', {
   addAgain: 'You can add any of them again whenever you like.',
   gotIt: 'Got it',
   noForecastYet: 'No forecast yet',
+  /** Under "No forecast yet", before the general advice for a very high UV. */
+  noForecastProtect:
+    'Going out in daylight before it loads? Protect your skin as if the UV were very high:',
+  noForecastSpf: (spf: number) => `Use SPF ${spf}+ broad spectrum sunscreen.`,
   install: 'Install',
   installLead: 'One tap each morning to check your sun window.',
   installSolara: 'Install Solara',

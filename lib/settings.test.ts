@@ -98,6 +98,23 @@ describe('applySettingsDraft', () => {
     expect(saved.activities).toBe(p.activities)
   })
 
+  it('saves nothing when nothing changed, not even the defaults the dialog fills in', () => {
+    const p = prefs({ language: 'en' })
+    delete p.showSunPath
+    delete p.quietHours
+    expect(applySettingsDraft(p, settingsDraftFrom(p))).toEqual(p)
+  })
+
+  it('keeps what another device changed while the dialog was open', () => {
+    const opened = prefs({ language: 'en', skinType: 'fair', clockFormat: '12h' })
+    const draft = { ...settingsDraftFrom(opened), clockFormat: '24h' as const }
+    const now = { ...opened, skinType: 'dark' as const, notificationHour: 9 }
+    expect(applySettingsDraft(now, draft, undefined, opened)).toEqual({
+      ...now,
+      clockFormat: '24h',
+    })
+  })
+
   it("keeps this device's language when set to Automatic, and only then", () => {
     const spanish = prefs({ language: 'es', deviceLanguage: 'en' })
     const draft = settingsDraftFrom(spanish)

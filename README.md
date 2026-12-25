@@ -124,7 +124,7 @@ npm run test:harness
 - `npm run check:docs` checks that every relative link and backticked repository path in the Markdown docs resolves.
 - `npm run lint` also runs `npm run check:dashes`, which fails on the em dash (U+2014) in any file outside the generated ones (CHANGELOG files, lockfiles and `AGENTS.md`).
 
-The rules tests and the signed-in suite need Java for the Firestore emulator.
+The rules tests and the signed-in suite need Java 25 or newer for the Firestore emulator (firebase-tools 16 refuses older versions).
 Real Google OAuth, App Check, FCM delivery, Stripe signatures and calendar clients are outside what CI can prove; they are covered by the [owner checklist](docs/OWNER_CHECKLIST.md#release-verification).
 
 ### Change-aware checks

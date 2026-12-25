@@ -16,8 +16,8 @@ const MOMENTS = {
   'los-angeles': { dawn: '06:40', morning: '08:05', evening: '17:20', night: '21:00' },
   sydney: { dawn: '05:30', morning: '06:40', evening: '18:30', night: '22:00' },
 } as const
-/** When UV first reaches 0.5 on the fixture days. */
-const UV_RETURNS = { 'los-angeles': '9am', sydney: '8am' } as const
+/** About when UV first reaches 0.5 on the fixture days: 8:31am and 7:20am. */
+const UV_RETURNS = { 'los-angeles': '8am', sydney: '7am' } as const
 
 for (const place of SUN_PHASE_PLACES) {
   for (const [moment, hhmm] of Object.entries(MOMENTS[place.param])) {

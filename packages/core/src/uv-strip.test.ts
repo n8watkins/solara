@@ -21,9 +21,10 @@ describe('uvBarCenter', () => {
 
 describe('uvDaySummary', () => {
   it('names the peak and the high-UV stretch', () => {
+    // 12pm's 7 is above 10am's 6.2, so 11am's hour peaks near its end; 12pm's lasts to 1pm.
     const day = [hour(9, 3), hour(10, 6.2), hour(11, 9.4), hour(12, 7), hour(13, 4)]
     expect(uvDaySummary(day)).toBe(
-      'UV peaks at 9.4, Very high, at 11am. High or above from 10am to 12pm.',
+      'UV peaks at 9.4, Very high, at 12pm. High or above from 10am to 1pm.',
     )
   })
 
@@ -51,7 +52,7 @@ describe('hourSlots and missingRuns', () => {
       [15, 15],
     ])
     expect(uvDaySummary(day)).toBe(
-      'UV peaks at 7.0, High, at 2pm. High or above from 11am to 2pm. No UV data from 12pm to 1pm. No UV data at 3pm.',
+      'UV peaks at 7.0, High, at 2pm. High or above from 11am to 3pm. No UV data from 12pm to 2pm. No UV data at 3pm.',
     )
   })
 

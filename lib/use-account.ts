@@ -20,10 +20,16 @@ import {
   screenWhenSignedOut,
   type AppScreen,
 } from './account-screen'
-import type { AccountLoadResult } from './session'
+import type { AccountSync } from './account-sync'
+import type * as AccountCode from './session'
 import type { UserPreferences } from './types'
 import m from '@/messages/dashboard'
 import { withMessages } from './i18n'
+
+/** A failed or unfinished load, or the account with the code that keeps it in step. */
+type SignedInLoad =
+  | Exclude<AccountCode.AccountLoadResult, { status: 'ready' }>
+  | { status: 'ready'; prefs: UserPreferences; code: typeof AccountCode }
 
 /** How long a stored session's start-up waits for the signed-in parts before Auth. */
 const SIGNED_IN_PARTS_WAIT_MS = 3000
@@ -36,13 +42,11 @@ const SIGNED_IN_PARTS_WAIT_MS = 3000
 async function loadSignedInAccount(
   uid: string,
   known: UserPreferences | null,
-): Promise<AccountLoadResult> {
+): Promise<SignedInLoad> {
   try {
-    const { loadAccountPrefs } = await withMessages(
-      ['settings', 'setup'],
-      () => import('./session'),
-    )
-    return await loadAccountPrefs(uid, known)
+    const code = await withMessages(['settings', 'setup'], () => import('./session'))
+    const result = await code.loadAccountPrefs(uid, known)
+    return result.status === 'ready' ? { ...result, code } : result
   } catch (error) {
     return {
       status: 'error',
@@ -76,14 +80,20 @@ function whenOnline(): Promise<void> {
  * view state; the cached forecasts are dropped here. `reload` loads the current
  * account again, using `signedIn` (the account document that sign-in just read or
  * created) if given. `signInRequested` shows the sign-in screen to a signed-out
- * visitor on the first load.
+ * visitor on the first load. `saveAccount` saves a change to the signed-in account:
+ * `onSyncError` hears why it failed, `onSaved` that it went through, now or once it could
+ * (lib/account-sync.ts).
  */
 export function useAccount({
   onAccountReset,
+  onSyncError,
+  onSaved,
   signInRequested = false,
   prepareSignedIn,
 }: {
   onAccountReset: () => void
+  onSyncError: (error: unknown) => void
+  onSaved: (account: UserPreferences) => void
   signInRequested?: boolean
   prepareSignedIn?: () => Promise<void>
 }) {
@@ -99,8 +109,14 @@ export function useAccount({
   const accountUid = useRef<string | null>(null)
   // The account document that sign-in from setup just read or created, for the next load.
   const signedInAccount = useRef<UserPreferences | null>(null)
+  // Saves the loaded account's changes. A reload stops it but leaves it here, so a change
+  // made meanwhile is kept for the one that follows.
+  const accountSync = useRef<AccountSync | null>(null)
   // Starts Firebase once the account shown from this browser's copy has painted.
   const startFirebaseAfterPaint = useRef<(() => void) | null>(null)
+
+  const reportSyncError = useEffectEvent((error: unknown) => onSyncError(error))
+  const reportSaved = useEffectEvent((account: UserPreferences) => onSaved(account))
 
   const resetAccountState = useEffectEvent(() => {
     // Drops cached forecasts and aborts any request in flight.
@@ -123,6 +139,7 @@ export function useAccount({
     let showingCached = false
 
     async function loadAccount(u: User | null, current: number) {
+      accountSync.current?.stop()
       const isStale = () => disposed || current !== generation
       const previousUid = accountUid.current
       const wasCached = showingCached
@@ -186,7 +203,14 @@ export function useAccount({
         return
       }
 
-      const loaded = result.prefs
+      const { code } = result
+      const sync = code.startAccountSync(u.uid, result.prefs, {
+        setPrefs,
+        onError: reportSyncError,
+        onSaved: reportSaved,
+      })
+      accountSync.current = sync
+      const loaded = sync.prefs
       setPrefs(loaded)
       setScreen('dashboard')
       // This browser's copy, for the next start (lib/cached-account.ts).
@@ -194,12 +218,9 @@ export function useAccount({
       // On Automatic, the account keeps the language this device resolves, so its pushes
       // are written in it; only when it changes, so the last device to open the app wins.
       // (lib/device-language.ts, in the signed-in account code).
-      void withMessages(['settings', 'setup'], () => import('./session')).then(
-        ({ syncDeviceLanguage }) =>
-          syncDeviceLanguage(u.uid, loaded, deviceLanguage => {
-            if (!isStale()) setPrefs(p => p && { ...p, deviceLanguage })
-          }),
-      )
+      void code.syncDeviceLanguage(u.uid, loaded, deviceLanguage => {
+        if (!isStale()) setPrefs(p => p && { ...p, deviceLanguage })
+      })
       if (loaded.tier === 'paid') {
         withMessages(['settings'], () => import('./notifications'))
           .then(async notifications => {
@@ -280,6 +301,7 @@ export function useAccount({
     }
     return () => {
       disposed = true
+      accountSync.current?.stop()
       startFirebaseAfterPaint.current = null
       stopWaitingForNetwork?.()
       stopWaiting()
@@ -307,6 +329,10 @@ export function useAccount({
     screen,
     setScreen,
     accountError,
+    /** Saves what `updated` changes in `before` to the signed-in account. Never rejects. */
+    saveAccount: (before: UserPreferences, updated: UserPreferences) => {
+      void accountSync.current?.save(before, updated)
+    },
     reload: (signedIn: UserPreferences | null = null) => {
       signedInAccount.current = signedIn
       setReloadKey(key => key + 1)

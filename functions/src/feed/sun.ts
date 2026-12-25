@@ -16,6 +16,7 @@ import {
   forecastDates,
   forecastPlannableHours,
   hourlyRows,
+  skyHourFields,
   isPlannableHour,
   parseOpenMeteoResponse,
   parsePlanningPreferences,
@@ -79,11 +80,7 @@ export function parseSunForecast(
         )
         .map(row => ({
           hour: row.hour,
-          uv: row.uv as number,
-          // Never below the cloud-aware value, as in the app (lib/forecast.ts).
-          ...(row.clearSkyUV === null
-            ? {}
-            : { clearSkyUV: Math.max(row.clearSkyUV, row.uv as number) }),
+          ...skyHourFields(row),
           ...(row.rainChance !== null && { rainChance: row.rainChance }),
           ...(row.feelsC !== null && { feelsC: row.feelsC }),
         })),

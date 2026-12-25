@@ -359,8 +359,8 @@ describe('typed and size-capped preference fields', () => {
   })
 
   // The rules engine evaluates at most 1,000 expressions per request. Each list is checked
-  // at its cap on its own (the client saves one change at a time), and a realistic Pro
-  // account changing several lists in one write must also fit.
+  // at its cap on its own, as the client writes it (nextChanges in lib/pending-changes.ts),
+  // and a realistic Pro account changing several lists in one write must also fit.
   test('each list can be saved at its cap within the expression budget', async () => {
     // The caps are Pro's; a downgraded account keeps its lists, so the absolute caps
     // must fit too (profiles: 12 is above Pro's 6).
@@ -389,12 +389,59 @@ describe('typed and size-capped preference fields', () => {
     )
   })
 
+  test('the other writes of changes made offline fit the expression budget', async () => {
+    // After activities and saved places, each on their own, the client writes the people
+    // with the settings about them, and then everything else at once (nextChanges in
+    // lib/pending-changes.ts). A write the rules refuse would lose those changes.
+    const profiles = (count, name) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: `profile_${i}`,
+        name: name.repeat(40),
+        skinType: 'dark',
+        icon: '👶',
+      }))
+    const people = count => ({
+      activeProfileId: 'profile_1',
+      skinType: 'dark',
+      groupMode: true,
+      groupProfileIds: profiles(count, 'N').map(p => p.id),
+    })
+    const downgraded = await seededRef('bob', { tier: 'free', profiles: profiles(12, 'N') })
+    await assertSucceeds(downgraded.update({ profiles: profiles(12, 'M'), ...people(12) }))
+    const place = { lat: 1, lon: 2, city: 'C'.repeat(120), region: 'R'.repeat(120) }
+    const rest = {
+      ...people(6),
+      location: { ...place, timezone: 'America/Los_Angeles' },
+      sunscreen: true,
+      onboardingComplete: true,
+      calendarHours: { from: 6, to: 20 },
+      showSunPath: false,
+      hiddenActivitySuggestionIds: ['run', 'jog', 'dog'],
+      collapsedActivityCategories: ['Water sports'],
+      upgradeInterest: { email: 'someone@example.com', createdAt: '2026-01-01T00:00:00.000Z' },
+      notificationHour: 8,
+      uvAlertThreshold: 6,
+      quietHours: { from: 22, to: 6 },
+      eventHeadsUp: false,
+      dailyUv: false,
+      temperatureUnit: 'celsius',
+      clockFormat: '24h',
+      language: 'es',
+      deviceLanguage: 'es',
+    }
+    const ref = await seededRef('alice', { tier: 'paid', onboardingComplete: false })
+    await assertSucceeds(ref.update(rest))
+    // The saved "Me" can change with them, when their skin type changed before it was saved.
+    const family = await seededRef('carol', { tier: 'paid', profiles: profiles(6, 'N') })
+    await assertSucceeds(family.update({ ...rest, profiles: profiles(6, 'M') }))
+  })
+
   test('a realistic multi-list write fits the expression budget', async () => {
     const ref = await seededRef('alice', { tier: 'paid' })
     const location = { lat: 1, lon: 2, city: 'Seattle', region: 'WA', timezone: 'UTC' }
     // Since saved places are range-checked (ROADMAP item 54), 8 activities fit with 3 saved
-    // places in one write (4 before); the app writes what changed, so lists change together
-    // only after edits made offline.
+    // places in one write (4 before); the app writes each long list on its own, but a tab
+    // from before that (ROADMAP item 58) writes them together after edits made offline.
     await assertSucceeds(
       ref.update({
         activities: Array.from({ length: 8 }, (_, i) => fullActivity(i)),
@@ -1892,6 +1939,8 @@ describe('self-service account deletion', () => {
     await assertSucceeds(removeRecords(db, 'alice', 'events', [KEY, KEY2]))
     await assertSucceeds(db.doc('users/alice/meta/events').delete())
     await assertSucceeds(db.doc('users/alice/meta/events').delete())
+    await assertSucceeds(removeRecords(db, 'alice', 'scheduled', ['evt1']))
+    await assertSucceeds(db.doc('users/alice/meta/scheduled').delete())
     await assertSucceeds(deleteAccountBatch(db, 'alice'))
     await assertSucceeds(deleteAccountBatch(db, 'alice'))
   })
@@ -1967,6 +2016,25 @@ describe('self-service account deletion', () => {
 })
 
 describe('self-service account deletion: what the rules enforce (REVIEW9 SEC9 L1-L3)', () => {
+  const CALENDAR_LINK = {
+    calendars: [{ id: 'primary', name: '' }],
+    connectedAt: '2026-10-28T17:30:00.000Z',
+    syncedAt: '',
+  }
+
+  /** The app's last deletion batch in full, as deletePass in lib/account-self-service.ts sends it. */
+  function deleteEverythingBatch(db, uid) {
+    const batch = db.batch()
+    for (const name of ['events', 'scheduled', 'googleCalendar', 'outlookCalendar']) {
+      batch.delete(db.doc(`users/${uid}/meta/${name}`))
+    }
+    batch.delete(db.doc(`users/${uid}/reminders/reapply`))
+    batch.delete(db.doc(`users/${uid}/reminders/writes`))
+    batch.delete(db.doc(`users/${uid}`))
+    batch.set(db.doc(`accountSelfDeletions/${uid}`), deletionMark(db))
+    return batch.commit()
+  }
+
   test('the account document goes only with the deletion marker, written in the same batch', async () => {
     await seededRef('alice')
     const db = signedInAgo('alice', 0)
@@ -2008,6 +2076,80 @@ describe('self-service account deletion: what the rules enforce (REVIEW9 SEC9 L1
     }
     await seededRef('alice')
     await assertSucceeds(deleteAccountBatch(signedInAgo('alice', 0), 'alice'))
+  })
+
+  test('an open checkout or a deletion the server has begun is left to the server', async () => {
+    for (const serverOwned of [
+      { stripeCheckoutStatus: 'creating', stripeCheckoutSessionId: null },
+      { stripeCheckoutStatus: 'pending', stripeCheckoutSessionId: 'cs_1' },
+      { accountDeletionStartedAt: new Date() },
+    ]) {
+      await seededRef('alice', serverOwned)
+      await assertFails(deleteAccountBatch(signedInAgo('alice', 0), 'alice'))
+      await testEnv.clearFirestore()
+    }
+    // A checkout that failed leaves no payment open, and most accounts have neither field.
+    for (const finished of [
+      { stripeCheckoutStatus: 'failed', stripeCheckoutSessionId: null },
+      { stripeCheckoutStatus: null, accountDeletionStartedAt: null },
+      {},
+    ]) {
+      await seededRef('alice', finished)
+      await assertSucceeds(deleteAccountBatch(signedInAgo('alice', 0), 'alice'))
+      await testEnv.clearFirestore()
+    }
+  })
+
+  test('the key lists go with the account document, in the same batch at the latest', async () => {
+    for (const name of ['events', 'scheduled']) {
+      await seededRef('alice')
+      await seedKeyIndex('alice', name, [])
+      const db = signedInAgo('alice', 0)
+      await assertFails(deleteAccountBatch(db, 'alice'))
+      await assertSucceeds(deleteEverythingBatch(db, 'alice'))
+      await testEnv.clearFirestore()
+    }
+  })
+
+  test('the app’s whole last batch is allowed, whatever the account has', async () => {
+    await seededRef('alice')
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore()
+      for (const name of ['events', 'scheduled']) {
+        await db.doc(`users/alice/meta/${name}`).set({ ids: {}, removed: [] })
+      }
+      for (const name of ['googleCalendar', 'outlookCalendar']) {
+        await db.doc(`users/alice/meta/${name}`).set(CALENDAR_LINK)
+      }
+      await db.doc('users/alice/reminders/reapply').set({ id: 'x' })
+      await db.doc('users/alice/reminders/writes').set({ writtenAt: new Date() })
+    })
+    const db = signedInAgo('alice', 0)
+    await assertSucceeds(deleteEverythingBatch(db, 'alice'))
+    // Again, as a retry sends it: none of the documents exists any more.
+    await assertSucceeds(deleteEverythingBatch(db, 'alice'))
+  })
+
+  test('a list left from before may be emptied just after a deletion, but takes no key', async () => {
+    const keys = Array.from({ length: 9 }, (_, i) => String(i).repeat(32))
+    const FieldValue = firebase.firestore.FieldValue
+    await seedKeyIndex('alice', 'events', keys)
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore()
+      await db.doc('users/alice/meta/googleCalendar').set(CALENDAR_LINK)
+      await db.doc('accountSelfDeletions/alice').set({ deletedAt: new Date() })
+    })
+    const db = signedInAgo('alice', 0)
+    const list = db.doc('users/alice/meta/events')
+    await assertFails(list.set({ ids: { ['a'.repeat(32)]: true }, removed: [] }, { merge: true }))
+    await assertFails(db.doc('users/alice/meta/googleCalendar').set(CALENDAR_LINK))
+    // The most keys one write takes off, then the rest, then the list itself.
+    for (const removed of [keys.slice(0, 8), keys.slice(8)]) {
+      const ids = Object.fromEntries(removed.map(key => [key, FieldValue.delete()]))
+      await assertSucceeds(list.set({ ids, removed }, { merge: true }))
+    }
+    await assertSucceeds(list.delete())
+    await assertSucceeds(db.doc('users/alice/meta/googleCalendar').delete())
   })
 
   test('L2: deleting the account document needs a sign-in from the last 10 minutes', async () => {

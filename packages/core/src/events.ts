@@ -9,14 +9,15 @@
 // (subscriptions and heads-ups, phase 2) run the same logic.
 
 import * as v from 'valibot'
-import type { ExposureSetting } from './exposure'
-import { planningUV, skyUV, type SkyHour } from './forecast-quality'
+import { exposedUV, type ExposureSetting } from './exposure'
+import { planningUV, skyHighUV, skyUV, type SkyHour } from './forecast-quality'
 import { burnMins, type SkinType } from './recommendation'
 import { finiteNumber, record } from './schema'
 import { isIanaTimeZone, wallClockAt, isoDateOf } from './zoned-time'
 import { DAY_END_HOUR, DAY_START_HOUR } from './forecast'
 import { RECORD_CAPS, RECORD_LIST_LIMITS } from './record-caps'
 import { sha256Hex } from './sha256'
+import { peakHour } from './uv-peak'
 
 /** Storage caps, mirrored by firestore.rules. */
 export const IMPORTED_EVENT_LIMITS = Object.freeze({
@@ -359,7 +360,10 @@ export type EventUV =
       peakUV: number
       /** Time-weighted average UV during the event. */
       avgUV: number
-      /** When the peak hour starts (epoch ms; the event's start if it began mid-hour). */
+      /**
+       * When the UV is highest (epoch ms): the peak hour's end while the UV climbs, else its
+       * start (peakHour in uv-peak.ts), within the event.
+       */
       peakAt: number
       /** The sky UV at the peak hour, before shade and surface. */
       forecastPeakUV: number
@@ -430,14 +434,19 @@ export function eventUV({
     if (date >= today && !hours) return { kind: 'unknown' }
     const daytime = local.hour >= DAY_START_HOUR && local.hour <= DAY_END_HOUR
     const found = hours?.find(h => h.hour === local.hour)
-    const sky = found ? skyUV(found, activity.cloudSensitive) : daytime ? null : 0
-    if (sky !== null) {
+    if (found || !daytime) {
+      // The average is of the hours' means; the peak is the highest within an hour.
+      const mean = found ? exposedUV(skyUV(found, activity.cloudSensitive), activity) : 0
       const uv = found ? planningUV(found, activity) : 0
-      const forecast = sky
+      const forecast = found ? skyHighUV(found, activity.cloudSensitive) : 0
       const span = (next - t) / 60_000
-      weighted += uv * span
+      weighted += mean * span
       minutes += span
-      if (!peak || uv > peak.uv) peak = { uv, at: t, forecast }
+      if (!peak || uv > peak.uv) {
+        const sky = hours?.map(h => ({ hour: h.hour, uv: skyUV(h, activity.cloudSensitive) }))
+        const climbs = sky !== undefined && peakHour(sky, local.hour) > local.hour
+        peak = { uv, at: climbs ? next : t, forecast }
+      }
       if (typeof found?.feelsC === 'number')
         peakFeelsC = Math.max(peakFeelsC ?? -Infinity, found.feelsC)
     }

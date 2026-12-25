@@ -922,6 +922,47 @@ The briefing's fit decision and its two sentences ship in the first load (the br
 - Also fixed: the header check in `tests/harness/dashboard-polish.spec.ts` (raised to a 90 s timeout in #174) reloaded the dashboard and audited the whole page for each of its six places; it now loads once, switches the place in place, sets each width once, audits the whole page once and the header for each other place, and runs on the default timeout.
 - Tests: `packages/core/src/sun-safety.test.ts` (verdicts across skin types, UV levels, durations, water activities, a group, the presets, placement), `next-slot.test.ts` (the slot's fit and the move), `briefing.test.ts`, `alerts.test.ts` (the morning alert in English and Spanish), `daily-uv.test.ts`, `protection.test.ts`, `sunscreen.test.ts`, and `tests/harness/burn-fit.spec.ts` (each verdict on the cards, the hero, a group, the advice line and the guide, both languages, 320, 390 and 1280 px, light and dark, with axe).
 
+### 57. Hourly UV on the hour it covers (UVHOUR, built)
+
+Open-Meteo's `uv_index` and `uv_index_clear_sky` are the mean of the hour before their label (https://open-meteo.com/en/docs), but Solara read them as the hour after it, so mornings looked about an hour safer than they are and "protect from" came 21 to 41 minutes late.
+
+- `hourlyUV` in `packages/core/src/forecast.ts` puts each value on the hour it covers, matched by its label's time, for the app, the calendar feed and the alerts alike.
+  The forecast's last hour has no value and is not planned in.
+- Each hour also carries its high (`highUV`, `clearSkyHighUV`): the UV at its higher edge, halfway between its mean and its higher neighbour's.
+  UV limits, the burn-time fit and the peak UV of a window, a slot or an event use it; averages, the UV strip, the day's peak and the vitamin D log keep the mean.
+- The protection, shade and UV alert times read each mean at the middle of its hour (`protection.ts`).
+- A peak time names the whole hour nearest the peak (`peakHour` in `packages/core/src/uv-peak.ts`): when 2pm is higher than 12pm, a peak in the 1pm hour is "around 2pm".
+  The briefing, the pushes, the sun path, the strip's description and calendar events all use it.
+- The device's forecast cache moved to version 3, so values stored on the wrong hour are dropped.
+- The city pages' typical hours of UV 3+ (`lib/cities/uv-climatology.json`) moved one hour earlier for the same reason, in the checked-in data and in `scripts/city-climatology.mjs`.
+- Tests: `packages/core/src/hourly-uv.test.ts` (the labels, a rising morning's plan, burn fit and protection start against the day's true curve) and `uv-peak.test.ts`; every fixture that stands for Open-Meteo now labels an hour's UV with its end.
+
+### 58. Settings kept across devices, offline and deploys (SYNC, built)
+
+The three high findings of the data and offline audit of 2026-12-24.
+Every save wrote every setting the session held, so a tab or device left open put back old values with its next save, a skin type (and so its burn times) included.
+A change made offline was lost when Solara closed before the connection returned, often with nothing on screen to say so, or was written over another device's newer one.
+A tab left open across a deploy could not save its first change at all: the code for it was gone from the server, and "Retry sync" asked for the same missing file.
+
+**Status:** built 2026-12-24.
+
+- *A save writes only what changed.*
+  The plan before and after the changes is kept (`lib/pending-changes.ts`), and what differs between the two is made, in a Firestore transaction, to the account as it is by then (`lib/account-save.ts`).
+  Lists (activities, saved places, profiles, the group, hidden suggestions) merge entry by entry; where two devices change the same setting or entry, the last save wins.
+  Settings counts as changed only what was changed in the dialog since it opened.
+- *A person keeps their own skin type.*
+  The live skin type and the person it is for are saved as one setting, so a merge never gives one person's burn times to another, also when people were added, edited, picked and removed offline.
+- *A change that cannot be saved waits.*
+  It stays in this browser (`solara_pending_changes`, for its own account, removed on sign-out and account deletion), the notice says so at once, and it is sent when the connection or the person comes back, or the next time Solara opens.
+  A new language shows once it is saved, so nobody offline loses the page to a reload.
+  A change left from an earlier visit that the rules still refuse is dropped, and the account shows as it is.
+- *Other devices' changes show* when the person comes back to an open Solara (`lib/account-sync.ts`), with one read of the account at most once a minute ([COSTS.md](COSTS.md#assumptions-behind-the-estimates)).
+- *A deploy cannot take the code away:* all of it is part of the signed-in account code (`lib/session.ts`), which loads before anything can be changed.
+- *The rules are unchanged.*
+  Activities and saved places are each written on their own, then the people with the settings about them, then everything else, so changes gathered offline stay within the expression budget (one more test in `functions/test/emulator/firestore.rules.test.js`).
+- Known limits: signing out drops a change that is not saved yet, as before; an entry added on two devices past the plan's limit is kept only on the one that saved first.
+- Tests: `lib/pending-changes.test.ts` (random runs of the app's own edits included), `lib/account-sync.test.ts`, `lib/prefs.firestore.test.ts`, `lib/settings.test.ts`, `lib/session.test.ts` and `tests/e2e/signed-in/settings-sync.e2e.ts` (two sessions, coming back, offline and closed, offline and back, a language chosen offline, a deploy), each of whose tests fails on the code before.
+
 ## Decisions
 
 Agents never make owner decisions; they follow the recorded decision or the default.

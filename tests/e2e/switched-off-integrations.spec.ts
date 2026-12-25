@@ -33,7 +33,7 @@ test('publishes no source maps', { tag: '@smoke' }, async ({ page, request }) =>
   }
 })
 
-test('the export contains no Sentry SDK and no Sentry host', () => {
+test('the export contains no Sentry SDK, and its policy no Sentry or App Check host', () => {
   const files = exportFiles()
   const scripts = files.filter(file => file.endsWith('.js'))
   expect(scripts.filter(file => /__SENTRY__|sentry\.io/.test(readFileSync(file, 'utf8')))).toEqual(
@@ -44,7 +44,7 @@ test('the export contains no Sentry SDK and no Sentry host', () => {
     const html = readFileSync(file, 'utf8')
     expect(html, file).not.toContain('__SENTRY__')
     const policy = /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1] ?? ''
-    expect(policy, file).not.toContain('sentry')
+    expect(policy, file).not.toMatch(/sentry|recaptcha|appcheck/)
   }
 })
 

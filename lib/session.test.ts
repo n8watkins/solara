@@ -79,6 +79,7 @@ import { createAccountPrefs } from '@/lib/account-prefs'
 import { defaultPrefs, saveLocalPrefs } from '@/lib/local-prefs'
 import { GUEST_KEY, loadGuestPrefs, saveGuestPrefs } from '@/lib/guest'
 import { GUEST_REPLACED_KEY, readReplacedGuestPlan } from '@/lib/guest-replaced'
+import { PENDING_CHANGES_KEY, recordChanges } from '@/lib/pending-changes'
 import { SignOutBlockedError, loadAccountPrefs, signOutAndClear } from '@/lib/session'
 import type { ForecastData, Location, UserPreferences } from '@/lib/types'
 import { VITAMIN_D_LOG_KEY, vitaminDLogKey } from '@/lib/vitamin-d-owner'
@@ -120,6 +121,8 @@ async function useSolaraAs(prefs: UserPreferences) {
   mocks.users.set(prefs.uid, JSON.parse(JSON.stringify(prefs)) as Record<string, unknown>)
   await expect(loadAccountPrefs(prefs.uid)).resolves.toMatchObject({ status: 'ready' })
   saveLocalPrefs(prefs)
+  // A change made offline, still to be saved (lib/account-sync.ts).
+  recordChanges(prefs.uid, prefs, { ...prefs, savedLocations: [...prefs.savedLocations, LA] })
   setCachedForecast(prefs.location.lat, prefs.location.lon, weather)
   storage.set(
     `solara_notification_device_${prefs.uid}`,
@@ -216,6 +219,15 @@ describe('switching accounts on one browser', () => {
     const result = await loadAccountPrefs('user-a')
     expect(result).toMatchObject({ status: 'ready', prefs: { uid: 'user-a', tier: 'paid' } })
     expect(storedText()).toContain('Los Angeles')
+    expect(storage.has(PENDING_CHANGES_KEY)).toBe(true)
+  })
+
+  it('never carries changes made to an account that is gone over to a new one', async () => {
+    await useSolaraAs(accountA)
+    mocks.users.delete('user-a')
+    await expect(loadAccountPrefs('user-a')).resolves.toMatchObject({ status: 'ready' })
+    expect(mocks.users.get('user-a')).toMatchObject({ activities: [], savedLocations: [] })
+    expect(storage.has(PENDING_CHANGES_KEY)).toBe(false)
   })
 })
 

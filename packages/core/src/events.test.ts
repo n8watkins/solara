@@ -187,14 +187,25 @@ describe('eventUV', () => {
 
   it('takes the peak and the time-weighted average over the event', () => {
     const uv = eventUV({ ...base, start: at('2026-06-16T08:30'), end: at('2026-06-16T10:30') })
-    // 30 min at 2.5, 60 at 4.5, 30 at 6.5.
+    // 30 min at 2.5, 60 at 4.5, 30 at 6.5. The UV still climbs, so it peaks as the event ends.
     expect(uv).toEqual({
       kind: 'forecast',
       peakUV: 6.5,
       avgUV: 4.5,
-      peakAt: at('2026-06-16T10:00'),
+      peakAt: at('2026-06-16T10:30'),
       forecastPeakUV: 6.5,
     })
+  })
+
+  it('says when the UV is highest: as the event starts, at midday, or as it ends', () => {
+    const peakAt = (from: string, to: string) => {
+      const uv = eventUV({ ...base, start: at(`2026-06-16T${from}`), end: at(`2026-06-16T${to}`) })
+      return uv.kind === 'forecast' && uv.peakAt
+    }
+    expect(peakAt('15:20', '17:00')).toBe(at('2026-06-16T15:20'))
+    // 1pm's 9 is above 11am's 8.2, so the 12pm hour peaks near 1pm.
+    expect(peakAt('10:00', '16:00')).toBe(at('2026-06-16T13:00'))
+    expect(peakAt('09:00', '11:00')).toBe(at('2026-06-16T11:00'))
   })
 
   it('reports the hottest feels-like temperature during the event, when known', () => {

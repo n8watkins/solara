@@ -73,13 +73,14 @@ describe('calendar feed windows', () => {
 
   test('keep windows in daylight at the place, as the app does', () => {
     // Los Angeles in late October: sunrise 7:09am, sunset 6:04pm.
-    const hours = [6, 7, 8, 9, 16, 17, 18, 19]
+    const hours = [6, 7, 8, 9, 10, 16, 17, 18, 19, 20]
     const days = parseSunForecast(
       {
         timezone: 'America/Los_Angeles',
         hourly: {
           time: hours.map(h => `2026-10-28T${String(h).padStart(2, '0')}:00`),
-          uv_index: hours.map(h => (h < 8 || h > 17 ? 0 : 2)),
+          // Each label carries the mean of the hour before it.
+          uv_index: hours.map(h => (h - 1 < 8 || h - 1 > 17 ? 0 : 2)),
         },
       },
       1,
@@ -97,16 +98,17 @@ describe('calendar feed windows', () => {
     const days = parseSunForecast(
       {
         hourly: {
-          time: ['2026-06-15T09:00', '2026-06-15T10:00'],
-          uv_index: [3.6, 5],
-          uv_index_clear_sky: [6, null],
+          // Each label carries the mean of the hour before it: 9:00 to 10:00 is 3.6.
+          time: ['2026-06-15T09:00', '2026-06-15T10:00', '2026-06-15T11:00'],
+          uv_index: [null, 3.6, 5],
+          uv_index_clear_sky: [null, 6, null],
         },
       },
       1,
     )
     assert.deepEqual(days[0].hourly, [
-      { hour: 9, uv: 3.6, clearSkyUV: 6 },
-      { hour: 10, uv: 5 },
+      { hour: 9, uv: 3.6, highUV: 4.3, clearSkyUV: 6, clearSkyHighUV: 6 },
+      { hour: 10, uv: 5, highUV: 5 },
     ])
   })
 
@@ -117,14 +119,19 @@ describe('calendar feed windows', () => {
       timezone: 'America/Los_Angeles',
       current: { uv_index: 3 },
       hourly: {
-        time: ['2026-06-15T09:00', '2026-06-16T09:00'],
-        uv_index: [3, 4],
-        uv_index_clear_sky: [5, 6],
-        temperature_2m: [20, 21],
+        time: ['2026-06-15T09:00', '2026-06-15T10:00', '2026-06-16T10:00'],
+        uv_index: [null, 3, 4],
+        uv_index_clear_sky: [null, 5, 6],
+        temperature_2m: [20, 20, 21],
       },
     })
     const days = parseSunForecast(response, 1)
-    assert.deepEqual(days, [{ dateStr: '2026-06-15', hourly: [{ hour: 9, uv: 3, clearSkyUV: 5 }] }])
+    assert.deepEqual(days, [
+      {
+        dateStr: '2026-06-15',
+        hourly: [{ hour: 9, uv: 3, highUV: 3, clearSkyUV: 5, clearSkyHighUV: 5 }],
+      },
+    ])
   })
 
   test('skip likely rain and too much heat for the activity, as the app does', () => {
@@ -154,17 +161,17 @@ describe('calendar feed windows', () => {
       {
         timezone: 'UTC',
         hourly: {
-          time: ['2026-06-15T09:00', '2026-06-15T10:00'],
-          uv_index: [3, 4],
-          precipitation_probability: [55, null],
-          apparent_temperature: [31.26, null],
+          time: ['2026-06-15T09:00', '2026-06-15T10:00', '2026-06-15T11:00'],
+          uv_index: [null, 3, 4],
+          precipitation_probability: [55, null, null],
+          apparent_temperature: [31.26, null, null],
         },
       },
       1,
     )
     assert.deepEqual(days[0].hourly, [
-      { hour: 9, uv: 3, rainChance: 55, feelsC: 31.3 },
-      { hour: 10, uv: 4 },
+      { hour: 9, uv: 3, highUV: 3.5, rainChance: 55, feelsC: 31.3 },
+      { hour: 10, uv: 4, highUV: 4 },
     ])
   })
 })
@@ -179,7 +186,8 @@ describe('the feed across a daylight saving change (REVIEW10 VERIFY10 N1)', () =
   for (let i = 0; i < 6 * 24; i++) {
     const instant = Date.parse('2026-03-05T05:00:00Z') + i * 3_600_000
     time.push(new Date(instant - 5 * 3_600_000).toISOString().slice(0, 16))
-    const utcHour = new Date(instant).getUTCHours()
+    // Each label carries the mean of the hour before it.
+    const utcHour = new Date(instant - 3_600_000).getUTCHours()
     uv.push(utcHour >= 15 && utcHour < 19 ? 2 : 6)
   }
   const raw = {
@@ -187,7 +195,8 @@ describe('the feed across a daylight saving change (REVIEW10 VERIFY10 N1)', () =
     utc_offset_seconds: -18_000,
     hourly: { time, uv_index: uv },
   }
-  const walk = { id: 'walk', name: 'Walk', durationMins: 60, maxUV: 3, sunscreen: false }
+  // UV 4: the edge hours climb halfway to the 6 next to them.
+  const walk = { id: 'walk', name: 'Walk', durationMins: 60, maxUV: 4, sunscreen: false }
 
   test('puts the window at the right wall-clock hours before and after the change', () => {
     const days = parseSunForecast(raw, 6)

@@ -165,16 +165,17 @@ describe('morning alert forecast', () => {
     const hours = alertDayHours(
       {
         hourly: {
-          time: ['2026-06-15T05:00', '2026-06-15T09:00', '2026-06-15T10:00'],
-          uv_index: [0, 3.5, 5],
-          uv_index_clear_sky: [0, 6, null],
+          // Each label carries the mean of the hour before it: 9:00 to 10:00 is 3.5.
+          time: ['2026-06-15T05:00', '2026-06-15T09:00', '2026-06-15T10:00', '2026-06-15T11:00'],
+          uv_index: [0, null, 3.5, 5],
+          uv_index_clear_sky: [0, null, 6, null],
         },
       },
       '2026-06-15',
     )
     assert.deepEqual(hours, [
-      { hour: 9, uv: 3.5, clearSkyUV: 6 },
-      { hour: 10, uv: 5 },
+      { hour: 9, uv: 3.5, highUV: 4.3, clearSkyUV: 6, clearSkyHighUV: 6 },
+      { hour: 10, uv: 5, highUV: 5 },
     ])
   })
 })

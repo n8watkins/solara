@@ -14,7 +14,7 @@ export default function ActivitiesIntro({
 }) {
   return (
     <div className="mb-3">
-      <p className="text-[16px] font-bold text-ink">{m.activities}</p>
+      <h2 className="text-[16px] font-bold text-ink">{m.activities}</h2>
       <p className="mt-[3px] text-[13px] text-ink-3">{m.activitiesIntro}</p>
       {/* space-between keeps the two actions apart, never clustered together. */}
       {hasActivities && (

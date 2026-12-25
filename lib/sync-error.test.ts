@@ -9,7 +9,8 @@ describe('syncErrorFor', () => {
 
   it('offers a retry for any other failure, such as a dropped connection', () => {
     expect(syncErrorFor(new Error('unavailable'))).toEqual({
-      message: 'Saved on this device, but cloud sync failed. Retry when your connection returns.',
+      message:
+        'Saved on this device, but cloud sync failed. Solara will try again when your connection returns.',
       reload: false,
     })
     expect(syncErrorFor('offline')).toMatchObject({ reload: false })

@@ -46,7 +46,6 @@ Tick the boxes as you go and tell me when a group is done, so I can do my follow
 - [ ] **Tighten the ruleset and close old alerts.** In the `main` ruleset: require branches to be up to date and add the CodeQL checks as required.
   Turn on private vulnerability reporting.
   Dismiss CodeQL alerts #22 and #23 and secret-scanning alert #1, and mark GitGuardian incident #106 as a false positive.
-  Dismiss Dependabot alerts #5 (minimatch in `functions/package-lock.json`) and #7 (minimatch in the root `package-lock.json`, through `eslint-config-next`) as "vulnerable code not used": both are development-only (checklist item A19); Dependabot's own update runs for #7 fail until then.
 
 ## 3. Calendar features (free; Google's review takes days to weeks)
 

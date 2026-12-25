@@ -17,7 +17,6 @@
     "eslint-plugin-react": {
       "eslint": "$eslint"
     },
-    "glob": "^14.0.3",
     "minimatch@>=9.0.0 <11.0.1": "^11.0.3"
   },
   "scripts": {
@@ -42,13 +41,12 @@
     "format": "prettier --write \"**/*.{ts,tsx,mts,js,mjs,cjs,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,mts,js,mjs,cjs,css}\"",
     "test:harness": "playwright test -c playwright.harness.config.ts",
-    "release": "release-kit release",
     "release:check": "release-kit check && npm ci --prefix functions --ignore-scripts && npm run lint && npm run typecheck && npm test && npm run build",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
-    "@sentry/nextjs": "^11.9.0",
+    "@sentry/nextjs": "^11.29.0",
     "@solara/core": "*",
     "clsx": "^2.1.1",
     "firebase": "^13.1.0",
@@ -56,7 +54,7 @@
     "next": "^16.4.6",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "valibot": "^1.5.0"
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -73,7 +71,7 @@
     "eslint-config-prettier": "^10.1.8",
     "postcss": "^8.5.32",
     "prettier": "^3.9.10",
-    "release-kit": "github:n8watkins/release-kit#v2.12.0",
+    "release-kit": "github:n8watkins/release-kit#v3.0.1",
     "rolldown": "^1.2.15",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",

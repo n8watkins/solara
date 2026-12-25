@@ -25,12 +25,14 @@ export default {
   teaspoonRule: `Más o menos 1 cucharadita (5${NBSP}mL) por cada parte: cara, cuello y orejas; cada brazo; cada pierna; el frente del cuerpo; la espalda.`,
   spfLowUv: (reading, from) =>
     punto(
-      `Hoy el UV llega a ${reading}: la mayoría de las personas no necesita protector solar con UV menor de ${from}`,
+      `Incluso con cielo despejado, hoy el UV llega a ${reading}: la mayoría de las personas no necesita protector solar con UV menor de ${from}`,
     ),
-  spfVeryHigh: reading => `FPS 50+ de amplio espectro: hoy el UV llega a ${reading}.`,
+  spfVeryHigh: reading =>
+    `FPS 50+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a ${reading}.`,
   spfFairSkin: (reading, type) =>
-    `FPS 50+ de amplio espectro: hoy el UV llega a ${reading}, y la piel tipo ${type} se quema con facilidad.`,
-  spfStandard: reading => `FPS 30+ de amplio espectro: hoy el UV llega a ${reading}.`,
+    `FPS 50+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a ${reading}, y la piel tipo ${type} se quema con facilidad.`,
+  spfStandard: reading =>
+    `FPS 30+ de amplio espectro: con cielo despejado, hoy el UV puede llegar a ${reading}.`,
   spfRuleFair: (type, from) =>
     `Con piel tipo ${type}, usa FPS 50+ de amplio espectro siempre que el UV sea ${from} o más.`,
   spfRule: (from, shadeFrom) =>

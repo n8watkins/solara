@@ -32,7 +32,8 @@ function rawWithGap(): RawForecast & { timezone: string } {
     current: { time: `${DATE}T08:00`, uv_index: null, temperature_2m: 21, weathercode: 1 },
     hourly: {
       time,
-      uv_index: time.map((_, hour) => uvAt(hour)),
+      // Each label carries the mean of the hour before it.
+      uv_index: time.map((_, hour) => uvAt(hour - 1)),
       temperature_2m: time.map(() => 20),
       weathercode: time.map(() => 0),
       cloudcover: time.map(() => null),

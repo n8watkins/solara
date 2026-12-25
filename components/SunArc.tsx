@@ -5,6 +5,7 @@ import { formatUV, uvColor } from '@/lib/weather'
 import { useElementWidth } from '@/hooks/useElementWidth'
 import { useVisibleSpan } from '@/hooks/useVisibleSpan'
 import { useUnits } from '@/lib/use-units'
+import { peakHour } from '@solara/core/uv-peak'
 import { UV_STRIP_EDGE_FADE, hourSlots } from '@solara/core/uv-strip'
 import {
   FOCUS_MARKER_RADIUS,
@@ -83,10 +84,12 @@ export default function SunArc({ hourly, nowHour, focused, onSelectHour, sunDown
     (best, h) => (!best || h.uv > best.uv ? h : best),
     null,
   )
+  // The ring sits at the time the briefing names, like the sun that marks now.
+  const peakAt = peak ? peakHour(hourly, peak.hour) : null
   const hasPeak = peak !== null && peak.uv >= 0.5
   // Hide the peak callout while the focus marker sits on the peak.
-  const showPeakLabel = hasPeak && focused?.hour !== peak.hour
-  const peakPoint = (peak && pointForHour(peak.hour)) ?? pointAt(0.5)
+  const showPeakLabel = hasPeak && focused?.hour !== peakAt
+  const peakPoint = (peakAt === null ? null : pointForHour(peakAt)) ?? pointAt(0.5)
   // While the sun is down the moon marks "now"; a sun on the arc beside it (at dawn,
   // inside the strip's hours) would say the sun is already up.
   const nowIndex = nowHour !== null && !sunDown ? indexForTime(nowHour) : null
@@ -113,7 +116,7 @@ export default function SunArc({ hourly, nowHour, focused, onSelectHour, sunDown
   // so the callout says whose peak it is (REVIEW9 QA L8).
   const peakWord = sunDown === 'after-sunset' ? m.todaysPeak : m.peak
   const labelText = peak
-    ? `${pointer === 'left' ? '← ' : ''}${peakWord} ${formatUV(peak.uv)} · ${fmt.hour(peak.hour)}${pointer === 'right' ? ' →' : ''}`
+    ? `${pointer === 'left' ? '← ' : ''}${peakWord} ${formatUV(peak.uv)} · ${fmt.hour(peakAt ?? peak.hour)}${pointer === 'right' ? ' →' : ''}`
     : ''
 
   // The callout is placed from its rendered size, so measure it whenever its text
@@ -305,7 +308,7 @@ export default function SunArc({ hourly, nowHour, focused, onSelectHour, sunDown
             <PeakMarker
               point={peakPoint}
               uv={peak.uv}
-              hour={peak.hour}
+              hour={peakAt ?? peak.hour}
               label={showPeakLabel ? label : null}
               pointer={pointer}
               labelRef={labelRef}

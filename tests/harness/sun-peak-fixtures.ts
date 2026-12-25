@@ -26,7 +26,8 @@ export function buildSunPeakWeather(fixture: SunPeakFixture): WeatherResponse {
   const raw = buildRawForecast()
   const peakHour = SUN_PEAK_HOURS[fixture]
   const uv = raw.hourly.time.map(time => {
-    const hour = Number(time.slice(11, 13))
+    // The hour a label's UV covers: the one before it.
+    const hour = Number(time.slice(11, 13)) - 1
     // A bell around the peak hour, never zero, so every daytime hour keeps a bar.
     const value = PEAK_UV * Math.exp(-(((hour - peakHour) / 4) ** 2))
     return Math.max(0.1, Math.round(value * 10) / 10)

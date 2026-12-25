@@ -70,9 +70,10 @@ describe('weather labels', () => {
 })
 
 describe('parseHourlyRows', () => {
-  it('keeps unknown values as null instead of 0', () => {
+  it('keeps unknown values as null instead of 0, with each UV on the hour it covers', () => {
     const rows = core.parseHourlyRows({
       hourly: {
+        // The UV labelled 11:00 is the mean from 10:00 to 11:00; 11:00's own is not given.
         time: ['2026-06-15T10:00', 'garbage', '2026-06-15T11:00'],
         uv_index: [null, 1, 2.26],
         temperature_2m: [null, 20, 20],
@@ -83,8 +84,10 @@ describe('parseHourlyRows', () => {
       {
         date: '2026-06-15',
         hour: 10,
-        uv: null,
+        uv: 2.3,
+        highUV: 2.3,
         clearSkyUV: null,
+        clearSkyHighUV: null,
         tempF: null,
         weatherCode: null,
         cloudCover: null,
@@ -94,8 +97,10 @@ describe('parseHourlyRows', () => {
       {
         date: '2026-06-15',
         hour: 11,
-        uv: 2.3,
+        uv: null,
+        highUV: null,
         clearSkyUV: null,
+        clearSkyHighUV: null,
         tempF: 68,
         weatherCode: 0,
         cloudCover: null,

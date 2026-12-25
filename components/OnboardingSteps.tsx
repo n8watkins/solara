@@ -21,7 +21,7 @@ import m from '@/messages/setup'
 import app from '@/messages/app'
 
 const PRIMARY = 'btn btn-primary w-full justify-center p-[13px] text-[14px] font-semibold'
-const HEADING = 'text-[20px] leading-tight font-[650] text-ink'
+const HEADING = 'text-[20px] leading-tight font-[650] text-ink outline-none'
 const LEAD = 'text-[14px] leading-normal text-ink-2'
 
 function BackButton({ onBack }: { onBack?: () => void }) {
@@ -66,7 +66,9 @@ export function LocationStep({
 }) {
   return (
     <>
-      <h1 className={clsx(HEADING, 'mb-1.5')}>{m.whereAreYou}</h1>
+      <h1 tabIndex={-1} className={clsx(HEADING, 'mb-1.5')}>
+        {m.whereAreYou}
+      </h1>
       <p className={clsx(LEAD, 'mb-5')}>{m.whereLead}</p>
       <label htmlFor="onboarding-city" className="text-[13px] font-semibold text-ink">
         {m.cityOrLocation}
@@ -94,7 +96,7 @@ export function LocationStep({
       </div>
       <button className={PRIMARY} onClick={onGeolocate} disabled={loading}>
         {loading ? (
-          'Detecting…'
+          m.detecting
         ) : (
           <>
             <MapPin size={16} /> {m.useMyLocation}
@@ -126,7 +128,7 @@ export function UVPreviewStep({
   return (
     <>
       <div className="flex flex-col items-center pt-2 pb-1 text-center">
-        <h1>
+        <h1 tabIndex={-1} className="outline-none">
           <span className="mb-0.5 block text-[13px] font-normal text-ink-3">
             {m.uvIndexRightNowIn}
           </span>
@@ -183,7 +185,9 @@ export function SkinStep({
   const burnUV = setupBurnUV(uvNow)
   return (
     <>
-      <h1 className={clsx(HEADING, 'mb-1.5')}>{m.yourSkinType}</h1>
+      <h1 tabIndex={-1} className={clsx(HEADING, 'mb-1.5')}>
+        {m.yourSkinType}
+      </h1>
       <p className={LEAD}>{m.skinLead}</p>
       <p className="mt-1.5 mb-4 text-[12px] leading-normal text-ink-3" data-testid="skin-burn-note">
         {setupBurnNote(burnUV)}
@@ -257,6 +261,7 @@ export function SkinStep({
 export function FinishStep({
   user,
   answers,
+  forecastKnown,
   onStartAsGuest,
   onCreateAccount,
   onSignedIn,
@@ -264,6 +269,8 @@ export function FinishStep({
 }: {
   user: User | null
   answers: UserPreferences
+  /** The place's UV loaded during setup; without it, today's windows are not promised. */
+  forecastKnown: boolean
   onStartAsGuest: () => void
   onCreateAccount: (user: User) => Promise<void>
   onSignedIn: (account: UserPreferences | null) => void
@@ -288,7 +295,9 @@ export function FinishStep({
     return (
       <>
         <div className="flex flex-col items-center pt-2 pb-1 text-center">
-          <h1 className={clsx(HEADING, 'mb-2')}>{m.finishSettingUp}</h1>
+          <h1 tabIndex={-1} className={clsx(HEADING, 'mb-2')}>
+            {m.finishSettingUp}
+          </h1>
           <p className={clsx(LEAD, 'max-w-[320px]')}>
             {user.email ? m.savesSetupEmail(user.email) : m.savesSetup}
           </p>
@@ -304,7 +313,7 @@ export function FinishStep({
           disabled={saving}
         >
           {saving ? (
-            'Saving…'
+            m.saving
           ) : (
             <>
               {m.finishSetup} <ArrowRight size={16} />
@@ -319,8 +328,12 @@ export function FinishStep({
   return (
     <>
       <div className="flex flex-col items-center pt-2 pb-1 text-center">
-        <h1 className={clsx(HEADING, 'mb-2')}>{m.allSet}</h1>
-        <p className={clsx(LEAD, 'max-w-[330px]')}>{m.allSetLead}</p>
+        <h1 tabIndex={-1} className={clsx(HEADING, 'mb-2')}>
+          {m.allSet}
+        </h1>
+        <p className={clsx(LEAD, 'max-w-[330px]')}>
+          {forecastKnown ? m.allSetLead : m.allSetLeadNoForecast}
+        </p>
       </div>
       <button className={clsx(PRIMARY, 'mt-5')} onClick={onStartAsGuest}>
         {m.seeTodaysPlan} <ArrowRight size={16} />
