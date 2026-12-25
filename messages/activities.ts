@@ -19,6 +19,9 @@ export default defineMessages('activities', {
   uvAboveLimits: 'UV stays above your limits',
   noLaterDay: 'No later forecast day has one either',
   doneForToday: 'Done for today',
+  windowsPassedSignIn: 'Sign in free to plan tomorrow.',
+  windowsPassedNone: 'No later forecast day has a lower-UV slot for it.',
+  windowsPassedNext: (when: string, time: string) => `Next slot: ${when} at ${time}.`,
   logIt: 'Log it',
   // Starts with the button's visible words, as a screen reader and voice control expect.
   logItNamed: (name: string) => `Log it: ${name}, in the vitamin D log`,
@@ -133,6 +136,8 @@ export default defineMessages('activities', {
   ) =>
     `Let's do ${activity} ${day} from ${from} to ${to} in ${place}. Solara estimates this as a lower-UV ${duration} planning window.${peakUv ? ` Peak UV ${peakUv}.` : ''} Recheck current conditions and use sun protection.`,
   sharedLocation: 'Shared location',
+  /** The sunscreen guide's last line, followed by app.healthQualifier. */
+  sunscreenNotMedical: 'General guidance, not medical advice.',
   calendarDetails: (
     activity: string,
     limit: number,

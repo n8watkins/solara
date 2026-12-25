@@ -4,8 +4,8 @@
 //
 // - The UV index reads whole numbers (uv-scale.ts), so a forecast of 2.5 already shows
 //   as 3 ("Moderate"); a band starts where the forecast reaches its index minus 0.5.
-// - Each hour's value is the mean UV of that hour (hourlyUV in forecast.ts), so it stands
-//   for the middle of the hour. The window is read between the middles on 5-minute steps,
+// - Each hour's value is the mean UV of that hour (hourlyValues in forecast.ts), so it
+//   stands for the middle of the hour. The window is read between the middles on 5-minute steps,
 //   earlier at the start and later at the end, so it errs on the side of protection.
 // - Protection advice leans on the clear sky, as activity plans do (skyUV): clouds are
 //   among the least predictable parts of a forecast, and advice that relaxes for clouds

@@ -27,6 +27,10 @@ export default {
   exportFailed: 'No se pudo completar la exportación.',
   downloadFailed: email =>
     `No se pudieron descargar tus datos. Revisa tu conexión y vuelve a intentarlo, o escribe a ${email} para pedir una copia.`,
+  updatedReload:
+    'Solara se actualizó mientras esta página estaba abierta. No se eliminó ni se descargó nada. Recarga la página y vuelve a intentarlo.',
+  deletionNotStarted:
+    'No se pudo empezar la eliminación, así que no se eliminó nada. Revisa tu conexión y vuelve a intentarlo.',
   billingFailed: 'Falló la gestión de la facturación.',
   deletionCanceled:
     'Se canceló la eliminación porque Google no confirmó tu cuenta. No se eliminó nada.',

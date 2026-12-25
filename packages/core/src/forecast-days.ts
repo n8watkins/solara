@@ -17,7 +17,7 @@ export interface HourlyForecast {
   /** UV under a cloudless sky (never below `uv`, which includes the forecast clouds). */
   clearSkyUV?: number
   /**
-   * The highest UV expected within the hour, clouds included (hourlyUV in forecast.ts):
+   * The highest UV expected within the hour, clouds included (hourlyValues in forecast.ts):
    * what plans and burn times are judged by. Absent, `uv` stands in for it.
    */
   highUV?: number
@@ -38,6 +38,8 @@ export interface ForecastDay {
 /** A forecast day labeled for display ("Today", "Tomorrow", "Wed, Jun 17"). */
 export interface DayWeather extends ForecastDay {
   label: string
+  /** How many days before this day its forecast was fetched (forecastConfidence). */
+  leadDays?: number
   /**
    * The day's hours with the sun up at the forecast's place (daylightHours in
    * sun-times.ts), which bound every slot offered on it; absent or null when the place

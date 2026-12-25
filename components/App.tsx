@@ -27,11 +27,10 @@ import { useTravelPrompt } from '@/lib/use-travel-prompt'
 import { screenAfterOnboarding } from '@/lib/account-screen'
 import { useAccount } from '@/lib/use-account'
 import { useCheckoutReturn } from '@/lib/use-checkout-return'
-import { useOnline } from '@/lib/offline'
 import { createForecastStore, ForecastStoreProvider, useWeather } from '@/lib/use-forecast'
 import { resolveUnits, unitFormatters } from '@/lib/units'
 import { UnitsContext } from '@/lib/use-units'
-import { lazySubscription, storedSessionHint } from '@/lib/firebase'
+import { storedSessionHint } from '@/lib/firebase'
 import { watchInstallPrompt } from '@/lib/install-prompt'
 import type { Activity, UserPreferences, TierLevel, DayWeather } from '@/lib/types'
 import Dashboard from './Dashboard'
@@ -42,6 +41,7 @@ import {
   ForecastUnavailable,
   GuestPlanNotice,
   InstallPrompt,
+  MorningSummaryNotice,
   Onboarding,
   SignInScreen,
   TravelBanner,
@@ -59,6 +59,7 @@ import { AccountLoadError, AccountLoading } from './AccountStatus'
 import ScheduledProvider from './ScheduledProvider'
 import SettingsHost from './SettingsHost'
 import { followLanguagePreference, withMessages } from '@/lib/i18n'
+import { preview } from '@/lib/preview-parts'
 import t from '@/messages/app'
 
 // A browser holding a session opens on the signed-in screen, which waits for these
@@ -94,7 +95,6 @@ function SignedInApp() {
   const [selectedDay, setSelectedDay] = useState<DayWeather | null>(null)
   const [tierOverride, setTierOverride] = useState<TierLevel | null>(null)
   const [syncError, setSyncError] = useState<SyncError | null>(null)
-  const [foregroundNotice, setForegroundNotice] = useState(false)
   const [billingNotice, setBillingNotice] = useState<string | null>(null)
   // Set when this tab has just reloaded to a newer version (lib/stale-build.ts).
   const [updateNotice] = useState(takeUpdateNotice)
@@ -115,7 +115,6 @@ function SignedInApp() {
     onAccountReset: () => {
       setSyncError(null)
       setBillingNotice(null)
-      setForegroundNotice(false)
       setSelectedDay(null)
       setView('dashboard')
     },
@@ -164,21 +163,6 @@ function SignedInApp() {
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
   }, [signInRequested])
 
-  useEffect(() => {
-    if (!user) return
-    // The notifications code loads only for someone signed in.
-    return lazySubscription(
-      async () => {
-        const { onForegroundMessage } = await withMessages(
-          ['settings'],
-          () => import('@/lib/notifications'),
-        )
-        return onForegroundMessage(() => setForegroundNotice(true))
-      },
-      error => console.error('Foreground notification error:', error),
-    )
-  }, [user])
-
   // Records that ended over 30 days ago are deleted once per signed-in visit, whatever
   // shows (even with no forecast), as the privacy policy says (lib/privacy-retention.ts).
   const signedInUid = user?.uid ?? null
@@ -186,12 +170,7 @@ function SignedInApp() {
     if (!signedInUid) return
     const uid = signedInUid
     withMessages(['editor', 'events', 'linking'], () => import('@/lib/retention'))
-      .then(({ pruneEndedRecords }) => pruneEndedRecords(uid, Date.now()))
-      .then(outcome => {
-        for (const [records, result] of Object.entries(outcome)) {
-          if (result instanceof Error) console.error(`Pruning ended ${records} failed:`, result)
-        }
-      })
+      .then(code => code.pruneOnVisit(uid))
       .catch(error => console.error('Pruning ended records failed:', error))
   }, [signedInUid])
 
@@ -223,11 +202,6 @@ function SignedInApp() {
     refresh: refreshWeather,
   } = useWeather(screen === 'dashboard' ? shownPrefs?.location : null)
   const units = unitFormatters(resolveUnits(prefs))
-  // Offline nothing is requested, and ForecastNotice says so: neither a failure of the
-  // service nor a loading screen shows, only what to do without a forecast.
-  const online = useOnline()
-  const forecastError = online ? error : null
-  const noForecast = !weather && (!!error || (weatherLoading && !online))
 
   function handlePrefsUpdate(updated: UserPreferences) {
     setPrefs(updated)
@@ -286,7 +260,12 @@ function SignedInApp() {
 
   if (screen === 'onboarding' || !prefs?.location) {
     return (
-      <Onboarding user={user} onSignedIn={handleSignedIn} onStartAsGuest={handleStartAsGuest} />
+      <Onboarding
+        user={user}
+        short={!!preview.parts}
+        onSignedIn={handleSignedIn}
+        onStartAsGuest={handleStartAsGuest}
+      />
     )
   }
 
@@ -336,6 +315,22 @@ function SignedInApp() {
     >
       <VisitContext value={visiting ? { home, shown: shownPlan.location } : null}>
         <SettingsHost prefs={prefs} user={user} onSave={savePrefs}>
+          {/* The account could not be loaded, and its plan from this browser shows. Outside the
+          part that may be inert, so Retry always works. */}
+          {accountError && !syncError && (
+            <div className="bg-surface">
+              <div className="mx-auto max-w-[900px] px-4 pt-4 lg:max-w-[1240px]">
+                <AppNotice
+                  tone="notice"
+                  role="alert"
+                  icon="☁️"
+                  action={{ label: t.retry, onClick: () => reload() }}
+                >
+                  {accountError}
+                </AppNotice>
+              </div>
+            </div>
+          )}
           {/* Until Auth confirms the account shown from this browser's copy and its saved
           plan has loaded, nothing on screen can be changed (lib/use-account.ts). */}
           <div className="contents" inert={!!pending} aria-busy={pending ? true : undefined}>
@@ -352,7 +347,7 @@ function SignedInApp() {
                     setView('dashboard')
                     setSelectedDay(null)
                   }}
-                  currentUV={weather?.current.uv}
+                  currentUV={weather?.current?.uv}
                 />
               }
               view={effectiveView}
@@ -377,39 +372,25 @@ function SignedInApp() {
                   }}
                 />
               )}
-              {/* A failed refresh has its own notice below, which also says the forecast is old. */}
               <ForecastNotice
                 weather={weather}
                 updatedAt={weatherUpdatedAt}
-                stale={weatherStale && !error}
+                stale={weatherStale}
+                error={error}
+                onRetry={refreshWeather}
                 readOnly={!!pending}
               />
-              {foregroundNotice && (
-                <AppNotice
-                  tone="notice"
-                  role="status"
-                  icon="🔔"
-                  action={{ label: t.dismiss, onClick: () => setForegroundNotice(false) }}
-                >
-                  {t.morningSummaryReady}
-                </AppNotice>
+              {/* Keyed by account so a later account never sees the previous one's notice. The two
+              keys differ: siblings that share one lose track of each other when the app renders
+              again, which leaves a notice on screen that can't be dismissed. */}
+              {user && <MorningSummaryNotice key={`summary-${user.uid}`} />}
+              {user && !pending && (
+                <GuestPlanNotice key={`guest-plan-${user.uid}`} uid={user.uid} />
               )}
-              {/* Keyed by account so a later account never sees the previous one's notice. */}
-              {user && !pending && <GuestPlanNotice key={user.uid} uid={user.uid} />}
               {updateNotice && <UpdateNotice reason={updateNotice} />}
               {billingNotice && (
                 <AppNotice tone="info" role="status">
                   {billingNotice}
-                </AppNotice>
-              )}
-              {/* Without any forecast the dashboard says so in its own place (below). */}
-              {forecastError && weather && (
-                <AppNotice
-                  tone="error"
-                  icon="⚠️"
-                  action={{ label: t.retry, onClick: refreshWeather }}
-                >
-                  {forecastError}
                 </AppNotice>
               )}
               {syncError && (
@@ -426,13 +407,14 @@ function SignedInApp() {
                   {syncError.message}
                 </AppNotice>
               )}
-              {/* No forecast at all: the same empty state for the dashboard and the calendar. */}
-              {noForecast && (
-                <ForecastUnavailable message={forecastError} onRetry={refreshWeather} />
+              {/* No forecast for today and none loading: the same empty state for the
+                  dashboard and the calendar. */}
+              {!weather && !weatherLoading && (
+                <ForecastUnavailable error={error} onRetry={refreshWeather} />
               )}
               {effectiveView === 'dashboard' && (
                 <>
-                  {weatherLoading && !noForecast && <Skeleton />}
+                  {weatherLoading && <Skeleton />}
                   {weather && (
                     <ErrorBoundary label={t.errorDashboard} onReset={refreshWeather}>
                       <Dashboard
@@ -449,7 +431,7 @@ function SignedInApp() {
                   )}
                 </>
               )}
-              {effectiveView === 'calendar' && (weather || (weatherLoading && !noForecast)) && (
+              {effectiveView === 'calendar' && (weather || weatherLoading) && (
                 <div className="card">
                   {weather ? (
                     <ErrorBoundary label={t.errorCalendar} onReset={refreshWeather}>

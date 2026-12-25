@@ -3,7 +3,7 @@
 // card hugs each step: content first, then the primary action right below it, then
 // Back, so no step floats in empty space on a tall phone or a wide screen.
 import { ArrowLeft, ArrowRight, MapPin, Moon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { User } from 'firebase/auth'
 import { SKIN_OPTIONS, setupBurnMinutes, setupBurnNote, setupBurnUV } from '@/lib/onboarding'
@@ -180,19 +180,24 @@ export function UVPreviewStep({
 export function SkinStep({
   value,
   uvNow = null,
+  last = false,
   onChange,
   onContinue,
   onBack,
 }: {
-  value: SkinType
+  /** Null until one is chosen, which setup then waits for. */
+  value: SkinType | null
   /** The UV reading setup has just shown, if any; the burn times use it when it is high enough. */
   uvNow?: number | null
+  /** The last step: its button opens the dashboard. */
+  last?: boolean
   onChange: (skin: SkinType) => void
   onContinue: () => void
   onBack?: () => void
 }) {
   const [quizOpen, setQuizOpen] = useState(false)
   const burnUV = setupBurnUV(uvNow)
+  const optionsRef = useRef<HTMLDivElement>(null)
   return (
     <>
       <h1 tabIndex={-1} className={clsx(HEADING, 'mb-1.5')}>
@@ -202,7 +207,7 @@ export function SkinStep({
       <p className="mt-1.5 mb-4 text-[12px] leading-normal text-ink-3" data-testid="skin-burn-note">
         {setupBurnNote(burnUV)}
       </p>
-      <div className="flex flex-col gap-[7px]">
+      <div ref={optionsRef} className="flex flex-col gap-[7px]">
         {SKIN_OPTIONS.map(o => {
           const selected = value === o.value
           return (
@@ -255,9 +260,22 @@ export function SkinStep({
           }}
         />
       )}
-      <button className={clsx(PRIMARY, 'mt-3')} onClick={onContinue}>
-        {m.continue} <ArrowRight size={16} />
-      </button>
+      {last && <p className="mt-1.5 text-[0.75rem] leading-normal text-ink-3">{m.planSavedHere}</p>}
+      {value ? (
+        <button className={clsx(PRIMARY, 'mt-3')} onClick={onContinue}>
+          {last ? m.seeTodaysPlan : m.continue} <ArrowRight size={16} />
+        </button>
+      ) : (
+        // Says what is missing, at full contrast; pressing it goes to the choices.
+        <button
+          type="button"
+          aria-disabled="true"
+          className="btn mt-3 w-full justify-center p-[0.8125rem] text-[0.875rem] font-semibold text-ink-2 opacity-100"
+          onClick={() => optionsRef.current?.querySelector('button')?.focus()}
+        >
+          {m.chooseSkinFirst}
+        </button>
+      )}
       <BackButton onBack={onBack} />
     </>
   )

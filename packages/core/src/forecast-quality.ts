@@ -1,6 +1,6 @@
 // How much to trust a forecast day, and how much its clouds lower UV. Shared so the
-// dashboard, the week view and later alerts word it the same way, and the UV every
-// planner judges an hour by (planningUV), so they all count clouds the same way.
+// dashboard, the week view and later alerts word it the same way. The UV every planner
+// judges an hour by is in planning-hours.ts.
 //
 // Open-Meteo's `uv_index` already accounts for the forecast clouds;
 // `uv_index_clear_sky` is the same hour under a cloudless sky. The gap between the
@@ -8,21 +8,20 @@
 // predictable parts of a forecast, so the clear-sky value is what to expect if
 // the sky stays clear.
 
-import { exposedUV, type ExposureSetting } from './exposure'
 import m from './messages/core'
 import { formatUV } from './uv-scale'
-import { weatherIn, weatherLimits, type WeatherHour, type WeatherSetting } from './weather-fit'
 
 /**
  * Forecast confidence by lead time: the first three days (today, tomorrow and the
- * day after) are 'high', days 4-6 'fair' and day 7 on 'low'. It reflects how far
- * ahead the day is, not this forecast's own spread, which the provider does not give.
+ * day after) are 'high', days 4-6 'fair' and day 7 on 'low'. It reflects how far ahead
+ * the day was when its forecast was fetched (an old forecast's today is not a new one's),
+ * not this forecast's own spread, which the provider does not give.
  */
 export type ForecastConfidence = 'high' | 'fair' | 'low'
 
-/** Days from today (0 = today) up to which confidence stays high. */
+/** Days from the fetch (0 = the same day) up to which confidence stays high. */
 export const HIGH_CONFIDENCE_DAYS = 3
-/** Days from today up to which confidence is fair; later days are low. */
+/** Days from the fetch up to which confidence is fair; later days are low. */
 export const FAIR_CONFIDENCE_DAYS = 6
 
 export function forecastConfidence(daysAhead: number): ForecastConfidence {
@@ -74,7 +73,7 @@ export function cloudNote({ uv, clearSky }: CloudEffect): string {
 
 /**
  * One hour of forecast: its mean UV with the forecast clouds, and under a clear sky when
- * known, and the highest each reaches within the hour (hourlyUV in forecast.ts).
+ * known, and the highest each reaches within the hour (hourlyValues in forecast.ts).
  */
 export interface SkyHour {
   uv: number
@@ -106,39 +105,4 @@ export function skyHighUV(hour: SkyHour, cloudSensitive?: boolean | null): numbe
     hour.highUV ?? 0,
     cloudSensitive ? 0 : (hour.clearSkyHighUV ?? 0),
   )
-}
-
-/**
- * The UV one hour is planned against for an activity: the highest sky UV in it (clouds
- * counted once, see skyHighUV) through the activity's shade and surface (exposure.ts). Every
- * surface that plans windows (the app, the calendar feed, the briefing) uses it.
- */
-export function planningUV(
-  hour: SkyHour,
-  activity: { cloudSensitive?: boolean | null } & ExposureSetting,
-): number {
-  return exposedUV(skyHighUV(hour, activity.cloudSensitive), activity)
-}
-
-/** The parts of an activity that decide how it plans each hour. */
-export type PlanningActivity = { cloudSensitive?: boolean | null } & ExposureSetting &
-  WeatherSetting
-
-/**
- * Each hour as an activity plans it: the UV it is judged by (planningUV) and, unless
- * `weather` is false, `blocked` when likely rain or too much heat rules the hour out for
- * it (weather-fit.ts). Every planner (the app, the briefing and the calendar feed) builds
- * its hours here, so they all skip the same hours.
- */
-export function planningHours<H extends SkyHour & Partial<WeatherHour>>(
-  hourly: readonly H[],
-  activity: PlanningActivity,
-  weather = true,
-): (H & { planningUV: number; blocked?: true })[] {
-  const limits = weather ? weatherLimits(activity) : null
-  return hourly.map(h => ({
-    ...h,
-    planningUV: planningUV(h, activity),
-    ...(limits && weatherIn(h, limits) && { blocked: true as const }),
-  }))
 }

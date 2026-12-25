@@ -27,6 +27,11 @@ interface Props {
   /** The signed-in account that has no saved plan yet, or null for a visitor. */
   user: User | null
   /**
+   * The shorter setup (design preview, ROADMAP item 61): place, then skin type with none
+   * chosen in advance, then the dashboard.
+   */
+  short?: boolean
+  /**
    * Called once sign-in (or, when already signed in, account creation) has finished,
    * with the saved account document. The app shows whatever the account holds: an
    * account that already existed keeps its own plan.
@@ -59,7 +64,7 @@ async function linkedCity(slug: string): Promise<FoundPlace | null> {
 }
 
 /** Setup: location (with a live UV preview), skin type, then start as a guest or sign in. */
-export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) {
+export default function Onboarding({ user, short = false, onSignedIn, onStartAsGuest }: Props) {
   // A city page's link (/app/?city=<slug>, lib/city-preset.ts) starts setup on that city.
   const [initialCity] = useState(() => cityParam(window.location.search))
   const [step, setStep] = useState<OnboardingStep>('location')
@@ -69,7 +74,7 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
   })
   const [error, setError] = useState<string | null>(null)
   const [place, setPlace] = useState<FoundPlace | null>(null)
-  const [skinType, setSkinType] = useState<SkinType>('fair')
+  const [skinType, setSkinType] = useState<SkinType | null>(short ? null : 'fair')
   const cardRef = useRef<HTMLDivElement>(null)
   const shownStep = useRef<OnboardingStep>(step)
 
@@ -80,7 +85,7 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
     onAnswer: found => {
       if (!found) return
       setPlace(found)
-      setStep(found.uv === null ? 'skin' : 'uvpreview')
+      setStep(short || found.uv === null ? 'skin' : 'uvpreview')
     },
     onError: reason => setError(positionErrorMessage(reason)),
   })
@@ -101,9 +106,10 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
     if (focusLost()) cardRef.current?.querySelector('h1')?.focus()
   }, [step])
 
-  const answers: UserPreferences | null = place
-    ? { ...defaultPrefs(place.location), skinType, onboardingComplete: true }
-    : null
+  const answers: UserPreferences | null =
+    place && skinType
+      ? { ...defaultPrefs(place.location), skinType, onboardingComplete: true }
+      : null
 
   /** Something else is typed or searched for: what was asked before no longer counts. */
   function startOver() {
@@ -119,6 +125,13 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
     })
   }
 
+  function startAsGuest(answered: UserPreferences) {
+    // Asks the browser to keep the guest plan (REVIEW10 VERIFY10 N4).
+    void requestPersistentStorage()
+    onStartAsGuest({ ...answered, tier: 'anonymous' })
+  }
+
+  const steps = short ? 2 : 3
   const progress = ONBOARDING_PROGRESS[step]
   const back = ONBOARDING_BACK[step]
   const goBack = back ? () => setStep(back) : undefined
@@ -148,12 +161,12 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
             role="progressbar"
             aria-label={m.setupProgress}
             aria-valuemin={1}
-            aria-valuemax={3}
+            aria-valuemax={steps}
             aria-valuenow={progress}
-            aria-valuetext={m.stepOf(progress, 3)}
+            aria-valuetext={m.stepOf(progress, steps)}
             className="mt-2.5 flex justify-center gap-1.5"
           >
-            {[1, 2, 3].map(i => (
+            {[1, 2, 3].slice(0, steps).map(i => (
               <div
                 key={i}
                 className={clsx(
@@ -204,7 +217,8 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
               value={skinType}
               uvNow={place?.uv}
               onChange={setSkinType}
-              onContinue={() => setStep('finish')}
+              last={short}
+              onContinue={() => (short && answers ? startAsGuest(answers) : setStep('finish'))}
               onBack={goBack}
             />
           )}
@@ -213,11 +227,7 @@ export default function Onboarding({ user, onSignedIn, onStartAsGuest }: Props) 
               user={user}
               answers={answers}
               forecastKnown={typeof place?.uv === 'number'}
-              onStartAsGuest={() => {
-                // Asks the browser to keep the guest plan (REVIEW10 VERIFY10 N4).
-                void requestPersistentStorage()
-                onStartAsGuest({ ...answers, tier: 'anonymous' })
-              }}
+              onStartAsGuest={() => startAsGuest(answers)}
               onCreateAccount={async signedInUser =>
                 onSignedIn(await createAccountPrefs(signedInUser.uid, answers))
               }

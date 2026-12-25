@@ -254,6 +254,35 @@ describe('forecast proxy cache', () => {
     await assert.rejects(proxy.get(place), { code: 'unavailable' })
   })
 
+  test('treats an answer without hours for the rest of today as an upstream failure', async () => {
+    const broken = [
+      { time: [], uv_index: [] },
+      { uv_index: [3] },
+      { uv_index: [null, null] },
+      { time: ['2026-10-26T07:00', '2026-10-26T08:00'] },
+    ]
+    for (const hourly of broken) {
+      const db = fakeDb()
+      const net = upstream()
+      const answer = body => ({ ok: true, json: async () => body })
+      const bad = { ...openMeteoBody(), hourly: { ...openMeteoBody().hourly, ...hourly } }
+      net.respondWith(() => answer(bad))
+      // With no last good copy there is nothing to serve, and nothing is stored.
+      now.value = T0
+      await assert.rejects(cache(db, net, { now }).get(place), { code: 'unavailable' })
+      assert.equal(db.writes, 0)
+
+      net.respondWith(() => answer(openMeteoBody()))
+      await cache(db, net, { now }).get(place)
+      assert.equal(db.writes, 1)
+      net.respondWith(() => answer(bad))
+      now.value = T0 + HOUR
+      const served = await cache(db, net, { now }).get(place)
+      assert.deepEqual(served, core.parseOpenMeteoResponse(openMeteoBody()))
+      assert.equal(db.writes, 1)
+    }
+  })
+
   test('remembers a fallback, so a flood costs no Firestore read or log line per request (L1)', async () => {
     // The review's probe F2: with the cost guard engaged in the next hour, 100 requests
     // read Firestore 100 times and logged 100 warnings.

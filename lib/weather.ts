@@ -13,7 +13,7 @@ export { vitDMins } from '@solara/core/vitamin-d'
 /** 12-hour hour and time labels; components use useUnits() for the person's clock. */
 export { formatHour as fmtHour, formatClockTime as fmtClock } from './units'
 
-export { burnMins, SKIN_BURN_BASE } from './recommendation'
+export { burnMins, SKIN_BURN_BASE } from '@solara/core/skin'
 
 /** The WHO UV scale lives in @solara/core so briefings and alerts name levels the same. */
 export { UV_BANDS, formatUV, uvBand, uvLabel, type UVBand } from '@solara/core'

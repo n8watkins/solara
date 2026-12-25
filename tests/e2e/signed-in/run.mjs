@@ -139,8 +139,10 @@ function buildSite() {
     NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: `${PROJECT}.firebaseapp.com`,
     NEXT_PUBLIC_FIREBASE_PROJECT_ID: PROJECT,
     NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: '',
-    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '',
-    NEXT_PUBLIC_FIREBASE_APP_ID: '',
+    // Made-up ids: Cloud Messaging only starts with both, and the page then listens for
+    // pushes (morning-summary.e2e.ts). Without a VAPID key no device is ever registered.
+    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '000000000000',
+    NEXT_PUBLIC_FIREBASE_APP_ID: '1:000000000000:web:0000000000000000000000',
     NEXT_PUBLIC_FIREBASE_VAPID_KEY: '',
     NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY: '',
     NEXT_PUBLIC_FUNCTIONS_URL: `${origin}/${PROJECT}/us-central1`,

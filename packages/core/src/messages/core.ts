@@ -60,10 +60,8 @@ export default defineMessages('core', {
   onDate: (date: string) => `on ${date}`,
   /** "7am tomorrow". */
   timeTomorrow: (time: string) => `${time} tomorrow`,
-  /** When a forecast was updated (lib/offline.ts): "updated at 9:41am". */
-  atTime: (time: string) => `at ${time}`,
-  yesterdayAt: (time: string) => `yesterday at ${time}`,
-  dateAt: (date: string, time: string) => `on ${date} at ${time}`,
+  yesterdayAt: (time: string) => `yesterday, ${time}`,
+  dateAt: (date: string, time: string) => `${date}, ${time}`,
 
   // Weather conditions (forecast.ts WEATHER_LABELS), shown by weatherConditionText.
   conditionClear: 'Clear',

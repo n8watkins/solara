@@ -15,7 +15,7 @@ export {
   type TemperatureUnitPreference,
 } from '@solara/core'
 import type { ClockFormatPreference, TemperatureUnitPreference } from '@solara/core'
-import { formatTemperature } from '@solara/core/weather-fit'
+import { formatTemperature } from '@solara/core/conditions'
 import { formatClock12, formatClock12Compact } from '@solara/core/clock'
 
 export interface DisplayUnits {

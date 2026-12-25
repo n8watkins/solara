@@ -3,6 +3,9 @@ import { defineMessages } from '@solara/core/i18n'
 
 export default defineMessages('settings', {
   signOutFailed: 'Could not safely sign out. Check your connection and try again.',
+  /** Over the dashboard, with Retry, while the account cannot be read (lib/session.ts). */
+  accountUnreachable:
+    "Solara can't reach your account. What you change is kept on this device and saved once it can.",
   currentPlan: 'Current plan',
   planLimits: 'Plan limits',
   signedInAs: 'Signed in as',
@@ -150,4 +153,5 @@ export default defineMessages('settings', {
   notifFinalizing: 'Notification setup is still being finalized. Try again shortly.',
   notifEnableFailed: 'Could not enable notifications',
   notifDisableFailed: 'Could not disable notifications',
+  morningSummaryReady: 'Your latest local-morning planning summary is ready.',
 })

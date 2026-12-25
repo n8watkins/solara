@@ -26,7 +26,6 @@ import { installEnvironment, installPromptKind } from '@/lib/install-prompt'
 import { recoverFromStaleBuild } from '@/lib/stale-build'
 import { vitaminDLogEnabled } from '@/lib/vitamin-d-switch'
 import { AccountLoading } from './AccountStatus'
-import Skeleton from './Skeleton'
 import ReapplyTimerIdle from './dashboard/ReapplyTimerIdle'
 import type * as ActivityPlanModule from './dashboard/activity-plan'
 import type { ReapplyTimerProps } from './dashboard/ReapplyTimer'
@@ -164,13 +163,9 @@ export const TravelBanner = deferred(
   null,
   { preloaded: false },
 )
-/**
- * The dashboard's empty state when no forecast has loaded and the last request failed, or
- * the browser is offline; the loading state stays while it loads itself.
- */
-export const ForecastUnavailable = deferred(
-  () => withMessages(['setup', 'sunscreen'], () => import('./ForecastUnavailable')),
-  Skeleton,
+/** The dashboard's empty state without a forecast for today (none loaded, or offline). */
+export const ForecastUnavailable = deferred(() =>
+  withMessages(['setup', 'sunscreen'], () => import('./ForecastUnavailable')),
 )
 
 /**
@@ -206,10 +201,14 @@ const activityPlan = () =>
     return module
   })
 
-/** Finds each activity's slots (@solara/core next-slot and planner), with the activity plan. */
+/**
+ * Finds each activity's slots (@solara/core next-slot and planner), what is scheduled for
+ * it (lib/scheduled-view.ts) and the briefing's activity window (briefing-activities), with
+ * the activity plan.
+ */
 export type ActivityPlanning = Pick<
   ActivityPlan,
-  'planActivityDay' | 'soonestPlan' | 'nextSlotAfterToday'
+  'briefActivities' | 'planActivityDay' | 'soonestPlan' | 'nextSlotAfterToday' | 'scheduledOn'
 >
 
 function onActivityPlanLoad(listener: () => void): () => void {
@@ -336,6 +335,12 @@ export const ProfileSwitcher = deferred(() =>
 /** After a guest signs in to an existing account: what the guest plan held that was not kept. */
 export const GuestPlanNotice = deferred(() =>
   withMessages(['setup'], () => import('./GuestPlanNotice')),
+)
+/** Only for someone signed in, so it is not fetched with the rest. */
+export const MorningSummaryNotice = deferred(
+  () => withMessages(['settings'], () => import('./MorningSummaryNotice')),
+  null,
+  { preloaded: false },
 )
 /** A signed-in account's scheduled activities; until it arrives, the screens show none. */
 export const AccountScheduled = deferred(() => import('./scheduled/AccountScheduled'))

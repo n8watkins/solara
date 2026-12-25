@@ -12,6 +12,7 @@ import {
   sunscreenAmountText,
 } from '@solara/core/sunscreen'
 import type { SkyHour } from '@solara/core/forecast-quality'
+import activities from '@/messages/activities'
 import m from '@/messages/dashboard'
 import app from '@/messages/app'
 
@@ -74,7 +75,7 @@ export default function SunscreenGuide({
         ))}
       </ul>
       <p className="mt-1.5 text-ink-3">
-        {m.sunscreenNotMedical} {app.healthQualifier}
+        {activities.sunscreenNotMedical} {app.healthQualifier}
       </p>
     </details>
   )

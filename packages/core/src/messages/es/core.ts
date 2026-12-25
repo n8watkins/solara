@@ -52,9 +52,8 @@ export default {
   tomorrowLower: 'mañana',
   onDate: date => `el ${date}`,
   timeTomorrow: time => `${time} de mañana`,
-  atTime: time => `a ${las(time)}`,
-  yesterdayAt: time => `ayer a ${las(time)}`,
-  dateAt: (date, time) => `el ${date} a ${las(time)}`,
+  yesterdayAt: time => `ayer, ${time}`,
+  dateAt: (date, time) => `${date}, ${time}`,
 
   conditionClear: 'Despejado',
   conditionPartlyCloudy: 'Parcialmente nublado',

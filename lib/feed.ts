@@ -10,6 +10,7 @@ import { isValidFeedToken } from '@solara/core'
 import type { User } from 'firebase/auth'
 import { lazySubscription, loadFirebase } from './firebase'
 import { callFunction, functionsApiConfigured, functionsBaseUrl } from './functions-api'
+import { keptListener } from './kept-listener'
 import m from '@/messages/calendar'
 
 /** Whether the feed functions are deployed and callable from this build. */
@@ -42,7 +43,11 @@ export function watchFeedToken(
   onError: (error: Error) => void,
 ): () => void {
   onChange({ status: 'loading' })
-  return lazySubscription(
+  return followFeedToken(uid, onChange, onError)
+}
+
+const followFeedToken = keptListener<FeedTokenState>((uid, onChange, onError) =>
+  lazySubscription(
     async () => {
       const db = (await loadFirebase())?.db
       if (!db) throw new Error('Firebase is not configured')
@@ -60,8 +65,8 @@ export function watchFeedToken(
       )
     },
     error => onError(error instanceof Error ? error : new Error(String(error))),
-  )
-}
+  ),
+)
 
 /** Creates a feed link, replacing (and revoking) any previous one. */
 export async function rotateFeedToken(user: User): Promise<string> {

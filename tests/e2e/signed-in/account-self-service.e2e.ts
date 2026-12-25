@@ -184,6 +184,87 @@ test('a deletion Google did not confirm deletes nothing', async ({ page, emulato
   expect(await emulators.authUserExists(account)).toBe(true)
 })
 
+/**
+ * A deploy while the page is open: the code it has not loaded yet is gone from the server
+ * until the page loads again, in the new version.
+ */
+async function deployNow(page: Page) {
+  // Once no more code is arriving. Not 'networkidle': Firebase may keep a request open.
+  await page.waitForFunction(() => {
+    const code = performance
+      .getEntriesByType('resource')
+      .filter(entry => entry.name.includes('/_next/static/'))
+    const last = Math.max(...code.map(entry => (entry as PerformanceResourceTiming).responseEnd))
+    return document.readyState === 'complete' && performance.now() - last > 1000
+  })
+  const loaded = new Set(
+    await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name)),
+  )
+  let reloaded = false
+  await page.route('**/*', route => {
+    const request = route.request()
+    // The popup and the frame Auth opens are pages of their own.
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) reloaded = true
+    return !reloaded && request.url().includes('/_next/static/') && !loaded.has(request.url())
+      ? route.fulfill({ status: 404 })
+      : route.fallback()
+  })
+}
+
+const updated = (page: Page) =>
+  page
+    .getByRole('status')
+    .filter({ hasText: 'Solara was updated while this page was open, so it reloaded.' })
+
+test('a download after a deploy reloads to the new version, which downloads', async ({
+  page,
+  emulators,
+}) => {
+  const account = await emulators.createAccount('Noa Winter')
+  await emulators.seedPrefs(account, { activities: [RUNNING] })
+  await openDashboard(page, account)
+  await openAccountPage(page)
+  await expect(page.getByRole('button', { name: 'Delete permanently' })).toBeVisible()
+  await deployNow(page)
+
+  const download = page.getByRole('button', { name: 'Download account data' })
+  await download.click()
+  // Regression: "Your data could not be downloaded. Check your connection and try again".
+  await expect(updated(page)).toBeVisible()
+  await expect(page.getByText('Check your connection')).toHaveCount(0)
+  const downloaded = page.waitForEvent('download')
+  await download.click()
+  await downloaded
+  await expect(page.getByText('Your account data was downloaded.')).toBeVisible()
+})
+
+test('a deletion after a deploy deletes nothing before the page has its code', async ({
+  page,
+  emulators,
+}) => {
+  const account = await emulators.createAccount('Ola Berg')
+  await emulators.seedPrefs(account, { activities: [RUNNING] })
+  await openDashboard(page, account)
+  await openAccountPage(page)
+  const confirm = page.getByLabel('Type DELETE to confirm')
+  const deleteButton = page.getByRole('button', { name: 'Delete permanently' })
+  await expect(deleteButton).toBeVisible()
+  await deployNow(page)
+
+  await confirm.fill('DELETE')
+  await completeGoogleSignIn(page, account, () => deleteButton.click())
+  // Regression: the account was deleted, and the page then said that it was still there.
+  await expect(updated(page)).toBeVisible()
+  expect(await emulators.readPrefs(account)).not.toBeNull()
+  expect(await emulators.authUserExists(account)).toBe(true)
+
+  await confirm.fill('DELETE')
+  await completeGoogleSignIn(page, account, () => deleteButton.click())
+  await expect(page).toHaveURL(/\/account\/\?deletion=done$/)
+  expect(await emulators.authUserExists(account)).toBe(false)
+  expect(await accountKeys(page)).toEqual([])
+})
+
 test('an account with billing is sent to email, and can still download', async ({
   page,
   emulators,

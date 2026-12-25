@@ -27,6 +27,11 @@ export default defineMessages('account', {
   exportFailed: 'The export could not be completed.',
   downloadFailed: (email: string) =>
     `Your data could not be downloaded. Check your connection and try again, or email ${email} for a copy.`,
+  /** A newer version is live, and the page has already reloaded for one moments ago. */
+  updatedReload:
+    'Solara was updated while this page was open. Nothing was deleted or downloaded. Reload the page and try again.',
+  deletionNotStarted:
+    'The deletion could not start, so nothing was deleted. Check your connection and try again.',
   billingFailed: 'Billing management failed.',
   deletionCanceled:
     'Deletion was canceled because Google did not confirm your account. Nothing was deleted.',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { briefActivities } from '@solara/core/briefing-activities'
 import type { Activity, HourlyForecast, WeatherResponse } from './types'
 import { briefingView, type BriefingViewInput } from './briefing-view'
 import { formatClockTime } from './units'
@@ -32,6 +33,7 @@ function view(overrides: Partial<BriefingViewInput> = {}) {
     laterDaysVisible: true,
     city: 'Los Angeles',
     formatTime: h => formatClockTime(h),
+    briefActivities,
     ...overrides,
   })
 }
@@ -46,6 +48,19 @@ describe('briefingView', () => {
     expect(v.shareText).toMatch(
       /^Today in Los Angeles: UV peaks at 10.3 \(Very high\) around 2pm\./,
     )
+  })
+
+  it("tells the day's low-UV hours while the activity planning has not loaded", () => {
+    const v = view({ briefActivities: null })
+    expect(v.briefing.lines).toEqual(view({ activities: [] }).briefing.lines)
+    expect(v.briefing.window?.activity).toBeNull()
+    // Everything else is already the same as with it.
+    const planned = view().briefing.lines
+    expect(v.briefing.lines).toEqual({
+      ...planned,
+      window: v.briefing.lines.window,
+      fit: null,
+    })
   })
 
   it('briefs tomorrow after dark', () => {

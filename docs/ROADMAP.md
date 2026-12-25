@@ -123,13 +123,13 @@ Candidates, roughly ranked by impact over effort:
 1. **Scheduled activities** - done (#55, #56); hidden in production until the Google OAuth client ID is set.
 2. **Threshold UV alerts and a sunscreen reapply timer** - done: the reapply timer (#115) is free for every plan and runs in the browser; the UV alert (#112) is Pro, once a day when the forecast UV reaches the chosen level, outside quiet hours.
 3. **Daily briefing card** - done (#108): "Today at a glance" on the dashboard (peak UV and time, the best lower-UV window for the plan, burn time at the peak, one line of advice), tomorrow's after dark, with a share.
-   The words come from `dailyBriefing` in `packages/core/src/briefing.ts`, and the Pro morning alert (item 10, `morningAlertMessage`) sends the same text, titled with its best window.
+   The words come from `dailyBriefing` in `packages/core/src/daily-briefing.ts`, and the Pro morning alert (item 10, `morningAlertMessage`) sends the same text, titled with its best window.
    An AI-written version stays a future option: it needs an LLM API key, which must stay secret behind a Function, so Blaze, and a cost line in [COSTS.md](COSTS.md).
 4. **Family profiles as a headline Pro feature** - done (#105): "Plan for a group" uses the most sensitive person among those ticked for plans and burn estimates, the switcher works on phones, Free sees an honest Pro offer (a waitlist while checkout is off), and the plan comparison names the mode.
 5. **Cloud-aware forecasts with confidence** - done (#110): the forecast now also requests Open-Meteo's `uv_index_clear_sky`, and the dashboard and week view say when clouds lower UV ("Clouds may cut UV to 4.1 from a clear-sky 6.3") and how sure a day is (high for three days, fair for days 4-6, low from day 7) (`packages/core/src/forecast-quality.ts`).
    Every UV value is written with one decimal by `formatUV` in `packages/core/src/uv-scale.ts`, in the app, the alerts, the calendar feed and the city pages (2026-10-28), so the hour chips, the briefing and the cloud note quote the same number; bands and thresholds read the whole-number index.
    Clouds are counted once in plans (#114, decided 2026-10-27): `uv_index` already includes the forecast clouds, so an activity plans on the clear-sky UV unless "Account for cloud cover" is on, when it plans on `uv_index` as it is (the old extra cloud discount is gone).
-   The app, the calendar feed and the briefing share `planningUV` in `packages/core/src/forecast-quality.ts`.
+   The app, the calendar feed and the briefing share `planningUV` in `packages/core/src/planning-hours.ts`.
 6. **Better skin typing** - done (#103): named Fitzpatrick types in setup, Settings and profiles, and an optional five-question quiz with the questionnaire's standard scoring.
 7. **City landing pages** - done (#111): `/uv/<city>/` for 50 US and world cities and an index at `/uv/`, static HTML with no JavaScript, each with its typical UV by month, facts, a link that opens setup on the city, and its own title, description, canonical address and social cards; in the sitemap and linked from the landing page.
    The data is checked in (`lib/cities/`): daily UV and clear-sky UV for 2023-2025 from the CAMS global model via the Open-Meteo Air Quality API, averaged by month in local time by `scripts/city-climatology.mjs`, which is run by hand to add cities.
@@ -962,6 +962,81 @@ A tab left open across a deploy could not save its first change at all: the code
   Activities and saved places are each written on their own, then the people with the settings about them, then everything else, so changes gathered offline stay within the expression budget (one more test in `functions/test/emulator/firestore.rules.test.js`).
 - Known limits: signing out drops a change that is not saved yet, as before; an entry added on two devices past the plan's limit is kept only on the one that saved first.
 - Tests: `lib/pending-changes.test.ts` (random runs of the app's own edits included), `lib/account-sync.test.ts`, `lib/prefs.firestore.test.ts`, `lib/settings.test.ts`, `lib/session.test.ts` and `tests/e2e/signed-in/settings-sync.e2e.ts` (two sessions, coming back, offline and closed, offline and back, a language chosen offline, a deploy), each of whose tests fails on the code before.
+
+### 59. A forecast that is old or partly missing (OLDFC, built)
+
+Four faults in what Solara says from a stored or broken forecast, each reproduced in the browser first.
+Opened offline at 10:30pm, the dashboard still said "7.0 High now ... burn ~21 min" from the 10:30am reading.
+A refresh whose UV series was cut short or empty replaced a good forecast, and the dashboard said "No UV data for this period" at 11am.
+A stored forecast was hidden after 24 hours, although it covers ten days.
+The chance of rain was applied an hour late, like the UV before item 57.
+
+**Status:** built 2026-12-24.
+
+- *An expired reading is never "now".*
+  The live reading counts for 90 minutes; after that "now" is the forecast for the current hour, and the readout and the hour's bar name the hour ("at 3pm") in place of "now".
+  Each stored day also keeps its hours outside the plannable ones (`night`), which only "now" reads, so the night has a real value and nothing is ever planned in it.
+  When the forecast has no value for the hour, the readout says "No data", without a burn time, and the header shows no UV.
+- *An answer without usable hours is a failed refresh* (`mergeForecast` in `lib/forecast.ts`).
+  It needs a known UV from the current hour on, and must know at least as much of the rest of today as the stored forecast; otherwise the stored one stays, with the failure notice and the usual retry, and nothing is written.
+  When only later days are short or missing, those days stay as they were, each whole, so one day's hours never come from two forecasts.
+  The forecast proxy refuses an answer without hours for the rest of today too (`coversRestOfToday`): it serves its last good copy and stores nothing.
+- *An old forecast shows while it covers today at the place,* and says from when it is: offline, after a failed refresh ("..., from Jun 15, 10:30am") and, past 24 hours, while a newer one loads.
+  Confidence counts the days since the forecast (or a kept day) was fetched, so a three-day-old forecast's today is "Fair confidence".
+  Past its last day, the "No forecast yet" advice shows, now offline too, where the page kept loading forever.
+- *The chance of rain is on the hour it covers.*
+  Open-Meteo documents `precipitation_probability` as the preceding hour's, and `weather_code` as "Instant for clouds and fog, preceding hour for precipitation"; temperatures, feels-like and cloud cover are instant and stay.
+  `hourlyValues` in `packages/core/src/forecast.ts` (item 57's `hourlyUV`, renamed) moves them for the app, the calendar feed and the alerts alike.
+- The device's forecast cache moved to version 4, so rain stored on the wrong hour is dropped.
+- Known limits: the proxy passes on an answer whose later days are short, which the app then fills from its own copy; a first visit has no copy to fill from.
+- Tests: `tests/harness/old-forecast.spec.ts` (each case in the browser), `lib/forecast.test.ts`, `lib/cache.test.ts`, `lib/use-forecast.test.ts`, `packages/core/src/hourly-uv.test.ts` and `functions/test/forecast-proxy.test.js`.
+
+### 60. Accounts that cannot be read, are gone or cost too much (ACCT, built)
+
+Findings 7 to 12 of the data and offline audit of 2026-12-24.
+A returning person's dashboard gave way to a full-screen error when the account could not be read, a guest's language was lost at sign-up, two guest tabs undid each other's changes, the account page blamed the connection after a deploy, a deleted account stayed on the person's other devices, and an active user read about twice as much from Firestore as [COSTS.md](COSTS.md) said.
+
+**Status:** built 2026-12-24.
+
+- *A dashboard whose account cannot be read stays* (`lib/use-account.ts`), with a notice and Retry above it.
+  What is changed there waits in this browser like any change that cannot be saved (item 58) and is made to the account once it answers; an open page keeps asking, at most once a minute after the first tries.
+  When even the signed-in code could not load, nothing could keep a change, so the dashboard stays read-only until Retry works.
+- *A guest's language* goes into the account a guest plan becomes.
+- *Two guest tabs* show each other's changes, so a save from one no longer undoes the other's.
+- *The account page after a deploy* reloads to the new version and says so (item 51's `lib/stale-build.ts`), or asks for a reload when it has just done that.
+  Everything a deletion needs is loaded before anything is deleted, so a deploy or a lost connection can no longer stop one halfway for want of code.
+- *A deleted account leaves the person's other devices* (`clearGoneAccount` in `lib/session.ts`) only when the server says that it is gone: its document is missing in an answer from the server, never from a cache, or Auth answers `USER_NOT_FOUND` for the ended session (`lib/deleted-account.ts`).
+  A failed read, an expired or revoked session and a disabled account clear nothing, and a guest's or another account's data is never touched.
+  An open tab goes back to setup, and a waiting change never brings the account back.
+- *Listeners stay open between views* (`lib/kept-listener.ts`), so a trip from the Dashboard to the Calendar and back reads nothing again, and the estimate is corrected: about 65 reads a day per active user, so Spark's daily reads run out around 750 signed-in users rather than 1,600.
+- **First load:** these fixes had brought a guest's first load to 190.3 KB gzip in English, over the 190 KB budget; it is now 187.6 KB, and 193.0 KB in Spanish.
+  What only an account needs left it: what follows an account's load (`accountOpened` in `lib/session.ts`) and the morning summary's notice.
+  So did what only a plan with activities needs: the briefing's activity window with the rain, heat and burn checks behind it (`packages/core/src/briefing-activities.ts`), and what is scheduled for each activity.
+  They load with the activity plan, which a dashboard with activities already waits for; without activities the briefing never uses them.
+- Known limits: a device that never opens Solara again keeps its copy of a deleted account; one that cannot reach Auth's server when it learns that the session ended keeps it until an account signs in there.
+- Tests: `lib/session.test.ts`, `lib/account-sync.test.ts`, `lib/prefs.firestore.test.ts`, `lib/kept-listener.test.ts`, and in `tests/e2e/signed-in/` `account-load.e2e.ts`, `guest.e2e.ts`, `account-self-service.e2e.ts` and `morning-summary.e2e.ts`.
+
+### 61. A direct answer and a shorter setup (NOW, preview for the owner)
+
+The dashboard should answer "can I go out now, for how long, and what protection do I need?" at first glance.
+The design is built in the real app and shown only at unlisted addresses, so the owner can judge it on a phone before it replaces anything.
+
+**Status:** preview built 2026-12-24; waiting for the owner's verdict.
+
+- *How to open it:* `/app/?preview=dashboard` shows the dashboard on a copy of the plan in this browser (or a sample plan), `/app/?preview=setup` starts setup from the beginning, and `/app/?preview=off` goes back.
+  Opening one of the first two starts the preview over; the tab then stays in it until it closes.
+  Adding `&city=<slug>` to the dashboard address shows another place from the city list, for example `sydney` to see it at night.
+- *A direct answer* (`lib/right-now.ts`, `components/preview/RightNow.tsx`) is the first card: the UV, one headline, what protection to use and how long unprotected skin has before a burn.
+  It covers low, moderate to high and very high UV, clouds that can clear, the sun down, another day, an hour without a reading and an old forecast, which is named by its hour and never said to be now.
+  The rules are the existing ones ([SUNSCREEN.md](SUNSCREEN.md)): protection and shade are judged on the clear sky, the burn time on the forecast UV.
+- *Nothing is said twice:* the briefing is folded under the answer without its burn and advice lines, the burn card is gone and the UV card's large number is one plain line.
+- *A shorter setup:* place, skin type, dashboard, with no skin type chosen in advance and a button that says what it waits for.
+- *Kept apart* (`lib/preview-switch.ts`, `lib/preview/`): the preview has storage of its own in the tab's `sessionStorage`, so it never changes the real plan, and Firebase stays off, so it never opens an account.
+  Its parts load on demand; only the switch is part of a guest's first load (188.3 KB gzip in English and 193.8 KB in Spanish, from 187.6 and 193.0).
+  It is marked `noindex`, absent from the sitemap and linked nowhere.
+- Known limits: there is no sign-in in the preview, and its dashboard address also shows tomorrow to a guest, so that another day can be judged.
+- Next: when the owner approves, the new parts replace the old ones and the switch goes away; if not, all of it is removed.
+- Tests: `lib/right-now.test.ts`, `lib/preview-switch.test.ts` and `tests/e2e/preview.spec.ts`.
 
 ## Decisions
 

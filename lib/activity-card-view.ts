@@ -3,6 +3,8 @@
 import type { ActivityDayPlan } from '@solara/core/next-slot'
 import type { ScheduledSpan } from './scheduled'
 import type { SlotRecommendation } from '@solara/core/scheduler'
+import type { UpcomingSlot } from '@solara/core/planner'
+import { dayPhrase } from '@solara/core/day-view'
 import { timeRange } from './time'
 import m from '@/messages/activities'
 
@@ -37,6 +39,22 @@ export function bestWindowLabel(
   if (bestWindow) return timeRange(formatTime(bestWindow.from), formatTime(bestWindow.to))
   if (plan.elapsed) return null
   return isToday ? m.noneToday : m.none
+}
+
+/**
+ * What an activity card says once today's matching windows have passed. The
+ * card's "Done for today" badge already says the day is over, so this only names
+ * what comes next: the next slot, or, on the guest plan (today only), that signing
+ * in shows tomorrow. It never points at a section the plan does not show.
+ */
+export function windowsPassedNote(
+  next: Pick<UpcomingSlot, 'label' | 'slot'> | null,
+  laterDaysVisible: boolean,
+  formatTime: (hour: number) => string,
+): string {
+  if (!laterDaysVisible) return m.windowsPassedSignIn
+  if (!next) return m.windowsPassedNone
+  return m.windowsPassedNext(dayPhrase(false, next.label), formatTime(next.slot.start))
 }
 
 /** Tone of the "% of daylight hours fit" bar. */

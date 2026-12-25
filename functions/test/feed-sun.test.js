@@ -193,7 +193,8 @@ describe('calendar feed windows', () => {
         hourly: {
           time: ['2026-06-15T09:00', '2026-06-15T10:00', '2026-06-15T11:00'],
           uv_index: [null, 3, 4],
-          precipitation_probability: [55, null, null],
+          // Like the UV, the chance of rain is for the hour before its label.
+          precipitation_probability: [null, 55, null],
           apparent_temperature: [31.26, null, null],
         },
       },

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { startClock } from '../harness/clock'
+import { pauseClock, startClock } from '../harness/clock'
 import { buildRawForecast } from '../harness/fixtures'
 import { onDemandModulesIn, recordScripts } from './on-demand-modules'
 
@@ -82,14 +82,24 @@ test('a returning guest reads the plan setup saved without loading Valibot', asy
   // (lib/stored-plan.ts), so the preferences schema stays on the server until a
   // dialog needs it; checked with and without an activity.
   await startAsGuest(page)
+  // The reopen is checked with the page's clock paused: the app fetches its dialogs, the
+  // travel check and the sunscreen timer on timers after the page has loaded
+  // (preloadDeferred, useTravelPrompt), and those do use Valibot, so with a running clock
+  // the result depended on how soon the scripts were read. Paused, only what showing the
+  // plan asks for is downloaded, however slow the machine.
   const reopen = async (ready: string) => {
+    await pauseClock(page)
+    // Leave the old page first, so none of its downloads are recorded.
+    await page.goto('about:blank')
     const recording = recordScripts(page, baseURL!)
-    await page.reload()
+    await page.goto('/app/')
     await expect(page.getByRole('toolbar', { name: 'UV forecast by hour' })).toBeVisible()
     await expect(page.getByRole('button', { name: ready }).first()).toBeVisible()
+    await page.waitForLoadState('networkidle')
     const scripts = await recording.scripts()
     expect(scripts.length).toBeGreaterThan(5)
     expect(scripts.flatMap(({ body }) => onDemandModulesIn(body.toString('utf8')))).toEqual([])
+    await page.clock.resume()
   }
   await reopen('+ Add activity')
 

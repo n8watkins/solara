@@ -72,6 +72,7 @@ import { UnitsContext } from '@/lib/use-units'
 import { createForecastStore, ForecastStoreProvider, useWeather } from '@/lib/use-forecast'
 import Skeleton from '@/components/Skeleton'
 import ForecastNotice from '@/components/ForecastNotice'
+import { ForecastUnavailable } from '@/components/deferred'
 import GuestPlanNotice from '@/components/GuestPlanNotice'
 import { SETTINGS_SECTIONS, type SettingsTab } from '@/components/settings/SettingsTabs'
 import { HARNESS_NOW_MS } from './clock'
@@ -310,7 +311,7 @@ function Harness() {
                     setView('dashboard')
                     setSelectedDay(null)
                   }}
-                  currentUV={weather?.current.uv}
+                  currentUV={weather?.current?.uv}
                 />
               }
               view={view}
@@ -334,7 +335,9 @@ function Harness() {
               <ForecastNotice
                 weather={weather}
                 updatedAt={initial.live ? live.updatedAt : HARNESS_NOW_MS - 75 * 60_000}
-                stale={initial.live && live.stale && !live.error}
+                stale={initial.live && live.stale}
+                error={initial.live && live.error}
+                onRetry={live.refresh}
               />
               {travelOffer && (
                 <TravelBanner
@@ -347,10 +350,8 @@ function Harness() {
                 />
               )}
               {user && <GuestPlanNotice uid={user.uid} />}
-              {initial.live && live.error && (
-                <p role="alert" data-testid="weather-error">
-                  {live.error}
-                </p>
+              {initial.live && !weather && !live.loading && (
+                <ForecastUnavailable error={live.error} onRetry={live.refresh} />
               )}
               {live.loading && <Skeleton />}
               {view === 'dashboard' && weather && (

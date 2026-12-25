@@ -18,10 +18,9 @@ export default defineMessages('app', {
   viewDashboardHeading: 'UV dashboard',
   viewCalendar: 'Calendar',
   viewCalendarHeading: 'Activity calendar',
-  /** `stamp` carries its own words (lib/offline.ts): "at 9:41am", "yesterday at 9:41pm". */
   forecastStale: (stamp: string) =>
-    `Showing the forecast updated ${stamp}. A newer one will load by itself.`,
-  offlineWithForecast: (stamp: string) => `You're offline. Showing the forecast updated ${stamp}.`,
+    `Showing the forecast from ${stamp}. A newer one will load by itself.`,
+  offlineWithForecast: (stamp: string) => `You're offline. Showing the forecast from ${stamp}.`,
   offlineNoForecast: "You're offline. The forecast will load when you're back online.",
   offlineReadOnly: " You can make changes once you're back online.",
   accountLoadErrorTitle: 'Your account could not load',
@@ -54,8 +53,6 @@ export default defineMessages('app', {
   // Page titles, in the page's language once its translations arrive (lib/i18n.ts).
   titleAccount: 'Account Data Controls | Solara',
   titleShare: 'Shared Activity Window | Solara',
-  titleNotFound: 'Page not found | Solara',
-  morningSummaryReady: 'Your latest local-morning planning summary is ready.',
   retry: 'Retry',
   reload: 'Reload',
   retrySync: 'Retry sync',

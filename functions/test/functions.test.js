@@ -1760,7 +1760,7 @@ describe("calendar feed in the account's language (ROADMAP item 46)", () => {
       assert.match(ics, /\r\nSUMMARY:🚶 Caminata: horario de UV más bajo\r\n/, label)
       assert.match(
         ics,
-        /\r\nDESCRIPTION:Horario estimado de UV más bajo 6:00–9:00 \(UV promedio 3\.6\)\\, sin protector solar\. Es solo una estimación basada en el pronóstico\. /,
+        /\r\nDESCRIPTION:Horario estimado de UV más bajo 6:00–9:00 \(UV promedio 3\.6\)\. Hazlo con FPS\s50\+: sin él te quemarías en unos 42\smin\. Es solo una estimación basada en el pronóstico\. /,
         label,
       )
     }
@@ -1850,6 +1850,11 @@ describe('calendar feed security', () => {
       }),
     }
     let upstream = 0
+    // Today's and tomorrow's hours: an answer without hours for today is a failed one.
+    const midnight = new Date().setUTCHours(0, 0, 0, 0)
+    const time = Array.from({ length: 48 }, (_, h) =>
+      new Date(midnight + h * 3_600_000).toISOString().slice(0, 16),
+    )
     const forecasts = new ForecastCache({
       db: cacheDb,
       provider: () => commercialProvider('key'),
@@ -1858,7 +1863,7 @@ describe('calendar feed security', () => {
         upstream += 1
         return {
           ok: true,
-          json: async () => ({ hourly: { time: ['2026-10-27T12:00'], uv_index: [3] } }),
+          json: async () => ({ hourly: { time, uv_index: time.map(() => 3) } }),
         }
       },
     })

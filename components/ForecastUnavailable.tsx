@@ -2,21 +2,21 @@ import { CloudOff, RotateCw } from 'lucide-react'
 import { SHADE_FROM_UV } from '@solara/core/protection'
 import { spfAdvice, sunGearText, reapplyRule } from '@solara/core/sunscreen'
 import app from '@/messages/app'
+import dashboard from '@/messages/dashboard'
 import m from '@/messages/setup'
 
 /**
- * The dashboard when no forecast has loaded and the last request failed (REVIEW8 QA L5):
- * says so in place of the empty page, and that Solara keeps trying by itself
- * (lib/forecast-store.ts), with a button to try now. Offline there is nothing to try, and
- * the notice above says when the forecast loads (ForecastNotice). With no UV to judge by,
- * the advice is the one for a very high UV, the same for every skin type.
+ * The dashboard without a forecast for today. When the last request failed (REVIEW8 QA
+ * L5) it says so, and that Solara keeps trying by itself (lib/forecast-store.ts), with a
+ * button to try now; offline, the notice above it says why. With no UV to judge by, the
+ * advice is the one for a very high UV, the same for every skin type.
  */
 export default function ForecastUnavailable({
-  message,
+  error,
   onRetry,
 }: {
-  /** Why, from the last request; null offline, where none is made. */
-  message: string | null
+  /** The last request failed; false offline, where none is made. */
+  error: boolean
   onRetry: () => void
 }) {
   const { spf } = spfAdvice(SHADE_FROM_UV, 'fair')
@@ -32,10 +32,10 @@ export default function ForecastUnavailable({
     >
       <CloudOff size={36} strokeWidth={1.75} className="mb-3 text-ink-3" aria-hidden="true" />
       <h2 className="mb-1.5 text-[18px] font-[650] text-ink">{m.noForecastYet}</h2>
-      {message && (
+      {error && (
         <>
           <p role="alert" className="mb-5 max-w-[340px] text-[14px] leading-normal text-ink-2">
-            {message}
+            {dashboard.forecastErrorLoad}
           </p>
           <button type="button" className="btn btn-primary" onClick={onRetry}>
             <RotateCw size={15} aria-hidden="true" /> {m.tryAgainNow}

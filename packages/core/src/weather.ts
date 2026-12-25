@@ -3,7 +3,7 @@
 // (lib/weather.ts re-exports it with its display helpers) and a native client plan the
 // same way.
 import type { ActivityWindow, HourlyForecast } from './forecast-days'
-import { planningHours } from './forecast-quality'
+import { planningHours } from './planning-hours'
 import type { Activity } from './prefs'
 import {
   burnMins,

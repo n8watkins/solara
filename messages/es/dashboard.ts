@@ -92,15 +92,10 @@ export default {
   noActivitiesBody:
     'Agrega tus actividades al aire libre para ver horarios de UV más bajo según el pronóstico.',
 
-  windowsPassedSignIn: 'Inicia sesión gratis para planificar mañana.',
-  windowsPassedNone:
-    'Ningún día posterior del pronóstico tiene un horario de UV más bajo para esta actividad.',
-  windowsPassedNext: (when, time) => punto(`Próximo horario: ${when} a ${las(time)}`),
-
   forecastErrorLoad:
     'El servicio de pronóstico no responde en este momento. Solara volverá a intentarlo en un minuto.',
-  forecastErrorRefresh:
-    'El servicio de pronóstico no responde, así que este es el último pronóstico que recibió Solara. Volverá a intentarlo en un minuto.',
+  forecastErrorRefresh: stamp =>
+    `El servicio de pronóstico no responde, así que este es el último pronóstico que recibió Solara (actualizado: ${stamp}). Volverá a intentarlo en un minuto.`,
   accountLoadError:
     'No se pudo cargar tu cuenta guardada. No se cambió nada. Revisa tu conexión y vuelve a intentarlo.',
   accountCreateError:
@@ -122,7 +117,6 @@ export default {
     `¿Vas a salir? Recibe un recordatorio para volver a aplicarlo cada ${duration}.`,
   startTimer: 'Iniciar',
   howMuchSunscreen: '¿Cuánto protector solar?',
-  sunscreenNotMedical: 'Orientación general, no consejo médico.',
 } satisfies Translation<typeof dashboard>
 
 export const needsReview: (keyof typeof dashboard)[] = [
@@ -140,7 +134,7 @@ export const needsReview: (keyof typeof dashboard)[] = [
   'vitdDose',
   'uvTooLow',
   'needsUv1',
+  'forecastErrorRefresh',
   'eventLinkDetails',
   'headingOut',
-  'sunscreenNotMedical',
 ]

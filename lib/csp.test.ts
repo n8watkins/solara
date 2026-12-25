@@ -42,10 +42,13 @@ describe('page policy', () => {
     expect(directive(policy, 'default-src')).toEqual(["'self'"])
   })
 
-  it('allows the script origins Firebase Google sign-in and GA need', () => {
-    const scripts = directive(policy, 'script-src')
-    expect(scripts).toContain('https://apis.google.com')
-    expect(scripts).toContain('https://www.googletagmanager.com')
+  it('allows only the sign-in scripts in a build without analytics or App Check', () => {
+    expect(directive(policy, 'script-src')).toEqual([
+      "'self'",
+      "'sha256-abc='",
+      'https://apis.google.com',
+      'https://accounts.google.com/gsi/',
+    ])
   })
 
   it('names exact hosts for connections, with wildcards only for GA4', () => {
@@ -54,22 +57,17 @@ describe('page policy', () => {
     expect(connect).toContain('https://firestore.googleapis.com')
     expect(connect).not.toContain('https://*.googleapis.com')
     expect(connect).not.toContain('https://*.cloudfunctions.net')
-    for (const source of connect.filter(s => s.includes('*'))) {
-      expect(source).toMatch(
-        /^https:\/\/\*\.(google-analytics\.com|analytics\.google\.com|googletagmanager\.com)$/,
-      )
-    }
+    // 'Google Analytics' below lists the wildcards a build with analytics adds.
+    expect(connect.filter(s => s.includes('*'))).toEqual([])
   })
 
-  it('loads no web fonts from third parties and frames only sign-in and reCAPTCHA', () => {
+  it('loads no web fonts from third parties and frames only sign-in', () => {
     expect(directive(policy, 'font-src')).toEqual(["'self'"])
     expect(policy).not.toContain('fonts.googleapis.com')
     expect(policy).not.toContain('fonts.gstatic.com')
     expect(directive(policy, 'frame-src')).toEqual([
       'https://uv-activity-planner.firebaseapp.com',
       'https://accounts.google.com/gsi/',
-      'https://www.google.com/recaptcha/',
-      'https://recaptcha.google.com/recaptcha/',
     ])
   })
 
@@ -116,13 +114,67 @@ describe('page policy', () => {
   })
 })
 
-describe('App Check reCAPTCHA v3', () => {
-  const policy = serializePolicy(pagePolicy([], ENV))
+describe('Google Analytics', () => {
+  const analytics = (env: Record<string, string | undefined>) => {
+    const policy = pagePolicy([], { ...ENV, ...cspEnvFrom(env) })
+    return Object.entries(policy).flatMap(([name, sources]) =>
+      sources.filter(s => /googletagmanager|analytics/.test(s)).map(source => `${name} ${source}`),
+    )
+  }
+
+  it('allows only the script the app loads and the hosts it reports to', () => {
+    expect(analytics({ NEXT_PUBLIC_GA_MEASUREMENT_ID: 'G-TEST123' })).toEqual([
+      'script-src https://www.googletagmanager.com/gtag/js',
+      'img-src https://*.google-analytics.com',
+      'img-src https://*.googletagmanager.com',
+      'connect-src https://*.google-analytics.com',
+      'connect-src https://*.analytics.google.com',
+      'connect-src https://*.googletagmanager.com',
+    ])
+    expect(readFileSync(new URL('./analytics-runtime.ts', import.meta.url), 'utf8')).toContain(
+      'https://www.googletagmanager.com/gtag/js?id=',
+    )
+  })
+
+  it('allows none of them in a build that shows no analytics', () => {
+    for (const id of [undefined, '', ' ', 'UA-123', 'GTM-ABC123', 'g-test123']) {
+      expect(analytics({ NEXT_PUBLIC_GA_MEASUREMENT_ID: id })).toEqual([])
+    }
+  })
+})
+
+describe('App Check reCAPTCHA', () => {
+  const build = { NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY: 'site-key' }
+  const policyFor = (env: Record<string, string | undefined>) =>
+    serializePolicy(pagePolicy([], { ...cspEnvFrom(env), ...ENV }))
+  const policy = policyFor(build)
   const recaptcha = (name: string) => directive(policy, name).filter(s => s.includes('recaptcha'))
+
+  it('allows no reCAPTCHA or App Check host in a build without a site key', () => {
+    for (const key of [undefined, '']) {
+      expect(policyFor({ NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY: key })).not.toMatch(
+        /recaptcha|gstatic|appcheck/,
+      )
+    }
+  })
+
+  it('allows only the loader of the provider the build uses', () => {
+    const scripts = (provider: string | undefined) =>
+      directive(
+        policyFor({ ...build, NEXT_PUBLIC_FIREBASE_APP_CHECK_PROVIDER: provider }),
+        'script-src',
+      ).filter(s => s.startsWith('https://www.google.com/'))
+    expect(scripts('recaptcha-enterprise')).toEqual([
+      'https://www.google.com/recaptcha/enterprise.js',
+    ])
+    for (const provider of [undefined, '', 'recaptcha-v3']) {
+      expect(scripts(provider)).toEqual(['https://www.google.com/recaptcha/api.js'])
+    }
+  })
 
   it('allows exactly the sources reCAPTCHA v3 uses, on no other directive', () => {
     expect(recaptcha('script-src')).toEqual([
-      'https://www.google.com/recaptcha/',
+      'https://www.google.com/recaptcha/api.js',
       'https://www.gstatic.com/recaptcha/',
     ])
     expect(recaptcha('frame-src')).toEqual([

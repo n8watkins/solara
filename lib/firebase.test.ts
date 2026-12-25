@@ -208,16 +208,18 @@ describe('storedSessionUser', () => {
     displayName: 'Alice Stone',
     email: 'alice@example.com',
     photoURL: null,
-    stsTokenManager: { refreshToken: 'secret' },
+    stsTokenManager: { refreshToken: 'refresh-token', accessToken: 'access-token' },
   }
 
-  it('reads the user Auth keeps in localStorage, without its tokens', async () => {
+  // The refresh token is for asking whether an ended session's account was deleted.
+  it('reads the user Auth keeps in localStorage, without its access token', async () => {
     const firebase = await freshFirebase({ storage: { [USER_KEY]: JSON.stringify(ALICE) } })
     await expect(firebase.storedSessionUser()).resolves.toEqual({
       uid: 'user-1',
       displayName: 'Alice Stone',
       email: 'alice@example.com',
       photoURL: null,
+      refreshToken: 'refresh-token',
     })
   })
 

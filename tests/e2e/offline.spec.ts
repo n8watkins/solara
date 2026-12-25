@@ -63,16 +63,14 @@ test('the app opens offline with the last forecast and when it was updated', asy
   const reloaded = await page.reload()
   expect(reloaded?.fromServiceWorker()).toBe(true)
   await expect(forecast(page)).toBeVisible()
-  await expect(offlineNotice(page)).toHaveText(
-    "You're offline. Showing the forecast updated at 10:30am.",
-  )
+  await expect(offlineNotice(page)).toHaveText("You're offline. Showing the forecast from 10:30am.")
 
   // Back online, the notice goes.
   await context.setOffline(false)
   await expect(offlineNotice(page)).toHaveCount(0)
 })
 
-test('offline without a cached forecast, the app says how to protect yourself until one loads', async ({
+test('offline without a cached forecast, the app says it will load once online', async ({
   page,
   context,
 }) => {
@@ -83,25 +81,6 @@ test('offline without a cached forecast, the app says how to protect yourself un
   await expect(offlineNotice(page)).toHaveText(
     "You're offline. The forecast will load when you're back online.",
   )
-  // Nothing is being requested, so nothing says it is loading and there is nothing to retry.
-  const empty = page.getByTestId('forecast-unavailable')
-  await expect(empty).toContainText('No forecast yet')
-  await expect(empty).toContainText('Use SPF 50+ broad spectrum sunscreen.')
-  await expect(empty).toContainText('stay in the shade around midday')
-  await expect(empty.getByRole('button')).toHaveCount(0)
-  await expect(page.getByText('Loading the forecast…')).toHaveCount(0)
-  // The same in the calendar.
-  await page.getByRole('button', { name: 'Calendar', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Activity calendar' })).toBeVisible()
-  await expect(empty).toContainText('Use SPF 50+ broad spectrum sunscreen.')
-  await expect(page.getByText('Loading the forecast…')).toHaveCount(0)
-
-  // Back online, the forecast loads by itself.
-  await context.setOffline(false)
-  await expect(empty).toHaveCount(0)
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
-  await expect(forecast(page)).toBeVisible()
-  await expect(offlineNotice(page)).toHaveCount(0)
 })
 
 test('the shell worker never stores anything but the shell', async ({ page }) => {

@@ -1,7 +1,12 @@
 // What the dashboard's briefing card shows (components/dashboard/DailyBriefing.tsx):
 // which day it briefs, whether the plan may see that day, and the share text. The
 // words come from the shared briefing in @solara/core.
-import { briefingDay, dailyBriefing, type DailyBriefing } from '@solara/core'
+import {
+  briefingDay,
+  composeBriefing,
+  type ActivityBriefer,
+  type DailyBriefing,
+} from '@solara/core/briefing'
 import type { Activity, DayWeather, SkinType, WeatherResponse } from './types'
 import { addDays } from './time'
 import m from '@/messages/dashboard'
@@ -33,6 +38,13 @@ export interface BriefingViewInput {
   formatTime: (hours: number) => string
   /** A Celsius temperature in the display unit, for heat ("feels like 97°F"). */
   formatTemp?: (celsius: number) => string
+  /**
+   * Plans the activities (@solara/core/briefing-activities), once the activity plan it
+   * loads with has arrived (useActivityPlanning in components/deferred.tsx); until then
+   * null, and the briefing tells the day's low-UV hours. A plan without activities never
+   * needs it, so a new guest's first load does not carry it.
+   */
+  briefActivities: ActivityBriefer | null
 }
 
 /**
@@ -50,6 +62,7 @@ export function briefingView({
   city,
   formatTime,
   formatTemp,
+  briefActivities,
 }: BriefingViewInput): DailyBriefingView {
   const picked = selectedDay
     ? {
@@ -83,9 +96,12 @@ export function briefingView({
 
   return {
     heading: m.atAGlance(dayWord),
-    briefing: dailyBriefing({ ...input, dayLabel: dayWord }),
+    briefing: composeBriefing({ ...input, dayLabel: dayWord }, briefActivities),
     locked: picked.which === 'tomorrow' && !laterDaysVisible,
     shareTitle: m.atAGlanceShareTitle(dayWord),
-    shareText: dailyBriefing({ ...input, dayLabel: city ? m.dayIn(dayWord, city) : dayWord }).text,
+    shareText: composeBriefing(
+      { ...input, dayLabel: city ? m.dayIn(dayWord, city) : dayWord },
+      briefActivities,
+    ).text,
   }
 }

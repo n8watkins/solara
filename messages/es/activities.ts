@@ -19,6 +19,10 @@ export default {
   uvAboveLimits: 'El UV se mantiene por encima de tus límites',
   noLaterDay: 'Ningún día posterior del pronóstico tiene uno',
   doneForToday: 'Terminado por hoy',
+  windowsPassedSignIn: 'Inicia sesión gratis para planificar mañana.',
+  windowsPassedNone:
+    'Ningún día posterior del pronóstico tiene un horario de UV más bajo para esta actividad.',
+  windowsPassedNext: (when, time) => punto(`Próximo horario: ${when} a ${las(time)}`),
   logIt: 'Registrar',
   logItNamed: name => `Registrar: ${name}, en el registro de vitamina D`,
   plansInDaylight:
@@ -126,6 +130,7 @@ export default {
   shareText: (activity, day, from, to, place, duration, peakUv) =>
     `Plan para ${day}: ${activity} de ${from} a ${to} en ${place}. Solara lo estima como un horario de ${duration} con UV más bajo.${peakUv ? ` UV máximo ${peakUv}.` : ''} Vuelve a revisar las condiciones y protégete del sol.`,
   sharedLocation: 'Lugar compartido',
+  sunscreenNotMedical: 'Orientación general, no consejo médico.',
   calendarDetails: (activity, limit, from, to, spf, duration) =>
     `Horario estimado de UV más bajo para ${activity}. El UV pronosticado se mantiene en el límite de ${limit} que planificaste o por debajo, de ${from} a ${to}${spf ? ', suponiendo FPS 30+.' : '.'} Programa tu sesión de ${duration} dentro de este rango. Vuelve a revisar las condiciones y protégete del sol; esto no es consejo médico.`,
 } satisfies Translation<typeof activities>
@@ -137,5 +142,6 @@ export const needsReview: (keyof typeof activities)[] = [
   'reapplyAt',
   'exposureSummary',
   'shareText',
+  'sunscreenNotMedical',
   'calendarDetails',
 ]

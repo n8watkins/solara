@@ -3,7 +3,7 @@ import type { SkinType } from '@/lib/types'
 import { formatDuration } from '@solara/core/duration'
 import Tooltip from '../Tooltip'
 import t from '@/messages/dashboard'
-import { skinTypeSkin } from '@solara/core/recommendation'
+import { skinTypeSkin } from '@solara/core/skin'
 import { formatNumber } from '@solara/core/i18n'
 import { VITD_DOSE_IU } from '@solara/core/vitamin-d'
 
@@ -96,6 +96,7 @@ export default function ExposureMetrics({
   burnFrom,
   vitDFrom,
   onEditSkin,
+  burnToldAbove = false,
 }: {
   burn: number | null
   vitD: number | null
@@ -112,6 +113,8 @@ export default function ExposureMetrics({
    * way to change it after setup, REVIEW8 QA M3); absent where Settings is elsewhere.
    */
   onEditSkin?: () => void
+  /** The dashboard's first card already gives the burn time (design preview): say it once. */
+  burnToldAbove?: boolean
 }) {
   // In group mode the estimate is the most sensitive person's.
   const skin = skinTypeSkin(skinType)
@@ -122,35 +125,37 @@ export default function ExposureMetrics({
       className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2.5"
       data-testid="exposure-metrics"
     >
-      <Metric
-        testId="burn-metric"
-        label={t.burnTitle}
-        help={t.burnHelp(whose)}
-        minutes={burn}
-        empty={t.noBurnRisk}
-        detail={
-          burn || !burnFrom ? (
-            <>
-              {isToday ? t.burnNow(who) : t.burnAtPeak(who)}
-              {onEditSkin && (
-                <>
-                  {'\u00a0· '}
-                  <button
-                    type="button"
-                    onClick={onEditSkin}
-                    aria-label={t.editSkinType}
-                    className="font-semibold text-accent underline-offset-2 hover:underline"
-                  >
-                    {t.edit}
-                  </button>
-                </>
-              )}
-            </>
-          ) : (
-            t.until(burnFrom)
-          )
-        }
-      />
+      {!burnToldAbove && (
+        <Metric
+          testId="burn-metric"
+          label={t.burnTitle}
+          help={t.burnHelp(whose)}
+          minutes={burn}
+          empty={t.noBurnRisk}
+          detail={
+            burn || !burnFrom ? (
+              <>
+                {isToday ? t.burnNow(who) : t.burnAtPeak(who)}
+                {onEditSkin && (
+                  <>
+                    {'\u00a0· '}
+                    <button
+                      type="button"
+                      onClick={onEditSkin}
+                      aria-label={t.editSkinType}
+                      className="font-semibold text-accent underline-offset-2 hover:underline"
+                    >
+                      {t.edit}
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              t.until(burnFrom)
+            )
+          }
+        />
+      )}
       <Metric
         testId="vitd-metric"
         label={t.vitdTitle}

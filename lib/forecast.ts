@@ -4,12 +4,13 @@ import type {
   CurrentConditions,
   DayWeather,
   ForecastData,
-  ForecastDay,
   HourlyForecast,
   Location,
+  NightHour,
+  StoredDay,
   WeatherResponse,
 } from './types'
-import { addDays, formatDate, resolveTimeZone, zonedNow, type ZonedNow } from './time'
+import { addDays, daysBetween, formatDate, resolveTimeZone, zonedNow, type ZonedNow } from './time'
 import coreText from '@solara/core/messages/core'
 
 // The same Valibot-validated parser the calendar feed and notifier use, so every
@@ -28,8 +29,8 @@ export const FORECAST_DAYS = core.APP_FORECAST_DAYS
 
 /**
  * The current reading is trusted for this long after the fetch. Past it, "now"
- * falls back to the forecast for the current hour, so a cached forecast never
- * presents an old reading as current.
+ * is the forecast for the current hour, or unknown, so a cached forecast never presents
+ * an old reading as current.
  */
 export const CURRENT_READING_MAX_AGE_MS = 90 * 60 * 1000
 
@@ -43,13 +44,11 @@ export type RawForecast = OpenMeteoPayload & {
 
 const roundCelsius = core.roundCelsius
 
-interface Row extends core.HourUVValues {
+interface Row extends core.HourValues {
   date: string
   hour: number
   tempC: number | null
-  weatherCode: number | null
   cloudCover: number | null
-  rainChance: number | null
   feelsC: number | null
 }
 
@@ -59,7 +58,7 @@ interface Row extends core.HourUVValues {
  */
 function rowsOf(raw: OpenMeteoResponse, clock: core.ForecastClock): Row[] {
   const { hourly } = raw
-  const uvOf = core.hourlyUV(hourly)
+  const valuesOf = core.hourlyValues(hourly)
   const seen = new Set<string>()
   const rows: Row[] = []
   hourly.time.forEach((time, index) => {
@@ -69,15 +68,12 @@ function rowsOf(raw: OpenMeteoResponse, clock: core.ForecastClock): Row[] {
     if (seen.has(key)) return
     seen.add(key)
     const cloud = hourly.cloudcover?.[index]
-    const rain = hourly.precipitation_probability?.[index]
     rows.push({
       date: at.date,
       hour: at.hour,
-      ...uvOf(index),
+      ...valuesOf(index),
       tempC: roundCelsius(hourly.temperature_2m?.[index]),
-      weatherCode: hourly.weathercode?.[index] ?? null,
       cloudCover: cloud == null ? null : Math.round(cloud),
-      rainChance: rain == null ? null : Math.min(100, Math.max(0, Math.round(rain))),
       feelsC: roundCelsius(hourly.apparent_temperature?.[index]),
     })
   })
@@ -85,33 +81,38 @@ function rowsOf(raw: OpenMeteoResponse, clock: core.ForecastClock): Row[] {
 }
 
 /**
- * One day's plannable hours (6:00-20:59, widened to every hour the sun is up,
- * core.plannableHours) with a known UV and temperature. Hours the provider left blank
- * are omitted rather than guessed, and the recommendation engine never bridges an
- * omitted hour, so unknown hours are never recommended.
+ * One day's hours with a known UV and temperature: the plannable ones (6:00-20:59,
+ * widened to every hour the sun is up, core.plannableHours) in `hourly`, the others in
+ * `night`, which only "now" reads. Hours the provider left blank are omitted rather than
+ * guessed, and the recommendation engine never bridges an omitted hour, so unknown hours
+ * are never recommended.
  */
-function daytimeHours(
-  rows: Row[],
-  dateStr: string,
-  plannable: core.PlannableHours,
-): HourlyForecast[] {
-  const hours: HourlyForecast[] = []
+function storedDay(rows: Row[], dateStr: string, plannable: core.PlannableHours): StoredDay {
+  const hourly: HourlyForecast[] = []
+  const night: NightHour[] = []
   for (const row of rows) {
-    if (row.date !== dateStr || !core.isPlannableHour(row, plannable)) continue
-    if (row.uv === null || row.tempC === null) continue
-    hours.push({
-      date: row.date,
+    if (row.date !== dateStr || row.uv === null || row.tempC === null) continue
+    const hour: NightHour = {
       hour: row.hour,
-      ...core.skyHourFields(row),
+      uv: row.uv,
       tempC: row.tempC,
       condition: core.weatherLabel(row.weatherCode),
+    }
+    if (!core.isPlannableHour(row, plannable)) {
+      night.push(hour)
+      continue
+    }
+    hourly.push({
+      date: row.date,
+      ...hour,
+      ...core.skyHourFields(row),
       cloudCover: row.cloudCover ?? undefined,
       // Rain and heat (weather-fit.ts); absent when the provider gave none.
       ...(row.rainChance !== null && { rainChance: row.rainChance }),
       ...(row.feelsC !== null && { feelsC: row.feelsC }),
     })
   }
-  return hours
+  return { dateStr, hourly, night }
 }
 
 /**
@@ -169,19 +170,59 @@ export function parseForecast(input: RawForecast, opts: ParseOptions = {}): Fore
   const timezone = resolveTimeZone(raw.timezone, opts.timeZone)
   const clock = core.forecastClock(raw)
   const rows = rowsOf(raw, clock)
-  const forecastDays: ForecastDay[] = core
+  const forecastDays = core
     .forecastDates(rows)
     .slice(0, days)
-    .map(dateStr => ({
-      dateStr,
-      hourly: daytimeHours(rows, dateStr, core.forecastPlannableHours(raw, dateStr)),
-    }))
+    .map(dateStr => storedDay(rows, dateStr, core.forecastPlannableHours(raw, dateStr)))
   return {
     timezone,
     fetchedAt,
     ...(raw.stale && { stale: true }),
     current: currentConditions(raw, rows, clock, timezone, fetchedAt),
     days: forecastDays,
+  }
+}
+
+/** Whether `day` has every hour of `old` from `from` on, with a clear-sky UV where it had one. */
+const knowsAsMuch = (day: StoredDay | undefined, old: StoredDay, from: number): boolean =>
+  old.hourly.every(
+    ({ hour, clearSkyUV }) =>
+      hour < from ||
+      day?.hourly.some(
+        h => h.hour === hour && (clearSkyUV === undefined || h.clearSkyUV !== undefined),
+      ),
+  )
+
+/**
+ * A new answer beside the last good forecast (`kept`), so a partly broken answer never
+ * leaves the app knowing less than it did. Throws, which counts as a failed refresh, when
+ * the answer has no hours for the rest of today, or fewer than `kept`. When only later days
+ * are short, those days stay as they were in `kept`, each whole (one day's hours never mix
+ * two forecasts) and with its own age.
+ */
+export function mergeForecast(
+  fresh: ForecastData,
+  kept: ForecastData | null,
+  now: ZonedNow = zonedNow(fresh.timezone),
+): ForecastData {
+  const days = new Map(fresh.days.map(day => [day.dateStr, day]))
+  const today = days.get(now.date)
+  let usable =
+    !!today?.hourly.length &&
+    [...today.hourly, ...(today.night ?? [])].some(h => h.hour >= now.hour)
+  if (kept?.timezone === fresh.timezone) {
+    for (const old of kept.days) {
+      const isToday = old.dateStr === now.date
+      if (old.dateStr < now.date || knowsAsMuch(days.get(old.dateStr), old, isToday ? now.hour : 0))
+        continue
+      if (isToday) usable = false
+      else days.set(old.dateStr, { fetchedAt: kept.fetchedAt, ...old })
+    }
+  }
+  if (!usable) throw new Error('Forecast is missing hours of today')
+  return {
+    ...fresh,
+    days: [...days.values()].sort((a, b) => (a.dateStr < b.dateStr ? -1 : 1)),
   }
 }
 
@@ -192,11 +233,16 @@ export function dayLabel(dateStr: string, today: string): string {
   return formatDate(dateStr, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
-/** The live reading while it is recent; afterwards the forecast for the current hour. */
-function currentAt(data: ForecastData, today: HourlyForecast[], now: ZonedNow): CurrentConditions {
+/**
+ * The live reading while it is recent; afterwards the forecast for the current hour, day or
+ * night, or null when the forecast has none. An expired reading is never "now".
+ */
+function currentAt(data: ForecastData, now: ZonedNow): CurrentConditions | null {
   if (now.epochMs - data.fetchedAt <= CURRENT_READING_MAX_AGE_MS) return data.current
-  const hour = today.find(h => h.hour === now.hour)
-  return hour ? { uv: hour.uv, tempC: hour.tempC, condition: hour.condition } : data.current
+  const today = data.days.find(day => day.dateStr === now.date)
+  const isNow = (h: NightHour) => h.hour === now.hour
+  const hour = today?.hourly.find(isNow) ?? today?.night?.find(isNow)
+  return hour ? { uv: hour.uv, tempC: hour.tempC, condition: hour.condition, forecast: true } : null
 }
 
 /**
@@ -212,19 +258,20 @@ export function forecastView(
 ): WeatherResponse {
   const forecast: DayWeather[] = data.days
     .filter(day => day.dateStr >= now.date)
-    .map(day => ({
-      ...day,
-      label: dayLabel(day.dateStr, now.date),
-      daylight: place ? core.daylightHours(place, day.dateStr, data.timezone) : null,
+    .map(({ dateStr, hourly, fetchedAt = data.fetchedAt }) => ({
+      dateStr,
+      hourly,
+      label: dayLabel(dateStr, now.date),
+      leadDays: daysBetween(zonedNow(data.timezone, fetchedAt).date, dateStr),
+      daylight: place ? core.daylightHours(place, dateStr, data.timezone) : null,
     }))
-  const today = forecast.find(day => day.dateStr === now.date)?.hourly ?? []
-  const tomorrow = forecast.find(day => day.dateStr === addDays(now.date, 1))?.hourly ?? []
+  const hoursOn = (date: string) => forecast.find(day => day.dateStr === date)?.hourly ?? []
   return {
     timezone: data.timezone,
     now,
-    current: currentAt(data, today, now),
-    today,
-    tomorrow,
+    current: currentAt(data, now),
+    today: hoursOn(now.date),
+    tomorrow: hoursOn(addDays(now.date, 1)),
     forecast,
   }
 }

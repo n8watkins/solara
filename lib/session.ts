@@ -3,23 +3,35 @@
 // the weather cache and per-account notification state. None of it may carry over
 // from one account to the next, whether the previous person signed out or their
 // session simply ended.
-import { clearTravel } from './travel-place'
+import { clearTravel, readTravel, travelOwner } from './travel-place'
 import { loadedFirebase } from './firebase'
 import { clearWeatherCache } from './cache'
-import { clearLocalNotificationState, disableNotifications } from './notifications'
+import { syncDeviceLanguage } from './device-language'
+import {
+  clearLocalNotificationState,
+  disableNotifications,
+  enableNotifications,
+  migrateLegacyNotificationToken,
+  notificationsEnabledLocally,
+} from './notifications'
 import { clearGuestData, loadGuestPrefs } from './guest'
-import { clearReplacedGuestPlan, replacedGuestPlan, saveReplacedGuestPlan } from './guest-replaced'
+import {
+  clearReplacedGuestPlan,
+  readReplacedGuestPlan,
+  replacedGuestPlan,
+  saveReplacedGuestPlan,
+} from './guest-replaced'
 import { createAccountPrefs, loadFirestorePrefs } from './account-prefs'
-import { clearLocalPrefs } from './local-prefs'
-import { clearPendingChanges } from './pending-changes'
+import { accountDeleted } from './deleted-account'
+import { clearLocalPrefs, saveLocalPrefs } from './local-prefs'
+import { clearPendingChanges, pendingChanges } from './pending-changes'
 import { loadLocalPrefs } from './prefs'
 import { ACCOUNT_OWNER_KEY } from './app-routes'
-import { adoptGuestVitaminDLog } from './vitamin-d-owner'
+import { adoptGuestVitaminDLog, clearVitaminDLog } from './vitamin-d-owner'
 import type { UserPreferences } from './types'
+import m from '@/messages/settings'
 
-// Part of the signed-in account code: the device's language on an account on Automatic.
-export { syncDeviceLanguage } from './device-language'
-// And what saves its changes and picks up other devices'.
+// Part of the signed-in account code: what saves its changes and picks up other devices'.
 export { startAccountSync } from './account-sync'
 
 /** Sign-out stopped because this device could not be unsubscribed from notifications. */
@@ -60,6 +72,69 @@ export function clearAccountData(): void {
   try {
     localStorage.removeItem(ACCOUNT_OWNER_KEY)
   } catch {}
+}
+
+/**
+ * Removes what this browser keeps of `uid`, an account the server says is gone (deleted on
+ * another device). Unlike clearAccountData, it leaves anything of a guest's or of another
+ * account's alone, since either may have used Solara here since. Never throws.
+ */
+export async function clearGoneAccount(uid: string): Promise<void> {
+  if (loadLocalPrefs()?.uid === uid) clearLocalPrefs()
+  if (pendingChanges(uid)) clearPendingChanges()
+  const { visit, notNow } = readTravel(travelOwner(uid))
+  if (visit || notNow.length) clearTravel()
+  if (readReplacedGuestPlan(uid)) clearReplacedGuestPlan()
+  clearVitaminDLog(uid)
+  if (readOwner() === uid) {
+    clearWeatherCache()
+    try {
+      localStorage.removeItem(ACCOUNT_OWNER_KEY)
+    } catch {}
+  }
+  await clearLocalNotificationState(uid).catch(error =>
+    console.error('Could not clear the deleted account notification state:', error),
+  )
+}
+
+/**
+ * After `uid`'s session ended without a sign-out here: clears its data when the account
+ * was deleted (clearGoneAccount). When the session only ended, or that cannot be told, the
+ * data stays for when the person signs back in.
+ */
+export async function clearIfDeleted(uid: string, refreshToken: string): Promise<void> {
+  if (readOwner() !== uid || !(await accountDeleted(refreshToken))) return
+  // Someone else may have signed in while the server was asked.
+  if (readOwner() === uid) await clearGoneAccount(uid)
+}
+
+/**
+ * What follows an account's load, once its plan shows: this browser's copy for the next
+ * start (lib/cached-account.ts), the language of its pushes, and this device's
+ * notifications. `savedLanguage` hears the device language if the account got a new one.
+ */
+export function accountOpened(
+  uid: string,
+  prefs: UserPreferences,
+  savedLanguage: (deviceLanguage: UserPreferences['deviceLanguage']) => void,
+): void {
+  saveLocalPrefs({ ...prefs, uid })
+  // On Automatic, the account keeps the language this device resolves, so its pushes are
+  // written in it; only when it changes, so the last device to open the app wins.
+  void syncDeviceLanguage(uid, prefs, savedLanguage)
+  if (prefs.tier === 'paid') {
+    refreshNotifications(uid).catch(err => console.error('Notification refresh failed:', err))
+  }
+}
+
+async function refreshNotifications(uid: string): Promise<void> {
+  await migrateLegacyNotificationToken(uid)
+  if (notificationsEnabledLocally(uid)) await enableNotifications(uid)
+}
+
+/** Said over the account's dashboard while the account itself cannot be read. */
+export function accountUnreachable(): string {
+  return m.accountUnreachable
 }
 
 /**
@@ -113,7 +188,8 @@ export type AccountLoadResult =
  * Loads the signed-in account's preferences. A brand-new account is created from the
  * guest plan kept in this browser (lib/guest.ts), else from setup answers left here
  * that were never tied to another account; with neither, the person goes through
- * setup. An account that already exists always keeps its own plan.
+ * setup. An account that already exists always keeps its own plan, and one that is gone
+ * though this browser has its copy (deleted on another device) leaves nothing behind.
  *
  * Once an account is ready, the guest plan is removed from this browser: it carried
  * over into a new account or gave way to an existing one, and either way no later
@@ -149,15 +225,20 @@ async function loadOrCreateAccount(
 ): Promise<AccountLoadResult> {
   await claimLocalData(uid)
   if (signedIn?.uid === uid) return { status: 'ready', prefs: signedIn }
+  // Asked first: a load running beside this one may keep the copy of an account just created.
+  const existed = loadLocalPrefs()?.uid === uid || !!pendingChanges(uid)
   const result = await loadFirestorePrefs(uid)
   if (result.status === 'error') return { status: 'error', stage: 'load', error: result.error }
   if (result.status === 'found') return { status: 'ready', prefs: result.prefs }
 
-  // Changes made to an account that is gone do not carry over to a new one.
-  clearPendingChanges()
+  if (existed) {
+    await clearGoneAccount(uid)
+    // Still signed in, and about to set the account up again.
+    writeOwner(uid)
+  }
   const guest = await loadGuestPrefs()
   const local = loadLocalPrefs()
-  const seed = guest ?? (local && (!local.uid || local.uid === uid) ? local : null)
+  const seed = guest ?? (local && !local.uid ? local : null)
   if (!seed) return { status: 'needs-onboarding' }
   try {
     return {

@@ -19,6 +19,7 @@ vi.mock('firebase/firestore', () => {
   const snapshot = (ref: Ref) => ({
     exists: () => mocks.users.has(ref.id),
     data: () => mocks.users.get(ref.id),
+    metadata: { fromCache: false },
   })
   const write = (ref: Ref, data: Record<string, unknown>) => {
     if (mocks.failWrites) throw new Error('permission-denied')
@@ -57,7 +58,7 @@ vi.mock('firebase/messaging', () => ({
 }))
 vi.mock('@/lib/firebase', async importOriginal => {
   const services = {
-    app: { kind: 'app' },
+    app: { kind: 'app', options: { apiKey: 'demo-key' } },
     db: { kind: 'db' },
     auth: {
       get currentUser() {
@@ -74,13 +75,20 @@ vi.mock('@/lib/firebase', async importOriginal => {
   }
 })
 
+import { ACCOUNT_OWNER_KEY } from '@/lib/app-routes'
 import { setCachedForecast } from '@/lib/cache'
 import { createAccountPrefs } from '@/lib/account-prefs'
 import { defaultPrefs, saveLocalPrefs } from '@/lib/local-prefs'
 import { GUEST_KEY, loadGuestPrefs, saveGuestPrefs } from '@/lib/guest'
 import { GUEST_REPLACED_KEY, readReplacedGuestPlan } from '@/lib/guest-replaced'
 import { PENDING_CHANGES_KEY, recordChanges } from '@/lib/pending-changes'
-import { SignOutBlockedError, loadAccountPrefs, signOutAndClear } from '@/lib/session'
+import {
+  SignOutBlockedError,
+  clearGoneAccount,
+  clearIfDeleted,
+  loadAccountPrefs,
+  signOutAndClear,
+} from '@/lib/session'
 import type { ForecastData, Location, UserPreferences } from '@/lib/types'
 import { VITAMIN_D_LOG_KEY, vitaminDLogKey } from '@/lib/vitamin-d-owner'
 
@@ -222,12 +230,71 @@ describe('switching accounts on one browser', () => {
     expect(storage.has(PENDING_CHANGES_KEY)).toBe(true)
   })
 
-  it('never carries changes made to an account that is gone over to a new one', async () => {
+  it('neither brings back an account that is gone nor keeps anything of it', async () => {
     await useSolaraAs(accountA)
+    storage.set(vitaminDLogKey('user-a'), logOf('a'))
+    storage.delete('solara_fcm_token')
     mocks.users.delete('user-a')
-    await expect(loadAccountPrefs('user-a')).resolves.toMatchObject({ status: 'ready' })
-    expect(mocks.users.get('user-a')).toMatchObject({ activities: [], savedLocations: [] })
-    expect(storage.has(PENDING_CHANGES_KEY)).toBe(false)
+    await expect(loadAccountPrefs('user-a')).resolves.toEqual({ status: 'needs-onboarding' })
+    expect(mocks.users.has('user-a')).toBe(false)
+    // Only who is signed in here, for the account they are about to set up again.
+    expect([...storage]).toEqual([[ACCOUNT_OWNER_KEY, 'user-a']])
+  })
+})
+
+describe('an account deleted on another device', () => {
+  const answers = (ok: boolean, body: unknown) =>
+    vi.mocked(fetch).mockResolvedValue({ ok, json: async () => body } as Response)
+  const asked = () =>
+    vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('securetoken'))
+
+  it('goes from this browser once the server says it is gone', async () => {
+    await useSolaraAs(accountA)
+    storage.set(vitaminDLogKey('user-a'), logOf('a'))
+    storage.delete('solara_fcm_token')
+    answers(false, { error: { code: 400, message: 'USER_NOT_FOUND' } })
+    await clearIfDeleted('user-a', 'token-a')
+    expect(asked()).toHaveLength(1)
+    expect(String(asked()[0]![1]?.body)).toBe('grant_type=refresh_token&refresh_token=token-a')
+    expect([...storage]).toEqual([])
+  })
+
+  it('stays when its session only ended, or nobody could say', async () => {
+    await useSolaraAs(accountA)
+    const before = storedText()
+    for (const message of ['TOKEN_EXPIRED', 'USER_DISABLED', 'INVALID_REFRESH_TOKEN']) {
+      answers(false, { error: { code: 400, message } })
+      await clearIfDeleted('user-a', 'token-a')
+    }
+    answers(true, { id_token: 'new' })
+    await clearIfDeleted('user-a', 'token-a')
+    vi.mocked(fetch).mockRejectedValue(new Error('offline'))
+    await clearIfDeleted('user-a', 'token-a')
+    expect(asked()).toHaveLength(5)
+    expect(storedText()).toBe(before)
+  })
+
+  it('is not asked about once another account has signed in, or it signed out', async () => {
+    await useSolaraAs({ ...accountA, uid: 'user-b' })
+    const before = storedText()
+    vi.mocked(fetch).mockClear()
+    await clearIfDeleted('user-a', 'token-a')
+    expect(asked()).toHaveLength(0)
+    expect(storedText()).toBe(before)
+  })
+
+  it("leaves a guest's and another account's data alone", async () => {
+    await useSolaraAs({ ...accountA, uid: 'user-b' })
+    storage.delete('solara_fcm_token')
+    saveGuestPrefs({ ...defaultPrefs(BOSTON), onboardingComplete: true })
+    storage.set(VITAMIN_D_LOG_KEY, logOf('guest'))
+    storage.set(vitaminDLogKey('user-b'), logOf('b'))
+    // Reading B's copy once writes it in today's shape.
+    await clearGoneAccount('user-c')
+    const before = storedText()
+    storage.set(vitaminDLogKey('user-a'), logOf('a'))
+    await clearGoneAccount('user-a')
+    expect(storedText()).toBe(before)
   })
 })
 
@@ -319,6 +386,7 @@ describe('a guest signing in', () => {
     skinType: 'olive',
     activities: [RUN],
     temperatureUnit: 'celsius',
+    language: 'es',
     onboardingComplete: true,
   }
 
@@ -336,6 +404,7 @@ describe('a guest signing in', () => {
         location: { city: 'Boston' },
         activities: [RUN],
         temperatureUnit: 'celsius',
+        language: 'es',
       },
     })
     expect(mocks.users.get('user-b')).toMatchObject({ activities: [RUN], tier: 'free' })

@@ -9,7 +9,8 @@ import m from './messages/core'
 export interface DayForecastView {
   today: readonly Pick<HourlyForecast, 'hour' | 'uv'>[]
   tomorrow: readonly Pick<HourlyForecast, 'hour' | 'uv'>[]
-  current: { uv: number }
+  /** The UV now, or null when the forecast does not say. */
+  current: { uv: number } | null
 }
 
 /** "today", "tomorrow" or "on Wed 17", for sentences about the selected day. */
@@ -52,7 +53,7 @@ export interface SunDown {
 }
 
 /**
- * Today's sun-down state: the live UV reads none and the sun is below the horizon,
+ * Today's sun-down state: the UV now reads none (or is unknown) and the sun is below the horizon,
  * before today's sunrise or after today's sunset at the place (`sun`, from
  * sun-times.ts). Null while the sun is up, even when its UV is still under 0.5 (a
  * low morning or evening sun, or heavy cloud; REVIEW6 L7). Without the sun's times (no
@@ -63,7 +64,7 @@ export function sunDown(
   nowHour: number,
   sun: SunPhase | null = null,
 ): SunDown | null {
-  if (weather.current.uv >= 0.5 || sun === 'up') return null
+  if ((weather.current?.uv ?? 0) >= 0.5 || sun === 'up') return null
   const returns = (from: number) => nextHourWhere(weather, from, uv => uv >= 0.5)
   // After today's sunset, UV can only come back tomorrow.
   if (sun) return { phase: sun, uvReturns: returns(sun === 'after-sunset' ? 24 : nowHour) }

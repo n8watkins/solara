@@ -1,12 +1,12 @@
 'use client'
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react'
-import { getCachedForecast, locationKey, setCachedForecast } from './cache'
-import { fetchForecast, forecastView } from './forecast'
+import { coversToday, getCachedForecast, locationKey, setCachedForecast } from './cache'
+import { fetchForecast, forecastView, mergeForecast } from './forecast'
 import { ForecastStore, type ForecastState } from './forecast-store'
+import { useOnline } from './offline'
 import { resolveTimeZone, zonedNow } from './time'
 import type { Location, WeatherResponse } from './types'
 import { useZonedNow } from './use-zoned-now'
-import m from '@/messages/dashboard'
 
 // The forecast data layer. lib/forecast-store.ts owns fetching: one request per
 // location at a time (the dashboard and calendar share it), the request is aborted
@@ -18,14 +18,19 @@ import m from '@/messages/dashboard'
 /** A forecast younger than this is shown without refetching. */
 export const FORECAST_STALE_MS = 30 * 60 * 1000
 
+/** Past this age the screens say from when the forecast is, also while a newer one loads. */
+export const OLD_FORECAST_MS = 24 * 60 * 60 * 1000
+
 /** The app's forecast store, persisting every forecast it fetches. */
 export function createForecastStore(): ForecastStore {
   return new ForecastStore({
     fetchForecast: async (location, signal) => {
-      const data = await fetchForecast(location, { signal })
-      // The proxy's earlier copy (data.stale) never replaces a newer forecast.
+      const answer = await fetchForecast(location, { signal })
+      // The proxy's earlier copy (answer.stale) never replaces a newer forecast.
       const kept = getCachedForecast(location.lat, location.lon)
-      if (kept && kept.fetchedAt > data.fetchedAt) return kept
+      if (kept && kept.fetchedAt > answer.fetchedAt) return kept
+      // Throws for an answer without usable hours: a failed refresh, never stored.
+      const data = mergeForecast(answer, kept)
       setCachedForecast(location.lat, location.lon, data)
       return data
     },
@@ -77,35 +82,24 @@ export function useForecast(location: Location | null | undefined) {
   return { ...state, refetch }
 }
 
-/**
- * What the screens say when the forecast does not load. The browser is online (offline,
- * nothing is requested), so the forecast service is the likely cause, not the person's
- * connection, and the store tries again every minute while the screen shows
- * (lib/forecast-store.ts errorRetryMs) (REVIEW8 QA L5).
- */
-export const FORECAST_ERROR = {
-  /** No forecast to show. */
-  get load() {
-    return m.forecastErrorLoad
-  },
-  /** The last forecast stays on screen. */
-  get refresh() {
-    return m.forecastErrorRefresh
-  },
-}
-
 export interface WeatherState {
-  /** The forecast as seen now in the location's zone, or null until one is loaded. */
+  /** The forecast as seen now in the location's zone, or null without one for today. */
   weather: WeatherResponse | null
-  /** True while the first forecast for the location is loading. */
+  /** True while there is no forecast to show and one is loading (offline, none is). */
   loading: boolean
-  /** A message when the last fetch failed (the last forecast, if any, stays on screen). */
-  error: string | null
+  /**
+   * The last fetch failed (the last forecast, if any, stays on screen). The browser is
+   * online (offline, nothing is requested), so the screens name the forecast service, not
+   * the person's connection, and the store tries again every minute while they show
+   * (lib/forecast-store.ts errorRetryMs) (REVIEW8 QA L5).
+   */
+  error: boolean
   /** When the forecast on screen was fetched (ms since the epoch); 0 without one. */
   updatedAt: number
   /**
-   * The forecast on screen is the proxy's earlier copy (ForecastData.stale), served
-   * while its upstream budget is spent; `updatedAt` says from when.
+   * The forecast on screen is over a day old (OLD_FORECAST_MS), or the proxy's earlier
+   * copy (ForecastData.stale), served while its upstream budget is spent; `updatedAt`
+   * says from when.
    */
   stale: boolean
   /** Fetch a fresh forecast now. */
@@ -122,7 +116,9 @@ export function useWeather(location: Location | null | undefined): WeatherState 
   const forecast = useForecast(location)
   const data = forecast.data
   const now = useZonedNow(resolveTimeZone(data?.timezone, location?.timezone))
-  const weather = data ? forecastView(data, now, location) : null
+  const online = useOnline()
+  // A forecast left on screen past its last day says nothing about today either.
+  const weather = data && coversToday(data, now.epochMs) ? forecastView(data, now, location) : null
   const fetchedDate = data ? zonedNow(data.timezone, data.fetchedAt).date : null
   const refetch = forecast.refetch
   useEffect(() => {
@@ -130,10 +126,10 @@ export function useWeather(location: Location | null | undefined): WeatherState 
   }, [fetchedDate, now.date, refetch])
   return {
     weather,
-    loading: !weather && forecast.pending && !!location,
-    error: forecast.error ? (weather ? FORECAST_ERROR.refresh : FORECAST_ERROR.load) : null,
+    loading: !weather && !forecast.error && online && !!location,
+    error: forecast.error,
     updatedAt: forecast.updatedAt,
-    stale: !!data?.stale,
+    stale: !!data?.stale || now.epochMs - forecast.updatedAt > OLD_FORECAST_MS,
     refresh: refetch,
   }
 }
