@@ -45,8 +45,8 @@ Each planned activity says whether it fits the burn time, and what makes it fit 
 
 - The sunscreen timer's "How much sunscreen?" disclosure: today's SPF advice, the whole-body amount, the teaspoon rule and when to reapply.
 - The sunscreen timer's disclosure also names what else to wear at today's UV.
-  When its UV is the clear sky's the line says so ("under a clear sky, UV can reach 10.8"), since the briefing beside it names the forecast's peak, which can be lower; "Even under a clear sky, UV peaks at 2.2" needs the clear sky's UV for every hour of the day.
-  With hours missing in the middle of the day, a low peak may not be the day's own, so the lines give the rule for any day instead (`lib/sunscreen-guide.ts`).
+  When its UV is the clear sky's the line says so ("under a clear sky, UV can reach 10.8"), since the briefing beside it names the forecast's peak, which can be lower; "Even under a clear sky, UV peaks at 2.2" needs the clear sky's UV for every hour the forecast has.
+  Without every hour from 10am to 4pm, one of which has the day's highest UV, a low peak may not be the day's own, so the lines give the rule for any day instead (`lib/sunscreen-guide.ts`).
 - The "No forecast yet" screen: the advice for a very high UV (SPF 50+, what to wear, when to reapply), as there is no UV to judge by.
 - Each activity card's "Sunscreen" row ("about 5 tsp for face, arms, legs"), when the activity is planned for UV 3 or more or its slot needs sunscreen to fit.
 - Each activity card's fit line, in its recommended slot (or on the card when the slot is on the calendar or there is only a best window): "Fits without sunscreen: you'd burn in about 1 h 10 min." (under UV 3), "Use SPF 30+ at this UV: without it you'd burn in about 1 h 10 min.", "Fits with SPF 50+, reapplied every 2 h: without it you'd burn in about 38 min.", "Too long even with SPF 50+ (you'd burn in about 1 h 35 min): split it, or move it to 5pm-5:45pm."
@@ -54,7 +54,8 @@ Each planned activity says whether it fits the burn time, and what makes it fit 
 - Calendar events made from a plan (the .ics download, Google Calendar bookings, the prefilled Google Calendar links and the calendar feed): the card's sentence, worked out for the event's own start and the same skin type, as the event is read without the card, but never another time to move to.
   Then the start it is for, since an event can be moved ("This is for a start at 7pm."), or the starts that need no more ("Flexible: any start from 4pm to 7pm needs no more protection than this.").
   The feed starts an activity at the beginning of its best window, which is not always the card's slot.
-- The starts a card offers ("Could start anytime 4pm–7pm") and those an event names are only the ones that need no more protection than the slot (`startsLikeSlot` in `packages/core/src/next-slot.ts`): the plan's UV limit alone, up to UV 10 with sunscreen, would also offer starts that are too long even with SPF 50+.
+- The starts a card offers ("Could start anytime 4pm–7pm") and those an event names are only the ones that need no more protection than the slot (`startsLikeSlot` in `packages/core/src/next-slot.ts`): the same sunscreen as often, and the same cover (a shirt, a hat and sunglasses from UV 3, shade too from 8).
+  The plan's UV limit alone, up to UV 11 with sunscreen, would also offer starts that are too long even with SPF 50+.
 - The daily briefing and the Pro morning alert, after the lowest-UV window, only when its activity needs sunscreen or is too long; and the briefing's advice line.
 - The free daily UV push: "Sunscreen, a hat, sunglasses and shade while the UV is moderate or higher."
 - Settings, Sun profile: the SPF rule for the chosen skin type, what else to wear from UV 3 and 8, and the whole-body amount.

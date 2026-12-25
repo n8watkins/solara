@@ -11,7 +11,7 @@ import {
 import type { HourlyForecast, SafeActivityWindow } from './forecast-days'
 import type { Activity } from './prefs'
 import type { BurnFit } from './sun-safety'
-import { burnFitText } from './sunscreen'
+import { burnFitText, sunGearText } from './sunscreen'
 
 /** A 6am-8pm day: low UV in the morning and evening, high at midday. */
 function day(uvByHour: (h: number) => number = h => (h <= 10 || h >= 17 ? 2 : 9)) {
@@ -221,6 +221,17 @@ describe('planActivityDay and the starts it offers', () => {
     expect(first).toMatchObject({ start: 16, earliestStart: 16, latestStart: 19 })
   })
 
+  it('stops where shade is called for too, though the sunscreen stays the same', () => {
+    // Fair skin's SPF is 50+ from UV 3 up. By the sunscreen alone, starts at UV 9.6 were
+    // offered beside a slot at UV 5.8 or 3.4 as needing no more protection.
+    const short: Activity = { ...tennis, durationMins: 30, preferredHours: { from: 9, to: 17 } }
+    const late = planActivityDay(hourly, { ...short, timePreference: 'latest' }, 'fair').slot
+    // UV 7.7 at 3pm counts as 8.
+    expect(late).toMatchObject({ start: 16.5, earliestStart: 16, latestStart: 16.5 })
+    const early = planActivityDay(hourly, short, 'fair').slot
+    expect(early).toMatchObject({ start: 9, earliestStart: 9, latestStart: 11.5 })
+  })
+
   it('offers every start that needs no more protection than the slot, and no other', () => {
     /** What a fit asks for: its sunscreen, as often, or a shorter session. */
     const asks = (fit: BurnFit) =>
@@ -241,7 +252,9 @@ describe('planActivityDay and the starts it offers', () => {
             const fit = slotFit(hourly, activity, { start: other, end: other + length }, skin)
             const noMore =
               fit.uv <= plan.fit!.uv ||
-              (asks(fit) === asks(plan.fit!) && fit.verdict !== 'too-long')
+              (asks(fit) === asks(plan.fit!) &&
+                sunGearText(fit.uv) === sunGearText(plan.fit!.uv) &&
+                fit.verdict !== 'too-long')
             const inRange = other >= earliestStart && other <= latestStart
             if (inRange) expect(noMore, `${skin} ${durationMins} ${other}`).toBe(true)
             // The start just outside the range needs more.

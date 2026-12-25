@@ -59,7 +59,7 @@ export default {
   fitAtStart: start =>
     `${punto(`Esto vale si empiezas a ${las(start)}`)} A otra hora puedes necesitar más protección.`,
   fitAtStarts: (from, to) =>
-    `Flexible: si empiezas entre ${las(from)} y ${las(to)} no necesitas más protección que esta. A otra hora puedes necesitar más.`,
+    `Flexible: si empiezas entre ${las(from)} y ${las(to)}, no necesitas más protección que esta. A otra hora puedes necesitar más.`,
 } satisfies Translation<typeof sunscreen>
 
 export const needsReview: (keyof typeof sunscreen)[] = [

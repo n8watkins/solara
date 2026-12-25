@@ -132,13 +132,15 @@ const sunscreenFor = (fit: BurnFit) =>
 
 /**
  * Whether an activity needs no more protection at one UV (`fit`) than at another (`than`):
- * the same sunscreen as often, or none. Too long even with sunscreen, only a UV no higher
- * will do, since every higher one calls for a shorter session.
+ * the same sunscreen as often, or none, and nothing more to wear (sunSafetyLevel: shade as
+ * well from UV 8, where a fair skin's SPF stays the same). Too long even with sunscreen,
+ * only a UV no higher will do, since every higher one calls for a shorter session.
  */
 export function needsNoMore(fit: BurnFit, than: BurnFit): boolean {
   return (
     fit.uv <= than.uv ||
     (fit.verdict !== 'too-long' &&
+      sunSafetyLevel(fit.uv) === sunSafetyLevel(than.uv) &&
       sunscreenFor(fit) === sunscreenFor(than) &&
       fit.reapplyMins === than.reapplyMins)
   )

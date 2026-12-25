@@ -318,7 +318,7 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `tooLongMove` | Too long even with SPF {1}+ (you'd burn in about {2}): split it, or move it to {3}. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo o muévelo a {3}. |  |
 | `tooLongSplit` | Too long even with SPF {1}+ (you'd burn in about {2}): split it into shorter sessions. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo en sesiones más cortas. |  |
 | `fitAtStart` | This is for a start at {1}. At another time you may need more protection. | Esto vale si empiezas a las {1}. A otra hora puedes necesitar más protección. |  |
-| `fitAtStarts` | Flexible: any start from {1} to {2} needs no more protection than this. At another time you may need more. | Flexible: si empiezas entre las {1} y las {2} no necesitas más protección que esta. A otra hora puedes necesitar más. |  |
+| `fitAtStarts` | Flexible: any start from {1} to {2} needs no more protection than this. At another time you may need more. | Flexible: si empiezas entre las {1} y las {2}, no necesitas más protección que esta. A otra hora puedes necesitar más. |  |
 
 184 messages to review.
 

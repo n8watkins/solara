@@ -161,7 +161,7 @@ describe('fitStartText', () => {
     expect(lines).toEqual([
       'Esto vale si empiezas a la 1\u00a0p.m. A otra hora puedes necesitar más protección.',
       'Esto vale si empiezas a las 5:45. A otra hora puedes necesitar más protección.',
-      'Flexible: si empiezas entre las 11\u00a0a.m. y la 1\u00a0p.m. no necesitas más protección que esta. A otra hora puedes necesitar más.',
+      'Flexible: si empiezas entre las 11\u00a0a.m. y la 1\u00a0p.m., no necesitas más protección que esta. A otra hora puedes necesitar más.',
     ])
   })
 })

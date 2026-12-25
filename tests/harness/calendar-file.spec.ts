@@ -99,11 +99,14 @@ for (const lang of ['en', 'es'] as const) {
       .getByRole('button', { name: /^Hiking,/ })
       .first()
       .click()
-    expect(await details(page.getByTestId('calendar-sheet').locator(google))).toMatch(
+    const sheet = await details(page.getByTestId('calendar-sheet').locator(google))
+    expect(sheet).toMatch(
       lang === 'en'
         ? /\nToo long even with SPF\s50\+ .* This is for a start at \S+\. At another time/
         : /\nDura demasiado aun con FPS\s50\+ .* Esto vale si empiezas a las? .* A otra hora/,
     )
+    // In Spanish the window ends in "p.m.", whose period ends the sentence too.
+    expect(sheet).not.toContain('..')
     expect(capture.pageErrors).toEqual([])
   })
 }

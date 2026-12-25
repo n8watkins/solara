@@ -154,7 +154,7 @@ describe('buildEventDescription', () => {
   })
 
   it('offers no start that needs more protection than the event says', () => {
-    // A plan with sunscreen allows up to UV 10, so its window starts hours before the slot
+    // A plan with sunscreen allows up to UV 11, so its window starts hours before the slot
     // recommended in it. The event once offered 4pm (UV 8) beside "Fits without sunscreen",
     // which was true at 7pm only.
     const day = (uvs: Record<number, number>) => ({
@@ -218,7 +218,7 @@ describe('buildEventDescription', () => {
     expect(lines[1]).toMatch(/^UV máximo de 7\.8 hacia la 1\sp\.m\.$/)
     expect(lines[2]).toMatch(/^Hazlo con FPS\s50\+: sin él te quemarías en unos \d+\smin\.$/)
     expect(lines[3]).toMatch(
-      /^Flexible: si empiezas entre las 5\sp\.m\. y las 8\sp\.m\. no necesitas más protección que esta\. A otra hora puedes necesitar más\.$/,
+      /^Flexible: si empiezas entre las 5\sp\.m\. y las 8\sp\.m\., no necesitas más protección que esta\. A otra hora puedes necesitar más\.$/,
     )
   })
 })

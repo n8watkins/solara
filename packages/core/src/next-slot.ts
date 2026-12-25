@@ -153,7 +153,7 @@ export function slotFit(
  * The slot's range of starts, cut to those from which the activity needs no more protection
  * than in the slot (sun-safety.ts needsNoMore): the ones to offer beside its advice
  * (slotFit). recommendSlot's own range is where the plan's UV limit holds, and with
- * sunscreen that can be UV 10.
+ * sunscreen that can be UV 11.
  */
 export function startsLikeSlot(
   hourly: HourlyForecast[],

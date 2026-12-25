@@ -1094,13 +1094,16 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
 - *Calendar events give the card's sunscreen advice* for their own start and skin type (`slotFit` in `packages/core/src/next-slot.ts`): the .ics export, Google Calendar bookings, the prefilled Google Calendar links and the calendar feed.
   Each names the start it is for, as an event can be moved.
   Only a card's suggestion of a better time ("or move it to 6pm–8pm") stays on the card, as the event has its time.
-- *Only starts that need no more protection are offered* (`startsLikeSlot`), on the card and in the event: the plan's own UV limit, up to 10 with sunscreen, says nothing about how much protection a start needs.
-- *The sunscreen guide* names the clear sky only when its number is the clear sky's, and gives the rule for any day when hours are missing in the middle of a low one (`lib/sunscreen-guide.ts`).
+- *Only starts that need no more protection are offered* (`startsLikeSlot`), on the card and in the event: the same sunscreen as often, and the same cover (a shirt, a hat and sunglasses from UV 3, shade too from 8).
+  The plan's own UV limit, up to 11 with sunscreen, says nothing about how much protection a start needs.
+- *The sunscreen guide* names the clear sky only when its number is the clear sky's, and calls a day low only when it knows every hour from 10am to 4pm, one of which has the day's highest UV; otherwise it gives the rule for any day (`lib/sunscreen-guide.ts`).
 - *An imported event at another place* says when it has no forecast, instead of "Loading the forecast…" for as long as the service fails.
 - *At 320 px* "Best day this week" puts "Book" on a line of its own, where the UV pill lay over the time.
 - *Spanish:* the texts that were still in English in the app, and articles before the times in calendar events; the lint rule `solara/no-literal-ui-text` now also reads text chosen in code (`busy ? 'Saving' : ...`).
-- Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; before sunrise setup in Spanish says that the sun has set; and with midday missing from the forecast the briefing still calls the highest UV it knows the day's peak.
-- Left for the owner: a direct "right now" answer and a shorter setup, whose preview is item 61. Text that follows the browser's font size, with the 10 and 11 px labels, is #225.
+- Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; before sunrise setup in Spanish says that the sun has set.
+- Known limit, rare: when the forecast lacks today's midday hours and the device has no earlier copy to fill them from (item 59), the briefing takes the hours it knows for the day.
+  It then names their highest UV as the day's peak, and can say that UV stays low and that most people need little protection.
+- Left for the owner: a direct "right now" answer and a shorter setup, whose preview is item 61. The 10 and 11 px labels keep that size by default and grow with the person's font size (item 62).
 - Not tested: Safari and Firefox, Windows high contrast on a real PC, real screen readers.
 - Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `tests/harness/events.spec.ts`, `tests/harness/uv-gaps.spec.ts`, `tests/harness/dashboard-polish.spec.ts`, `tests/harness/dialogs.spec.ts`, `packages/core/src/next-slot.test.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts`, `lib/sunscreen-guide.test.ts` and `functions/test/feed-sun.test.js`.
 

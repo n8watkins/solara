@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { withLocale } from '@solara/core/i18n'
+import coreEs from '@solara/core/messages/es/core'
 import { burnFitText } from '@solara/core/sunscreen'
 import { slotFit } from '@solara/core/next-slot'
+import activitiesEs from '@/messages/es/activities'
 import { gcalLink } from '@/lib/weather'
 import { gcalWindowLink } from '@/lib/calendar'
 import { slotAdvice } from '@/lib/slot-advice'
@@ -67,6 +70,30 @@ describe('gcalWindowLink', () => {
       details(gcalWindowLink(hike, window, '2026-06-15', 'America/Los_Angeles', advice))
     expect(said(null)).toMatch(/to 1pm assuming SPF 30\+\. .*not medical advice\.$/)
     expect(said(ADVICE)).toMatch(/to 1pm\. .*\nWhat the card says\.$/)
+  })
+
+  it('has one period after the end of the window, also in Spanish ("a 1 p.m.")', () => {
+    const window = { from: 10, to: 13, peakUV: 3 }
+    for (const advice of [ADVICE, null]) {
+      for (const sunscreen of [true, false]) {
+        const text = withLocale('es', { activities: activitiesEs, core: coreEs }, () =>
+          details(
+            gcalWindowLink(
+              { ...run, sunscreen },
+              window,
+              '2026-06-15',
+              'America/Los_Angeles',
+              advice,
+            ),
+          ),
+        )
+        expect(text).toMatch(
+          sunscreen && !advice
+            ? /de 10\sa\.m\. a 1\sp\.m\., suponiendo FPS\s30\+\. Programa/
+            : /de 10\sa\.m\. a 1\sp\.m\. Programa/,
+        )
+      }
+    }
   })
 })
 
