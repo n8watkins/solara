@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ImportedEvent } from '@solara/core/event-import'
+import { withLocale } from '@solara/core/i18n'
+import coreEs from '@solara/core/messages/es/core'
+import eventsEs from '@/messages/es/events'
 import { durationText, eventCardView, type EventCardInput } from './event-view'
 import { unitFormatters } from './units'
 import type { HourlyForecast, WeatherResponse } from './types'
@@ -68,6 +71,22 @@ describe('eventCardView', () => {
         'Sunscreen: apply 8:30am–8:45am, reapply at 11am and 1pm, and after swimming or heavy sweating.',
       later: null,
     })
+  })
+
+  it('gives each reapply time its own article in Spanish', () => {
+    const texts = { core: coreEs, events: eventsEs }
+    const sunscreen = (start: string, end: string) =>
+      withLocale('es', texts, () => eventCardView({ ...base, item: item(start, end) })).sunscreen
+    // 11am-2pm, 9am-12pm and 9am-2pm in Los Angeles, tomorrow.
+    expect(sunscreen('2026-06-16T18:00:00.000Z', '2026-06-16T21:00:00.000Z')).toMatch(
+      /vuelve a aplicarlo a la 1\sp\.m\., y después de nadar/,
+    )
+    expect(sunscreen('2026-06-16T16:00:00.000Z', '2026-06-16T19:00:00.000Z')).toMatch(
+      /vuelve a aplicarlo a las 11\sa\.m\., y después de nadar/,
+    )
+    expect(sunscreen('2026-06-16T16:00:00.000Z', '2026-06-16T21:00:00.000Z')).toMatch(
+      /vuelve a aplicarlo a las 11\sa\.m\. y a la 1\sp\.m\., y después de nadar/,
+    )
   })
 
   it('names the most sensitive person in group mode and applies the activity setting', () => {

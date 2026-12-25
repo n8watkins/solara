@@ -1,5 +1,5 @@
 'use client'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { CalendarDays, CalendarSync, ExternalLink, MapPin, X } from 'lucide-react'
 import clsx from 'clsx'
 import { stripInvisibleFormatting, type ImportedEvent } from '@solara/core/event-import'
@@ -85,13 +85,22 @@ export default function EventCard({
   const placeName = stripInvisibleFormatting(item.placeLabel)
   const where = stripInvisibleFormatting(item.where)
 
+  // The place the editor is saving, until another one is typed or searched for: then the
+  // editor stays open for that one.
+  const saving = useRef<Location | null>(null)
+
   async function choosePlace(place: Location) {
+    saving.current = place
     setPlaceError(null)
-    try {
-      await onSetPlace(item, place)
+    const saved = await onSetPlace(item, place).then(
+      () => true,
+      () => false,
+    )
+    if (saving.current !== place) return
+    if (saved) {
       setEditingPlace(false)
       setQuery('')
-    } catch {
+    } else {
       setPlaceError(m.couldNotSavePlace)
     }
   }
@@ -123,7 +132,7 @@ export default function EventCard({
             {view.badge?.value ?? '–'}
           </span>
           <span className="mt-1 text-[10px] leading-tight font-semibold">
-            {view.badge?.label ?? (view.later ? m.later : weather ? m.unknown : '…')}
+            {view.badge?.label ?? (view.later ? m.later : remote.loading ? '…' : m.unknown)}
           </span>
         </div>
         <div className="min-w-0 flex-1">
@@ -166,7 +175,9 @@ export default function EventCard({
 
       {(view.later || view.peak || view.burn || view.sunscreen || !weather) && (
         <div className="mt-2.5 flex flex-col gap-1 text-[12px] leading-[1.45] text-ink-2">
-          {!weather && <p className="text-ink-3">{m.loadingForecast}</p>}
+          {!weather && (
+            <p className="text-ink-3">{remote.loading ? m.loadingForecast : m.noForecastYet}</p>
+          )}
           {view.later && (
             <p>
               {view.later}.
@@ -210,8 +221,14 @@ export default function EventCard({
             ariaLabel={m.placeFor(title)}
             placeholder={m.searchCity}
             value={query}
-            onValueChange={setQuery}
-            onSearch={() => setPlaceError(null)}
+            onValueChange={value => {
+              saving.current = null
+              setQuery(value)
+            }}
+            onSearch={() => {
+              saving.current = null
+              setPlaceError(null)
+            }}
             onSelect={place => void choosePlace(place)}
             onMiss={missed}
             size="sm"

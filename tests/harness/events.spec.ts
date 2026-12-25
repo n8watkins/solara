@@ -8,26 +8,35 @@ import { HARNESS_MARKER, buildRawForecast } from './fixtures'
 // and Free, and an import from a picked .ics file with a place fixed by hand.
 // Screenshots and axe reports go to test-results/ui-harness/ like the other specs.
 
-/** Answers Open-Meteo: the fixture forecast for any place, and a place search. */
+const PLACES = [
+  {
+    name: 'San Diego',
+    admin1: 'California',
+    country: 'United States',
+    country_code: 'US',
+    latitude: 32.72,
+    longitude: -117.16,
+    timezone: 'America/Los_Angeles',
+  },
+  {
+    name: 'Reno',
+    admin1: 'Nevada',
+    country: 'United States',
+    country_code: 'US',
+    latitude: 39.53,
+    longitude: -119.81,
+    timezone: 'America/Los_Angeles',
+  },
+]
+
+/** Answers Open-Meteo: the fixture forecast for any place, and a search of PLACES. */
 function answerOpenMeteo(route: Route, url: URL): Promise<void> | false {
   if (url.origin === 'https://api.open-meteo.com') {
     return route.fulfill({ json: buildRawForecast() })
   }
   if (url.origin === 'https://geocoding-api.open-meteo.com') {
-    const name = url.searchParams.get('name') ?? ''
-    const results = /san diego/i.test(name)
-      ? [
-          {
-            name: 'San Diego',
-            admin1: 'California',
-            country: 'United States',
-            country_code: 'US',
-            latitude: 32.72,
-            longitude: -117.16,
-            timezone: 'America/Los_Angeles',
-          },
-        ]
-      : []
+    const name = (url.searchParams.get('name') ?? '').toLowerCase()
+    const results = PLACES.filter(place => name && place.name.toLowerCase().startsWith(name))
     return route.fulfill({ json: { results } })
   }
   return false
@@ -92,6 +101,82 @@ test('sample events on Pro: UV, burn, sunscreen and the place fix', async ({ pag
   // Remove one.
   await volleyball.getByRole('button', { name: 'Remove Beach volleyball with the office' }).click()
   await expect(cards(page)).toHaveCount(3)
+})
+
+test('the place fix can be cancelled while its search is still running', async ({
+  page,
+}, testInfo) => {
+  test.skip(!/light$/.test(testInfo.project.name), 'layout only')
+  let answer = () => {}
+  const held = new Promise<void>(resolve => {
+    answer = resolve
+  })
+  const capture = await preparePage(page, testInfo, (route, url) =>
+    url.hostname === 'geocoding-api.open-meteo.com'
+      ? held.then(() => route.abort())
+      : answerOpenMeteo(route, url),
+  )
+  await page.goto('/harness/?screen=dashboard&events=sample')
+  const event = page.getByRole('listitem', { name: 'Beach volleyball with the office' })
+  await event.getByRole('button', { name: 'Set the place' }).click()
+  const field = event.getByRole('combobox', { name: /^Place for/ })
+  await field.fill('San Diego')
+  await field.press('Enter')
+  await expect(event.getByRole('button', { name: 'Searching…' })).toBeVisible()
+  // "Searching…" once lay over the only way out, which a click cannot reach then.
+  await event.getByRole('button', { name: 'Cancel' }).click({ timeout: 3000 })
+  await expect(field).toHaveCount(0)
+  answer()
+  await page.waitForTimeout(300)
+  await expect(event.getByText('Using Los Angeles, California')).toBeVisible()
+  expect(capture.pageErrors).toEqual([])
+})
+
+test('the place fix stays open for a town typed while another is being saved', async ({
+  page,
+}, testInfo) => {
+  test.skip(!/light$/.test(testInfo.project.name), 'behavior only')
+  const capture = await preparePage(page, testInfo, answerOpenMeteo)
+  await page.goto('/harness/?screen=dashboard&events=sample&saves=slow')
+  const event = page.getByRole('listitem', { name: 'Beach volleyball with the office' })
+  await event.getByRole('button', { name: 'Set the place' }).click()
+  const field = event.getByRole('combobox', { name: /^Place for/ })
+  await field.fill('San Diego')
+  await event.getByRole('option', { name: /San Diego/ }).click()
+  await field.fill('Reno')
+  const status = page.getByTestId('events-status')
+  await expect(status).toHaveText('Place set to San Diego.')
+  await expect(field).toHaveValue('Reno')
+  await event.getByRole('option', { name: /Reno/ }).click()
+  await expect(status).toHaveText('Place set to Reno.')
+  await expect(event.getByText('Reno, Nevada')).toBeVisible()
+  await expect(field).toHaveCount(0)
+  expect(capture.pageErrors).toEqual([])
+})
+
+test('an event somewhere else says when it has no forecast, until one loads', async ({
+  page,
+}, testInfo) => {
+  test.skip(!/light$/.test(testInfo.project.name), 'words only')
+  let answering = false
+  const capture = await preparePage(page, testInfo, (route, url) =>
+    url.origin === 'https://api.open-meteo.com' && !answering
+      ? route.fulfill({ status: 503 })
+      : answerOpenMeteo(route, url),
+  )
+  await page.goto('/harness/?screen=dashboard&events=sample')
+  const picnic = page.getByRole('listitem', { name: 'Balboa Park picnic' })
+  await expect(picnic.getByText('Loading the forecast…')).toBeVisible()
+  // It once said so for as long as the service failed.
+  await expect(picnic.getByText('No forecast for this place yet.')).toBeVisible()
+  await expect(picnic.getByText('Loading the forecast…')).toHaveCount(0)
+
+  // The next try, a minute later, brings it.
+  answering = true
+  await page.clock.fastForward('01:05')
+  await expect(picnic.getByText(/^Peak UV/)).toBeVisible()
+  await expect(picnic.getByText('No forecast for this place yet.')).toHaveCount(0)
+  expect(capture.pageErrors).toEqual([])
 })
 
 test('sample events on Free: a later event says when its forecast starts', async ({

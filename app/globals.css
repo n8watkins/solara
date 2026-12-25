@@ -154,6 +154,16 @@
     scroll-padding-top: 112px;
   }
 
+  /* A menu that hangs from the sticky header, 41 to 47 px down. Scrolling the page never brings
+     its end into view, so one taller than the window scrolls inside itself. Its scroll padding
+     undoes the header's scroll margins (components/AppShell.tsx), as html's does. */
+  .header-menu {
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 120px 0 8px;
+  }
+
   body {
     background: var(--bg);
     color: var(--text);
@@ -541,6 +551,7 @@
       [aria-pressed='true'],
       [aria-current='true'],
       [aria-selected='true'],
+      .calendar-block[aria-expanded='true'],
       .segmented-option:has(input:checked),
       label:has(> .sr-only:checked)
     ) {

@@ -35,12 +35,16 @@ interface Props {
   busy?: boolean
   /** `sm` for the compact header panel. */
   size?: 'md' | 'sm'
+  /** The suggestions push down what follows instead of covering it: for a menu that scrolls,
+      which would cut a floating list off. */
+  inline?: boolean
   autoFocus?: boolean
 }
 
-/** The floating box under the field that holds the list or a message. */
-const POPUP =
-  'absolute inset-x-0 top-[calc(100%+4px)] z-[110] overflow-hidden rounded-[12px] border-[0.5px] border-line-strong bg-surface-card shadow-[0_8px_24px_rgba(0,0,0,0.15)]'
+/** The box under the field that holds the list or a message. */
+const BOX = 'overflow-hidden rounded-[12px] border-[0.5px] border-line-strong bg-surface-card'
+const FLOATING =
+  'absolute inset-x-0 top-[calc(100%+4px)] z-[110] shadow-[0_8px_24px_rgba(0,0,0,0.15)]'
 
 export default function PlaceSearch({
   id,
@@ -54,6 +58,7 @@ export default function PlaceSearch({
   onMiss,
   busy = false,
   size = 'md',
+  inline = false,
   autoFocus = false,
 }: Props) {
   const baseId = useId()
@@ -71,22 +76,23 @@ export default function PlaceSearch({
   if (busy && search.waiting) search.drop()
 
   const showList = open && suggestions.length > 0
-  const message = search.waiting
-    ? m.searching
-    : !open
-      ? null
-      : status === 'done' && suggestions.length === 0
-        ? m.noPlacesMatch(value.trim())
-        : status === 'error'
-          ? m.suggestionsUnavailable
-          : status === 'loading' && suggestions.length === 0
-            ? m.searching
-            : null
+  const message = !open
+    ? null
+    : status === 'done' && suggestions.length === 0
+      ? m.noPlacesMatch(value.trim())
+      : status === 'error'
+        ? m.suggestionsUnavailable
+        : status === 'loading' && suggestions.length === 0
+          ? m.searching
+          : null
   const activeIndex = showList && active < suggestions.length ? active : -1
-  // Screen readers hear how many places the list offers; the messages above are
-  // visible text inside a live region of their own.
-  const countAnnouncement =
-    showList && status === 'done' ? m.suggestionCount(suggestions.length) : ''
+  // Screen readers hear how many places the list offers and that "Go" is searching, which
+  // its button shows; the messages above are visible text inside a live region of their own.
+  const announcement = search.waiting
+    ? m.searching
+    : showList && status === 'done'
+      ? m.suggestionCount(suggestions.length)
+      : ''
 
   function choose(suggestion: PlaceSuggestion) {
     setOpen(false)
@@ -101,6 +107,9 @@ export default function PlaceSearch({
     if (!query) return
     setOpen(false)
     setActive(-1)
+    // Already searching for this text (typing drops the search): asking again would only
+    // start it over.
+    if (search.waiting) return
     onSearch()
     if (chosen) onSelect(chosen)
     // The same search the suggestions use, so it is usually answered from the cache.
@@ -115,8 +124,17 @@ export default function PlaceSearch({
         setOpen(true)
         if (suggestions.length === 0) return
         const last = suggestions.length - 1
-        if (event.key === 'ArrowDown') setActive(activeIndex >= last ? 0 : activeIndex + 1)
-        else setActive(activeIndex <= 0 ? last : activeIndex - 1)
+        const down = event.key === 'ArrowDown'
+        const next = down
+          ? activeIndex >= last
+            ? 0
+            : activeIndex + 1
+          : activeIndex <= 0
+            ? last
+            : activeIndex - 1
+        setActive(next)
+        // In a short window the list hangs below what is in view.
+        document.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest' })
         return
       }
       case 'Enter': {
@@ -144,6 +162,7 @@ export default function PlaceSearch({
   }
 
   const small = size === 'sm'
+  const box = clsx(BOX, inline ? 'mt-1' : FLOATING)
 
   return (
     <div className="relative">
@@ -184,11 +203,13 @@ export default function PlaceSearch({
           )}
           onClick={submit}
         >
-          {m.go}
+          {/* On the button and not in the box below the field, which would cover what is there
+              (an event's "Cancel") for as long as the search takes. */}
+          {search.waiting ? m.searching : m.go}
         </button>
       </div>
 
-      <div hidden={!showList} className={POPUP}>
+      <div hidden={!showList} className={box}>
         <ul
           id={listId}
           role="listbox"
@@ -238,7 +259,7 @@ export default function PlaceSearch({
         {!showList && message && (
           <p
             className={clsx(
-              POPUP,
+              box,
               'm-0 text-ink-2',
               small ? 'px-3 py-2 text-[12px]' : 'px-3.5 py-2.5 text-[13px]',
             )}
@@ -248,7 +269,7 @@ export default function PlaceSearch({
         )}
       </div>
       <span role="status" className="sr-only">
-        {countAnnouncement}
+        {announcement}
       </span>
     </div>
   )

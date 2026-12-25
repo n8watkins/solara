@@ -53,6 +53,18 @@ describe('fetchCurrentUV', () => {
     )
   })
 
+  it('shares a request still under way for the same place', async () => {
+    const place = { lat: -12.05, lon: -77.04 }
+    const fetchImpl = respond({ current: { uv_index: 5 } })
+    const twice = [fetchCurrentUV(place, fetchImpl), fetchCurrentUV(place, fetchImpl)]
+    await expect(Promise.all(twice)).resolves.toEqual([5, 5])
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    // Once answered, or for another place, it asks.
+    await fetchCurrentUV(place, fetchImpl)
+    await fetchCurrentUV({ lat: 59.91, lon: 10.75 }, fetchImpl)
+    expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
   it('accepts a UV of zero at night', async () => {
     await expect(
       fetchCurrentUV({ lat: 0, lon: 0 }, respond({ current: { uv_index: 0 } })),

@@ -142,7 +142,7 @@ export function eventCardView({
     ? timing.reapplyAt.length
       ? m.sunscreenReapplyAt(
           timeRange(time(timing.applyFrom), time(timing.applyBy)),
-          list(timing.reapplyAt.map(time)),
+          list(timing.reapplyAt.map(at => m.reapplyTime(time(at)))),
         )
       : m.sunscreenApply(timeRange(time(timing.applyFrom), time(timing.applyBy)))
     : null

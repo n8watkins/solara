@@ -29,6 +29,7 @@ export default {
   couldNotSavePlace: 'No se pudo guardar el lugar. Vuelve a intentarlo.',
   fromLinked: 'De un calendario vinculado',
   loadingForecast: 'Cargando el pronóstico…',
+  noForecastYet: 'Todavía no hay pronóstico para este lugar.',
   seeItNowPro: 'Míralo ahora con Pro',
   setPlace: 'Indicar el lugar',
   searchCity: 'Busca una ciudad…',
@@ -74,7 +75,7 @@ export default {
   placeFor: title => `Lugar de ${title}`,
   eventPageFor: title => `Página del evento ${title}`,
   later: 'Más adelante',
-  unknown: 'Desconocido',
+  unknown: 'Sin datos',
   fileTooLarge: 'Ese archivo pesa más de 1 MB. Exporta un rango de eventos más corto.',
   notCalendarFile:
     'Ese archivo no es un archivo de calendario (.ics). Usa “Agregar al calendario” o “Exportar” en la página del evento para obtener uno.',
@@ -111,8 +112,10 @@ export default {
     `Sin protección, ${who} podría quemarse en unos ${minutes}\u00a0min en el momento de UV máximo.`,
   burnOutlasts: (who, minutes, duration) =>
     `Sin protección, ${who} podría quemarse en unos ${minutes}\u00a0min en el momento de UV máximo; el evento dura ${duration}.`,
+  // Each time takes its own article: "a las 11 a.m. y a la 1 p.m.".
+  reapplyTime: time => `a ${las(time)}`,
   sunscreenReapplyAt: (apply, reapply) =>
-    `Protector solar: aplícalo ${apply}, vuelve a aplicarlo a las ${reapply}, y después de nadar o sudar mucho.`,
+    `Protector solar: aplícalo ${apply}, vuelve a aplicarlo ${reapply}, y después de nadar o sudar mucho.`,
   sunscreenApply: apply =>
     `Protector solar: aplícalo ${apply}; vuelve a aplicarlo después de nadar o sudar mucho.`,
   headsUpSourceFile: 'un archivo de calendario',

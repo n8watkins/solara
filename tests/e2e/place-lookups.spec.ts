@@ -198,6 +198,8 @@ test("setup: a city page's slow link does not replace a city picked meanwhile", 
   await page.waitForTimeout(500)
   await finishSetup(page)
   await expect(page.getByTestId('header-place-name')).toHaveText('Lima')
+  // Scripts fetched ahead may still be on their way through the route above.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('setup: a city can be typed while "Use my location" is still waiting', async ({ page }) => {
@@ -250,12 +252,49 @@ test('setup: a place search that never answers says so', async ({ page }) => {
   const field = await openSetup(page)
   await field.fill('Oslo')
   await field.press('Enter')
-  await expect(page.getByText('Searching…')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Searching…' })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Searching…' })).toBeAttached()
   await expect(page.locator('p[role="alert"]')).toHaveText(
     "Place search isn't answering right now. Try again in a moment, or use your location.",
   )
   await expect(page.getByText('Searching…')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeVisible()
+})
+
+test('setup: pressing "Go" again starts no wait over', async ({ page }) => {
+  const answerOslo = await fakePlaces(page)
+  const uv = gate()
+  await page.route('https://api.open-meteo.com/**', async route => {
+    await uv.opened
+    await route.fulfill({ json: buildRawForecast() })
+  })
+  const asked = { search: 0, uv: 0 }
+  page.on('request', request => {
+    if (request.url().includes('name=Oslo')) asked.search += 1
+    if (request.url().includes('current=uv_index')) asked.uv += 1
+  })
+  const field = await openSetup(page)
+  const pressAgain = async (name: string) => {
+    await field.press('Enter')
+    await page.getByRole('button', { name, exact: true }).click()
+    await page.getByRole('button', { name, exact: true }).press('Enter')
+    await page.waitForTimeout(400)
+  }
+  await field.fill('Oslo')
+  await field.press('Enter')
+  await expect(page.getByRole('button', { name: 'Searching…' })).toBeVisible()
+  await page.waitForTimeout(400)
+  const searches = asked.search
+  await pressAgain('Searching…')
+  expect(asked.search).toBe(searches)
+
+  // Then the UV there is on its way, and the picked town stays the one asked for.
+  await answerOslo()
+  await expect.poll(() => asked.uv).toBe(1)
+  await pressAgain('Go')
+  expect(asked).toEqual({ search: searches, uv: 1 })
+  uv.open()
+  await expect(page.getByRole('heading', { name: /UV index right now in/ })).toContainText('Oslo')
 })
 
 test('the place menu: closing it forgets its search, and later changes stay', async ({ page }) => {
@@ -284,19 +323,18 @@ test('the place menu: closing it forgets its search, and later changes stay', as
 
 test('the place menu: closing it forgets "Use my location" too', async ({ page }) => {
   const answerPosition = await slowPosition(page)
-  await fakePlaces(page)
   await openAsGuest(page)
   const place = page.getByTestId('header-place-name')
   await place.click()
   const menu = page.getByRole('dialog', { name: 'Places' })
   await menu.getByRole('button', { name: 'Use my location' }).click()
-  await menu.getByRole('combobox', { name: 'Add a city' }).fill('Lima')
-  await menu.getByRole('option', { name: /Lima/ }).click()
-  await expect(place).toHaveText('Lima')
+  await expect(menu.getByRole('button', { name: 'Detecting…' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
 
   await answerPosition()
-  await expect(place).toHaveText('Lima')
-  expect(await savedPlan(page)).toEqual({ skin: 'fair', home: 'Los Angeles', saved: ['Lima'] })
+  await expect(place).toHaveText('Los Angeles')
+  expect(await savedPlan(page)).toEqual({ skin: 'fair', home: 'Los Angeles', saved: [] })
 })
 
 test('Settings: a slow search does not replace the city picked after it', async ({ page }) => {
@@ -314,4 +352,29 @@ test('Settings: a slow search does not replace the city picked after it', async 
   await settings.getByRole('button', { name: 'Save settings' }).click()
   await expect(settings).toHaveCount(0)
   expect(await savedPlan(page)).toMatchObject({ home: 'Lima' })
+})
+
+test('Settings: a place asked for still arrives with another tab open', async ({ page }) => {
+  const answerPosition = await slowPosition(page)
+  const answerOslo = await fakePlaces(page)
+  await openAsGuest(page)
+  await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  const open = (name: string) => settings.getByRole('tab', { name }).click()
+
+  await open('Location')
+  await settings.getByRole('button', { name: 'Use current location' }).click()
+  await open('Display')
+  await expect(settings.getByRole('combobox', { name: 'Search a city' })).toHaveCount(0)
+  await answerPosition()
+  await open('Location')
+  await expect(settings.getByText('Paris, Ile-de-France')).toBeVisible()
+
+  await settings.getByRole('combobox', { name: 'Search a city' }).fill('Oslo')
+  await settings.getByRole('combobox', { name: 'Search a city' }).press('Enter')
+  await open('Display')
+  await answerOslo()
+  await settings.getByRole('button', { name: 'Save settings' }).click()
+  await expect(settings).toHaveCount(0)
+  expect(await savedPlan(page)).toMatchObject({ home: 'Oslo' })
 })

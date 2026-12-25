@@ -146,7 +146,7 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
           id={panelId}
           role="dialog"
           aria-labelledby={titleId}
-          className="absolute top-[calc(100%+6px)] right-0 z-100 w-72 max-w-[calc(100vw-32px)] rounded-[14px] border-[0.5px] border-line-strong bg-surface-card p-3 shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
+          className="header-menu absolute top-[calc(100%+6px)] right-0 z-100 w-72 max-w-[calc(100vw-32px)] rounded-[14px] border-[0.5px] border-line-strong bg-surface-card p-3 shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
         >
           <h2
             id={titleId}

@@ -26,6 +26,7 @@ export default defineMessages('events', {
   couldNotSavePlace: 'Could not save the place. Try again.',
   fromLinked: 'From a linked calendar',
   loadingForecast: 'Loading the forecast…',
+  noForecastYet: 'No forecast for this place yet.',
   seeItNowPro: 'See it now with Pro',
   setPlace: 'Set the place',
   searchCity: 'Search a city…',
@@ -116,6 +117,8 @@ export default defineMessages('events', {
     `Unprotected, ${who} could burn in about ${minutes}\u00a0min at the peak.`,
   burnOutlasts: (who: string, minutes: number, duration: string) =>
     `Unprotected, ${who} could burn in about ${minutes}\u00a0min at the peak; the event lasts ${duration}.`,
+  /** Each of the times `sunscreenReapplyAt` lists: "at 11am and 1pm". */
+  reapplyTime: (time: string) => `${time}`,
   sunscreenReapplyAt: (apply: string, reapply: string) =>
     `Sunscreen: apply ${apply}, reapply at ${reapply}, and after swimming or heavy sweating.`,
   sunscreenApply: (apply: string) =>

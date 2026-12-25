@@ -43,19 +43,23 @@ async function openWithShellWorker(page: Page) {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
 }
 
-/** Waits until the worker has stored the parts fetched soon after the page has loaded. */
-async function partsStored(page: Page) {
-  let before = 0
-  const settled = async () => {
-    const stored = await page.evaluate(async () => {
+/**
+ * Waits until the worker has stored the part that shows "No forecast yet", one of those
+ * fetched soon after the page has loaded.
+ */
+async function noForecastPartStored(page: Page) {
+  const stored = () =>
+    page.evaluate(async () => {
       const name = (await caches.keys()).find(key => key.startsWith('solara-static-'))
-      return name ? (await (await caches.open(name)).keys()).length : 0
+      if (!name) return false
+      const cache = await caches.open(name)
+      for (const request of await cache.keys()) {
+        const file = await cache.match(request)
+        if ((await file?.text())?.includes('forecast-unavailable')) return true
+      }
+      return false
     })
-    const same = stored > 0 && stored === before
-    before = stored
-    return same
-  }
-  await expect.poll(settled, { intervals: [1_000], timeout: 20_000 }).toBe(true)
+  await expect.poll(stored, { timeout: 20_000 }).toBe(true)
 }
 
 test('the app opens offline with the last forecast and when it was updated', async ({
@@ -90,7 +94,7 @@ test('offline without a cached forecast, the app says how to protect yourself un
   context,
 }) => {
   await openWithShellWorker(page)
-  await partsStored(page)
+  await noForecastPartStored(page)
   await context.setOffline(true)
   await page.evaluate(() => localStorage.removeItem('solara_forecast'))
   await page.reload()

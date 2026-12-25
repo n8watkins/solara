@@ -120,18 +120,35 @@ const proxyProvider: (() => Promise<ForecastProvider>) | null =
     ? async () => (await import('./forecast')).forecastProvider()
     : null
 
+/** The requests still under way, by place. */
+const underWay = new Map<string, Promise<number>>()
+
 /**
  * The UV index right now at `location`, rounded to one decimal. Rejects when
- * the provider fails or answers without a usable value.
+ * the provider fails or answers without a usable value. Asking again for a place still
+ * being asked for (pressing "Go" twice) shares its request, so no wait starts over.
  *
  * With the forecast proxy on, it asks the proxy for the app's forecast (the commercial
  * API, decision D5; the proxy serves only that request), which also warms the cache
  * the dashboard reads next. Otherwise Open-Meteo's free API, for the current UV only.
  */
-export async function fetchCurrentUV(
+export function fetchCurrentUV(
   location: Pick<Location, 'lat' | 'lon'>,
   fetchImpl?: typeof fetch,
   provider: (() => Promise<ForecastProvider>) | null = proxyProvider,
+): Promise<number> {
+  const key = `${location.lat},${location.lon}`
+  const asked = underWay.get(key)
+  if (asked) return asked
+  const asking = requestCurrentUV(location, fetchImpl, provider).finally(() => underWay.delete(key))
+  underWay.set(key, asking)
+  return asking
+}
+
+async function requestCurrentUV(
+  location: Pick<Location, 'lat' | 'lon'>,
+  fetchImpl: typeof fetch | undefined,
+  provider: (() => Promise<ForecastProvider>) | null,
 ): Promise<number> {
   const data = provider
     ? await fetchServedForecast(

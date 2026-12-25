@@ -36,6 +36,10 @@ interface Props {
 export default function PreferencesModal({ prefs, onSave, onClose, initialTab, user }: Props) {
   const id = useId()
   const [tab, setTab] = useState<SettingsTab>(initialTab || 'general')
+  // Location stays once opened, only hidden: a place looked up there can take a while, and
+  // its answer still counts while another tab is open.
+  const [locationOpened, setLocationOpened] = useState(tab === 'location')
+  if (tab === 'location' && !locationOpened) setLocationOpened(true)
   // The plan as Settings opened on it: another device's change may arrive meanwhile.
   const [opened, setOpened] = useState(prefs)
   const [draft, setDraft] = useState(() => settingsDraftFrom(opened))
@@ -127,11 +131,13 @@ export default function PreferencesModal({ prefs, onSave, onClose, initialTab, u
                 }
               />
             )}
-            {tab === 'location' && (
-              <LocationSettings
-                location={draft.location}
-                onChange={location => update({ location })}
-              />
+            {locationOpened && (
+              <div hidden={tab !== 'location'}>
+                <LocationSettings
+                  location={draft.location}
+                  onChange={location => update({ location })}
+                />
+              </div>
             )}
             {tab === 'account' && (
               <AccountSettings

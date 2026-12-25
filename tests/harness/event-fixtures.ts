@@ -97,11 +97,11 @@ export function buildFeedEvent(): ImportedEvent {
  * An EventsStore that keeps everything in memory and notifies subscribers at once. It
  * applies the per-account cap like the Firestore store; `pastStored` adds that many
  * stored events which have already ended (they count, but are not listed), so a
- * harness page can show an account at the cap.
+ * harness page can show an account at the cap. `saveMs` is how long a save takes.
  */
 export function createMemoryEventsStore(
   initial: ImportedEvent[] = [],
-  { pastStored = 0 }: { pastStored?: number } = {},
+  { pastStored = 0, saveMs = 0 }: { pastStored?: number; saveMs?: number } = {},
 ): EventsStore {
   let items = new Map(initial.map(item => [item.key, item]))
   let past = pastStored
@@ -121,6 +121,7 @@ export function createMemoryEventsStore(
       return () => listeners.delete(onChange)
     },
     async save(_uid, records) {
+      if (saveMs) await new Promise(resolve => setTimeout(resolve, saveMs))
       const { fit, refused } = fitToCap(
         records,
         r => r.key,

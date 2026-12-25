@@ -21,6 +21,7 @@
 //   events = none (default) | sample | full: in-memory imported events (see
 //            event-fixtures.ts; full is the sample in an account at the per-account cap);
 //            signed-in screens always get the in-memory store, empty by default
+//   saves  = slow: saving an event takes two seconds, as on a slow connection
 //   links  = none (default) | sample: in-memory linked calendars (subscription-fixtures.ts)
 //            and one event from a linked calendar; shown with ?subscriptions=on, which
 //            stands in for NEXT_PUBLIC_EVENTS_SUBSCRIPTIONS_ENABLED
@@ -145,6 +146,7 @@ function readParams() {
         .filter(([id, name]) => id && name),
     ),
     events: (['sample', 'full'] as const).find(v => v === params.get('events')) ?? null,
+    saveMs: params.get('saves') === 'slow' ? 2000 : 0,
     links: params.get('links') === 'sample',
     google: (['connected', 'many'] as const).find(v => v === params.get('google')) ?? null,
     outlook: params.get('outlookcal') === 'connected',
@@ -170,7 +172,7 @@ export default function HarnessApp() {
     createMemoryOutlookLinkStore(readParams().outlook ? buildOutlookLink() : null),
   )
   const [events] = useState(() => {
-    const { events: kind, links: withLinks, google, outlook } = readParams()
+    const { events: kind, saveMs, links: withLinks, google, outlook } = readParams()
     const sample = [
       ...(kind ? buildEvents() : []),
       ...(withLinks ? [buildFeedEvent()] : []),
@@ -179,7 +181,7 @@ export default function HarnessApp() {
     ]
     // "full": the sample plus enough past events to reach the per-account cap.
     const pastStored = kind === 'full' ? IMPORTED_EVENT_LIMITS.maxStored - sample.length : 0
-    return createMemoryEventsStore(sample, { pastStored })
+    return createMemoryEventsStore(sample, { pastStored, saveMs })
   })
   return (
     <ForecastStoreProvider value={forecasts}>
