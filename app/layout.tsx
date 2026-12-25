@@ -90,7 +90,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <ThemeInit />
         {children}
-        <footer className="bg-surface px-4 py-5 text-center text-[12px] text-ink-3">
+        {/* Never the browser's scroll anchor: while a screen is loading it is the only thing
+        that stays, and the page would follow it to the bottom as the content arrives. */}
+        <footer className="bg-surface px-4 py-5 text-center text-[12px] text-ink-3 [overflow-anchor:none]">
           <StaticLink href={PRIVACY} text={staticText.footerPrivacy} className="text-inherit" />
           <span aria-hidden="true"> · </span>
           <StaticLink href={TERMS} text={staticText.footerTerms} className="text-inherit" />

@@ -28,7 +28,7 @@ interface Props {
   view: AppView
   /** Shows the Dashboard / Calendar tabs. Omit to hide them. */
   onViewChange?: (view: AppView) => void
-  /** On arrival, starts at the top with focus on the page's heading, when the screen before it held the focus. */
+  /** On arrival, starts at the top with focus on the page's heading: it replaced another screen. */
   focusHeading?: boolean
   children: ReactNode
   /** Rendered after the main column, outside it (dev panels, modals). */
