@@ -102,6 +102,34 @@ describe('parseForecast', () => {
     expect(parseForecast({ ...rawPayload(2), fetchedAt }, { fetchedAt: NOW_MS })).toEqual(fresh)
   })
 
+  it("keeps the provider's time only when the device's clock was far ahead of it", () => {
+    const HOUR = 3_600_000
+    const payload = rawPayload(1)
+    const current = { ...payload.current, time: '2026-06-15T07:00' }
+    const raw = { ...payload, utc_offset_seconds: -7 * 3600, current }
+    const providerTime = Date.parse('2026-06-15T07:00:00-07:00')
+    for (const ahead of [HOUR + 60_000, 3 * HOUR, 48 * HOUR]) {
+      const fetchedAt = providerTime + ahead
+      expect(parseForecast(raw, { fetchedAt })).toMatchObject({ fetchedAt, providerTime })
+    }
+    // The reading itself can be an hour old on a right clock, and a clock can be slow.
+    for (const ahead of [HOUR, 0, -3 * HOUR]) {
+      const parsed = parseForecast(raw, { fetchedAt: providerTime + ahead })
+      expect(parsed).not.toHaveProperty('providerTime')
+    }
+    // An answer that does not say when, and the proxy's earlier copy, which has its own time.
+    const proxyTime = new Date(providerTime + HOUR / 2).toISOString()
+    for (const answer of [
+      payload,
+      { ...raw, utc_offset_seconds: undefined },
+      { ...raw, current: { ...current, time: 'soon' } },
+      { ...raw, stale: true as const, fetchedAt: proxyTime },
+    ]) {
+      const parsed = parseForecast(answer, { fetchedAt: providerTime + 3 * HOUR })
+      expect(parsed).not.toHaveProperty('providerTime')
+    }
+  })
+
   it('limits to `days`', () => {
     expect(parseForecast(rawPayload(10), { days: 3 }).days).toHaveLength(3)
   })

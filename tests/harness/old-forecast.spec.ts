@@ -17,8 +17,8 @@ const OFFLINE = "Object.defineProperty(Navigator.prototype, 'onLine', { get: () 
 
 interface Visit {
   at: number
-  /** The provider's answer: a forecast, or null when it fails. */
-  answer?: Raw | null
+  /** The provider's answer: a forecast (or what gives it at each request), or null when it fails. */
+  answer?: Raw | (() => Raw | null) | null
   offline?: boolean
   spanish?: boolean
 }
@@ -39,8 +39,9 @@ async function visit(
     (route, url) => {
       if (url.hostname !== 'api.open-meteo.com') return false
       requests.count++
-      return answer
-        ? route.fulfill({ contentType: 'application/json', body: JSON.stringify(answer) })
+      const raw = typeof answer === 'function' ? answer() : answer
+      return raw
+        ? route.fulfill({ contentType: 'application/json', body: JSON.stringify(raw) })
         : route.fulfill({ status: 503, body: 'down' })
     },
     { at },
@@ -116,6 +117,185 @@ test.describe('an old live reading is never "now"', () => {
     await expect(page.getByTitle(/Current UV index/)).toHaveCount(0)
     await captureScreen(page, testInfo, capture, { name: 'old-forecast-gap', fullPage: false })
   })
+})
+
+/** What Open-Meteo answers at `at`, dated by its own clock as it does: in steps of 15 minutes. */
+function answerAt(at: number): Raw {
+  const step = HOUR / 4
+  const offset = -7 * HOUR
+  const time = new Date(Math.floor(at / step) * step + offset).toISOString().slice(0, 16)
+  const raw = buildRawForecast(at)
+  return { ...raw, utc_offset_seconds: offset / 1000, current: { ...raw.current, time } }
+}
+
+// The device's clock is 3 h 30 min fast while the forecast loads: it really is 7am, but a page
+// left open has it as fetched at 10:30am (the stored copy goes by the provider's time, 7am).
+// Then the clock is put right.
+test.describe("a clock that was fast never keeps an old reading as 'now'", () => {
+  const FAST = 3.5 * HOUR
+  const AT_7AM = '0.6'
+  /** 9:30am, on a clock that is right again: for a page left open, before the fetch. */
+  const RIGHTED = NOW_MS - HOUR
+  /** 10:45am, on a clock that is right again: for a page left open, 15 minutes after it. */
+  const LATER = NOW_MS + HOUR / 4
+
+  async function fetchedWithFastClock(context: BrowserContext, testInfo: TestInfo) {
+    const { page } = await visit(context, testInfo, { at: NOW_MS, answer: answerAt(NOW_MS - FAST) })
+    await expect(readout(page)).toContainText(AT_7AM)
+    await page.close()
+  }
+
+  for (const { name, at, uv } of [
+    { name: 'before the time it was dated', at: RIGHTED, uv: '5.0' },
+    { name: 'after the time it was dated', at: LATER, uv: '7.5' },
+  ]) {
+    test(`opened again online ${name}, it loads a new forecast`, async ({ context }, testInfo) => {
+      test.skip(testInfo.project.name.endsWith('dark'), 'logic check')
+      await fetchedWithFastClock(context, testInfo)
+      const { page, requests } = await visit(context, testInfo, { at, answer: answerAt(at) })
+      await expect.poll(() => requests.count).toBe(1)
+      await expect(readout(page)).toContainText(uv)
+      await expect(readout(page)).toContainText('now')
+      await expect(page.getByText(/Showing the forecast/)).toHaveCount(0)
+    })
+  }
+
+  for (const { name, at, says } of [
+    { name: 'before the time it was dated', at: RIGHTED, says: 'at 9am' },
+    { name: 'after the time it was dated', at: LATER, says: 'at 10am' },
+  ]) {
+    test(`opened again offline ${name}, it shows the forecast for the hour`, async ({
+      context,
+    }, testInfo) => {
+      test.skip(at === LATER && testInfo.project.name.endsWith('dark'), 'logic check')
+      await fetchedWithFastClock(context, testInfo)
+      const { page, capture } = await visit(context, testInfo, { at, offline: true })
+      await expect(readout(page)).toContainText(says)
+      await expect(readout(page)).not.toContainText('now')
+      await expect(readout(page)).not.toContainText(AT_7AM)
+      await expect(page.getByRole('status').filter({ hasText: "You're offline" })).toContainText(
+        'Showing the forecast from 7am',
+      )
+      if (at === RIGHTED) {
+        await captureScreen(page, testInfo, capture, {
+          name: 'old-forecast-clock',
+          fullPage: false,
+        })
+      }
+    })
+  }
+
+  test('a tab left open loads a new forecast', async ({ context }, testInfo) => {
+    test.skip(testInfo.project.name.endsWith('dark'), 'logic check')
+    let at = NOW_MS - FAST
+    const { page, requests } = await visit(context, testInfo, {
+      at: NOW_MS,
+      answer: () => answerAt(at),
+    })
+    await expect(readout(page)).toContainText(AT_7AM)
+    expect(requests.count).toBe(1)
+    at = RIGHTED
+    await page.clock.setSystemTime(RIGHTED)
+    // The next minute.
+    await page.clock.fastForward('01:00')
+    await expect.poll(() => requests.count).toBe(2)
+    await expect(readout(page)).toContainText('5.0')
+    await expect(readout(page)).toContainText('now')
+  })
+
+  test('a tab that slept past the time it was dated loads a new forecast', async ({
+    context,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.endsWith('dark'), 'logic check')
+    let at = NOW_MS - FAST
+    const { page, requests } = await visit(context, testInfo, {
+      at: NOW_MS,
+      answer: () => answerAt(at),
+    })
+    await expect(readout(page)).toContainText(AT_7AM)
+    // The clock was put right in the meantime, so the browser sees only 15 minutes go by.
+    at = LATER
+    await page.clock.setSystemTime(LATER)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect.poll(() => requests.count).toBe(2)
+    await expect(readout(page)).toContainText('7.5')
+    await expect(readout(page)).toContainText('now')
+  })
+
+  test('a tab left open whose refresh fails shows the forecast for the hour', async ({
+    context,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.endsWith('dark'), 'logic check')
+    let up = true
+    const { page } = await visit(context, testInfo, {
+      at: NOW_MS,
+      answer: () => (up ? answerAt(NOW_MS - FAST) : null),
+    })
+    await expect(readout(page)).toContainText(AT_7AM)
+    up = false
+    await page.clock.setSystemTime(RIGHTED)
+    await page.clock.fastForward('01:00')
+    await expect(readout(page)).toContainText('at 9am')
+    await expect(readout(page)).not.toContainText(AT_7AM)
+    await expect(page.getByText(/The forecast service isn't answering/)).toContainText('7am', {
+      timeout: 15_000,
+    })
+  })
+
+  test('a tab left open through a longer outage shows the forecast for the hour', async ({
+    context,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.endsWith('dark'), 'logic check')
+    let up = true
+    const { page } = await visit(context, testInfo, {
+      at: NOW_MS,
+      answer: () => (up ? answerAt(NOW_MS - FAST) : null),
+    })
+    await expect(readout(page)).toContainText(AT_7AM)
+    // The clock says 2:15pm when it is put right, to 10:45am.
+    up = false
+    await page.clock.fastForward(LATER + FAST - NOW_MS)
+    await expect(readout(page)).toContainText('at 2pm')
+    await page.clock.setSystemTime(LATER)
+    await page.clock.fastForward('01:00')
+    await expect(readout(page)).toContainText('at 10am')
+    await expect(readout(page)).not.toContainText(AT_7AM)
+  })
+
+  test('a tab left open while the clock goes back a day shows the advice', async ({
+    context,
+  }, testInfo) => {
+    test.skip(testInfo.project.name.endsWith('dark'), 'logic check')
+    const { page } = await visit(context, testInfo, { at: NOW_MS, answer: answerAt(NOW_MS) })
+    await expect(readout(page)).toContainText('7.0')
+    // The forecast has no hours for that day, and none can be loaded.
+    await page.clock.setSystemTime(NOW_MS - DAY)
+    await page.clock.fastForward('01:00')
+    await expect(page.getByTestId('no-forecast-advice')).toBeVisible({ timeout: 15_000 })
+  })
+
+  for (const { name, clock, later, uv } of [
+    // Two hours ahead, more than the 90 minutes that a reading may be old.
+    { name: 'ahead of a clock just put right', clock: NOW_MS, later: NOW_MS - 2 * HOUR, uv: '2.9' },
+    { name: 'behind a right clock after sleep', clock: NOW_MS - FAST, later: NOW_MS, uv: '7.0' },
+  ]) {
+    test(`a screen that is ${name} shows the new reading`, async ({ context }, testInfo) => {
+      test.skip(testInfo.project.name.endsWith('dark'), 'logic check')
+      let at = NOW_MS - FAST
+      const { page, requests } = await visit(context, testInfo, {
+        at: clock,
+        answer: () => answerAt(at),
+      })
+      await expect(readout(page)).toContainText(AT_7AM)
+      // The network is back before the screen's next minute.
+      at = later
+      await page.clock.setSystemTime(later)
+      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await expect(readout(page)).toContainText(uv)
+      await expect(readout(page)).toContainText('now')
+      expect(requests.count).toBe(2)
+    })
+  }
 })
 
 test.describe('a broken answer never replaces a good forecast', () => {

@@ -159,6 +159,19 @@ function servedAt(raw: ServedForecast, receivedAt: number): number {
 }
 
 /**
+ * About the most a right clock is ahead of an answer's live reading: the provider dates it
+ * back to its quarter hour or hour, and the proxy's copy is of the same hour.
+ */
+const MAX_READING_LAG_MS = 60 * 60 * 1000
+
+/** The provider's own time in `raw`, when the device's clock (`fetchedAt`) is far ahead of it. */
+function providerTimeOf(raw: ServedForecast, fetchedAt: number): number | undefined {
+  // NaN when the answer does not say: never far behind.
+  const time = Date.parse(`${raw.current?.time}Z`) - (raw.utc_offset_seconds ?? NaN) * 1000
+  return fetchedAt - time > MAX_READING_LAG_MS ? time : undefined
+}
+
+/**
  * Validate and normalize a provider's answer into ForecastData. The forecast proxy's
  * earlier copy (`stale` with `fetchedAt`, @solara/core ServedForecastSchema) keeps its
  * real age, so "now" and the notices never present it as current.
@@ -167,6 +180,7 @@ export function parseForecast(input: RawForecast, opts: ParseOptions = {}): Fore
   const { days = FORECAST_DAYS } = opts
   const raw = core.parseServedForecast(input)
   const fetchedAt = servedAt(raw, opts.fetchedAt ?? Date.now())
+  const providerTime = providerTimeOf(raw, fetchedAt)
   const timezone = resolveTimeZone(raw.timezone, opts.timeZone)
   const clock = core.forecastClock(raw)
   const rows = rowsOf(raw, clock)
@@ -177,6 +191,7 @@ export function parseForecast(input: RawForecast, opts: ParseOptions = {}): Fore
   return {
     timezone,
     fetchedAt,
+    ...(providerTime !== undefined && { providerTime }),
     ...(raw.stale && { stale: true }),
     current: currentConditions(raw, rows, clock, timezone, fetchedAt),
     days: forecastDays,

@@ -209,6 +209,116 @@ describe('ForecastStore', () => {
     expect(calls).toHaveLength(1)
   })
 
+  describe("once the device's clock is put back", () => {
+    const HOUR = 3_600_000
+    const FAST = 3 * HOUR
+
+    /** A store whose forecast for LA, shown by a screen, loaded at T0 on a clock 3 h fast. */
+    async function loadedOnFastClock() {
+      const { calls, fetchForecast } = controlledFetch()
+      const forecasts = store({ fetchForecast })
+      forecasts.checkClock()
+      vi.setSystemTime(T0 + FAST)
+      const stop = forecasts.subscribe(LA, () => {})
+      calls[0]!.resolve({ ...forecast(T0 + FAST, 1), providerTime: T0 })
+      await settle()
+      return { calls, fetchForecast, forecasts, stop }
+    }
+
+    it("counts one from a fast clock from the provider's time and fetches a new one", async () => {
+      const { calls, fetchForecast, forecasts, stop } = await loadedOnFastClock()
+      // As long as the clock is fast, nothing changes.
+      vi.setSystemTime(T0 + FAST + 60_000)
+      forecasts.checkClock()
+      expect(forecasts.getState(LA).updatedAt).toBe(T0 + FAST)
+      expect(fetchForecast).toHaveBeenCalledTimes(1)
+
+      vi.setSystemTime(T0 + HOUR)
+      forecasts.checkClock()
+      expect(forecasts.getState(LA)).toMatchObject({ updatedAt: T0, data: { current: { uv: 1 } } })
+      expect(fetchForecast).toHaveBeenCalledTimes(2)
+      calls[1]!.resolve(forecast(T0 + HOUR))
+      await settle()
+      forecasts.checkClock()
+      expect(forecasts.getState(LA)).toMatchObject({ updatedAt: T0 + HOUR, error: false })
+      expect(fetchForecast).toHaveBeenCalledTimes(2)
+      stop()
+    })
+
+    it("asks once, also when only the proxy's earlier copy comes back", async () => {
+      const { calls, fetchForecast, forecasts, stop } = await loadedOnFastClock()
+      vi.setSystemTime(T0 + HOUR)
+      forecasts.checkClock()
+      calls[1]!.resolve(forecast(T0 - HOUR))
+      await settle()
+      forecasts.checkClock()
+      expect(fetchForecast).toHaveBeenCalledTimes(2)
+      stop()
+    })
+
+    it('also does when the time it was dated by has passed', async () => {
+      const { fetchForecast, forecasts, stop } = await loadedOnFastClock()
+      vi.setSystemTime(T0 + 4 * HOUR + FAST)
+      forecasts.checkClock()
+      vi.setSystemTime(T0 + 4 * HOUR)
+      forecasts.checkClock()
+      expect(forecasts.getState(LA).updatedAt).toBe(T0)
+      expect(fetchForecast).toHaveBeenCalledTimes(2)
+      stop()
+    })
+
+    it('also does when the clock was only fast for the request', async () => {
+      const { fetchForecast, forecasts, stop } = await loadedOnFastClock()
+      vi.setSystemTime(T0 + 60_000)
+      forecasts.checkClock()
+      // A minute old: nothing newer is needed.
+      expect(forecasts.getState(LA).updatedAt).toBe(T0)
+      expect(fetchForecast).toHaveBeenCalledTimes(1)
+      stop()
+    })
+
+    it('also does for a place no screen shows, and fetches nothing for it', async () => {
+      const { fetchForecast, forecasts, stop } = await loadedOnFastClock()
+      stop()
+      vi.setSystemTime(T0 + HOUR)
+      forecasts.checkClock()
+      expect(forecasts.getState(LA).updatedAt).toBe(T0)
+      expect(fetchForecast).toHaveBeenCalledTimes(1)
+    })
+
+    it('fetches one from a fast clock again when a screen shows it again', async () => {
+      const { fetchForecast, forecasts, stop } = await loadedOnFastClock()
+      stop()
+      // The page slept meanwhile: 15 minutes later by the clock, which is right now.
+      vi.setSystemTime(T0 + FAST + HOUR / 4)
+      forecasts.subscribe(LA, () => {})()
+      expect(fetchForecast).toHaveBeenCalledTimes(2)
+    })
+
+    it('leaves one from a right clock as it is until the new one is here', async () => {
+      const { calls, fetchForecast } = controlledFetch()
+      const forecasts = store({ fetchForecast })
+      const stop = forecasts.subscribe(LA, () => {})
+      calls[0]!.resolve(forecast(T0))
+      await settle()
+      const shown = forecasts.getState(LA)
+      vi.setSystemTime(T0 - FAST)
+      forecasts.checkClock()
+      forecasts.checkClock()
+      expect(forecasts.getState(LA)).toBe(shown)
+      expect(fetchForecast).toHaveBeenCalledTimes(2)
+      stop()
+    })
+
+    it('refreshes a cached one dated in the future as soon as a screen shows it', () => {
+      const { fetchForecast } = controlledFetch()
+      const forecasts = store({ fetchForecast, readCache: () => forecast(T0 + FAST) })
+      const stop = forecasts.subscribe(LA, () => {})
+      expect(fetchForecast).toHaveBeenCalledTimes(1)
+      stop()
+    })
+  })
+
   it('clear() drops everything, aborts requests and restarts the places still shown', async () => {
     const { calls, fetchForecast } = controlledFetch()
     let cache: ForecastData | null = forecast(T0 - 45 * 60 * 1000)

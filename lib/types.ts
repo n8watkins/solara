@@ -61,6 +61,11 @@ export interface ForecastData {
   /** When the forecast was fetched from the weather provider (epoch ms). */
   fetchedAt: number
   /**
+   * The provider's own time at that moment, only when the device's clock (`fetchedAt`) was
+   * over an hour ahead of it. The cache stores such a forecast under this time.
+   */
+  providerTime?: number
+  /**
    * The forecast proxy answered with its last good copy from an earlier hour (its
    * upstream budget was spent), so `fetchedAt` is when that copy was fetched, not when
    * it arrived. Absent for a current forecast.

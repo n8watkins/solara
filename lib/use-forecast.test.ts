@@ -42,12 +42,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** Loads `place` through a new store answering `body`, and returns what it shows. */
+/** Loads `place` through a new store answering `body`, and returns what it shows then. */
 async function load(body: unknown): Promise<ForecastData | undefined> {
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body)))
   const store = createForecastStore()
+  // The store may start from a kept forecast: wait for the answer, its first change.
+  const answered = vi.fn()
+  const stop = store.subscribe(place, answered)
   store.refetch(place)
-  await vi.waitFor(() => expect(store.getState(place).updatedAt).not.toBe(0))
+  await vi.waitFor(() => expect(answered).toHaveBeenCalled())
+  stop()
   return store.getState(place).data
 }
 
@@ -66,6 +70,28 @@ describe("the forecast store and the proxy's earlier copy", () => {
     const shown = await load(raw({ stale: true, fetchedAt: earlier }))
     expect(shown).toEqual(newer)
     expect(getCachedForecast(place.lat, place.lon)).toEqual(newer)
+  })
+
+  it('replaces a forecast that a fast clock dated in the future', async () => {
+    vi.setSystemTime(NOW + 3 * 3_600_000)
+    const early = await load(raw({ current: { uv_index: 1, temperature_2m: 15, weathercode: 0 } }))
+    expect(early?.current.uv).toBe(1)
+    // The clock is put right.
+    vi.setSystemTime(NOW)
+    const shown = await load(raw())
+    expect(shown?.current.uv).toBe(5)
+    expect(getCachedForecast(place.lat, place.lon)).toEqual(shown)
+  })
+
+  it('lets the earlier copy replace a forecast dated in the future', async () => {
+    // A clock half an hour fast, not enough to notice, that is then put right.
+    vi.setSystemTime(NOW + 30 * 60_000)
+    await load(raw())
+    vi.setSystemTime(NOW)
+    const fetchedAt = NOW - 10 * 60_000
+    const shown = await load(raw({ stale: true, fetchedAt: new Date(fetchedAt).toISOString() }))
+    expect(shown).toMatchObject({ stale: true, fetchedAt })
+    expect(getCachedForecast(place.lat, place.lon)).toEqual(shown)
   })
 
   it('counts an answer without usable hours as a failed refresh and never stores it', async () => {
