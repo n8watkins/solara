@@ -22,12 +22,7 @@ import type { Location, UserPreferences } from '../types'
 import { installStorage, previewStorage } from './storage'
 
 /** How the page looks and what was already answered: the same in the preview. */
-const CARRIED = [
-  THEME_STORAGE_KEY,
-  LANGUAGE_STORAGE_KEY,
-  ANALYTICS_CONSENT_STORAGE_KEY,
-  INSTALL_DISMISS_KEY,
-]
+const CARRIED = [THEME_STORAGE_KEY, ANALYTICS_CONSENT_STORAGE_KEY, INSTALL_DISMISS_KEY]
 
 /** Copies `key` as it is, without reading it through the app, which may write it back. */
 function copy(from: Storage, to: Storage, key: string) {
@@ -68,7 +63,9 @@ export async function startPreview(mode: Preview): Promise<void> {
   if (opened) {
     store.clear()
     for (const key of CARRIED) copy(real, store, key)
+    // Setup starts in the device's language, as on a first visit.
     if (mode === 'dashboard') {
+      copy(real, store, LANGUAGE_STORAGE_KEY)
       copy(real, store, GUEST_KEY)
       // Without its owner marker the copy is no session: only the plan is used.
       if (real.getItem(ACCOUNT_OWNER_KEY)) copy(real, store, PREFS_KEY)
@@ -82,7 +79,12 @@ export async function startPreview(mode: Preview): Promise<void> {
       const slug = cityParam(url.search)
       const plan = await copiedPlan()
       const location = !slug && plan?.location ? plan.location : await cityFor(slug)
-      saveGuestPrefs({ ...(plan ?? defaultPrefs(location)), location, onboardingComplete: true })
+      // The app follows the plan's language, so a sample plan takes the page's.
+      const start = plan ?? {
+        ...defaultPrefs(location),
+        language: storedLanguage() ?? undefined,
+      }
+      saveGuestPrefs({ ...start, location, onboardingComplete: true })
       url.searchParams.delete(CITY_PARAM)
     }
     // A reload goes on where the preview was instead of starting it over.

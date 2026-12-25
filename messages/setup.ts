@@ -23,7 +23,7 @@ export default defineMessages('setup', {
   yourSkinType: 'Your skin type',
   skinLead: 'Personalizes your estimated burn time. The types follow the Fitzpatrick scale.',
   /** The button while no skin type is chosen (the shorter setup, ROADMAP item 61). */
-  chooseSkinFirst: 'Choose your skin type to continue',
+  chooseSkinFirst: 'Choose your skin type first',
   planSavedHere: 'Your plan is saved in this browser. You can change it later in Settings.',
   answer5: 'Not sure? Answer 5 quick questions',
   /** Under the skin types, followed by app.healthQualifier. */

@@ -128,7 +128,7 @@ The direct answer at the top of the dashboard (design preview, ROADMAP item 61):
 | `noReading` | No UV reading for this hour | No hay dato de UV para esta hora |  |
 | `dayLow` | {1}: little sun protection needed | {1}: casi no necesitas protección solar |  |
 | `dayProtect` | {1}: go out with sun protection | {1}: sal con protección solar |  |
-| `dayShade` | {1}: keep to the shade from {2} to {3} | {1}: quédate a la sombra de las {2} a las {3} |  |
+| `dayShade` | {1}: shade from {2} to {3} | {1}: sombra de las {2} a las {3} |  |
 | `burn` | Without protection, {1} can burn in about {2}. | Sin protección, {1} puede quemarse en aproximadamente {2}. |  |
 | `burnOldForecast` | By an older forecast, {1} can burn in about {2} without protection. | Según un pronóstico anterior, {1} puede quemarse en aproximadamente {2} sin protección. |  |
 | `burnAtPeak` | At the peak, around {1}, {2} can burn in about {3} without protection. | En el máximo, hacia las {1}, {2} puede quemarse en aproximadamente {3} sin protección. |  |

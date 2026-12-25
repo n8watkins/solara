@@ -160,7 +160,7 @@ describe('rightNowView', () => {
     const tomorrow = { nowHour: null, dayLabel: 'Tomorrow' }
     const high = at(10, tomorrow)
     expect(high.uv).toEqual({ value: 9.4, label: 'Peak UV' })
-    expect(high.headline).toMatch(/^Tomorrow: keep to the shade from \d+[ap]m to \d+pm$/)
+    expect(high.headline).toMatch(/^Tomorrow: shade from \d+[ap]m to \d+pm$/)
     expect(high.time).toMatch(/^At the peak, around 1pm, fair skin can burn in about /)
     expect(JSON.stringify(high)).not.toMatch(/\bnow\b/)
 

@@ -23,6 +23,7 @@ What users get:
   Two tabs open as a guest show each other's changes, so neither undoes the other's (ROADMAP item 60).
   Google sign-in is free and syncs to Firestore; a guest plan, its language included, carries into a brand-new account on its first sign-in and never into an existing one.
   A guest who signs in to an existing account is told once that the account kept its own plan, and which activities, place and skin type from the guest plan were not added.
+- A design preview that visitors do not see (ROADMAP item 61): a direct "can I go out now?" answer on the dashboard at `/app/?preview=dashboard` and a shorter setup at `/app/?preview=setup`, kept apart from the real plan and unlisted.
 - An account open on several devices keeps every device's changes: a save writes only what was changed, onto the account as it is by then, and an open app shows the others' changes when the person comes back to it (ROADMAP item 58).
   A change made offline stays in this browser, with a notice, and is saved when the connection returns or the next time Solara opens; a tab left open across a deploy still saves.
   When the account itself cannot be read, its dashboard stays on screen from this browser's copy with a notice and Retry, and what is changed there is saved once the account can be reached (ROADMAP item 60).

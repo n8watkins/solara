@@ -19,7 +19,7 @@ export default {
   noReading: 'No hay dato de UV para esta hora',
   dayLow: day => `${day}: casi no necesitas protección solar`,
   dayProtect: day => `${day}: sal con protección solar`,
-  dayShade: (day, from, to) => `${day}: quédate a la sombra de ${las(from)} a ${las(to)}`,
+  dayShade: (day, from, to) => `${day}: sombra de ${las(from)} a ${las(to)}`,
 
   whoSkin: skin => `la ${skin}`,
   burn: (who, duration) => `Sin protección, ${who} puede quemarse en aproximadamente ${duration}.`,

@@ -23,8 +23,7 @@ export default defineMessages('rightNow', {
   noReading: 'No UV reading for this hour',
   dayLow: (day: string) => `${day}: little sun protection needed`,
   dayProtect: (day: string) => `${day}: go out with sun protection`,
-  dayShade: (day: string, from: string, to: string) =>
-    `${day}: keep to the shade from ${from} to ${to}`,
+  dayShade: (day: string, from: string, to: string) => `${day}: shade from ${from} to ${to}`,
 
   // How long.
   /** A skin type as the one who burns: "fair skin". */
