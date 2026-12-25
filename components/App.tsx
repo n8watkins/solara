@@ -374,9 +374,13 @@ function SignedInApp() {
                 onRetry={refreshWeather}
                 readOnly={!!pending}
               />
-              {user && <MorningSummaryNotice key={user.uid} />}
-              {/* Keyed by account so a later account never sees the previous one's notice. */}
-              {user && !pending && <GuestPlanNotice key={user.uid} uid={user.uid} />}
+              {/* Keyed by account so a later account never sees the previous one's notice. The two
+              keys differ: siblings that share one lose track of each other when the app renders
+              again, which leaves a notice on screen that can't be dismissed. */}
+              {user && <MorningSummaryNotice key={`summary-${user.uid}`} />}
+              {user && !pending && (
+                <GuestPlanNotice key={`guest-plan-${user.uid}`} uid={user.uid} />
+              )}
               {updateNotice && <UpdateNotice reason={updateNotice} />}
               {billingNotice && (
                 <AppNotice tone="info" role="status">

@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test'
-import { expect, openDashboard, test } from './fixtures'
+import type { Locator, Page } from '@playwright/test'
+import { expect, openDashboard, test, uvStrip, type Emulators } from './fixtures'
 
 // The notice that a morning summary arrived while the app is open
 // (components/MorningSummaryNotice.tsx). It loads on demand, for an account only, so this
@@ -27,10 +27,8 @@ async function pushArrives(page: Page): Promise<void> {
   })
 }
 
-test('a morning summary that arrives while Solara is open says so until dismissed', async ({
-  page,
-  emulators,
-}) => {
+/** Signs in to an account's dashboard and sends it pushes until the notice shows. */
+async function summaryShows(page: Page, emulators: Emulators): Promise<Locator> {
   const account = await emulators.createAccount('Morning Summary')
   await emulators.seedPrefs(account, { tier: 'paid' })
   await openDashboard(page, account)
@@ -43,6 +41,32 @@ test('a morning summary that arrives while Solara is open says so until dismisse
     await pushArrives(page)
     await expect(notice).toBeVisible({ timeout: 500 })
   }).toPass()
+  await expect(notice).toHaveCount(1)
+  return notice
+}
+
+test('a morning summary that arrives while Solara is open says so until dismissed', async ({
+  page,
+  emulators,
+}) => {
+  const notice = await summaryShows(page, emulators)
+  await notice.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(notice).toHaveCount(0)
+})
+
+test('the morning summary notice can still be dismissed after moving around the app', async ({
+  page,
+  emulators,
+}) => {
+  const notice = await summaryShows(page, emulators)
+  // Changing view renders the whole app again, around a notice that is still up.
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Calendar', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
+  await expect(uvStrip(page)).toBeVisible()
   await expect(notice).toHaveCount(1)
 
   await notice.getByRole('button', { name: 'Dismiss' }).click()
