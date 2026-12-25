@@ -26,7 +26,7 @@ export function useOnline(): boolean {
 }
 
 /**
- * When a forecast was fetched, as the "updated at" stamp says it: "9:41am" today,
+ * When a forecast was fetched, as the "from" stamp says it: "9:41am" today,
  * "yesterday, 9:41pm", or "Oct 23, 9:41pm", in the forecast location's zone (`now`).
  * `time` formats fractional hours in the display units (lib/units.ts).
  */

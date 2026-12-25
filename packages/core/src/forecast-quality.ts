@@ -15,14 +15,15 @@ import { weatherIn, weatherLimits, type WeatherHour, type WeatherSetting } from 
 
 /**
  * Forecast confidence by lead time: the first three days (today, tomorrow and the
- * day after) are 'high', days 4-6 'fair' and day 7 on 'low'. It reflects how far
- * ahead the day is, not this forecast's own spread, which the provider does not give.
+ * day after) are 'high', days 4-6 'fair' and day 7 on 'low'. It reflects how far ahead
+ * the day was when its forecast was fetched (an old forecast's today is not a new one's),
+ * not this forecast's own spread, which the provider does not give.
  */
 export type ForecastConfidence = 'high' | 'fair' | 'low'
 
-/** Days from today (0 = today) up to which confidence stays high. */
+/** Days from the fetch (0 = the same day) up to which confidence stays high. */
 export const HIGH_CONFIDENCE_DAYS = 3
-/** Days from today up to which confidence is fair; later days are low. */
+/** Days from the fetch up to which confidence is fair; later days are low. */
 export const FAIR_CONFIDENCE_DAYS = 6
 
 export function forecastConfidence(daysAhead: number): ForecastConfidence {
@@ -74,7 +75,7 @@ export function cloudNote({ uv, clearSky }: CloudEffect): string {
 
 /**
  * One hour of forecast: its mean UV with the forecast clouds, and under a clear sky when
- * known, and the highest each reaches within the hour (hourlyUV in forecast.ts).
+ * known, and the highest each reaches within the hour (hourlyValues in forecast.ts).
  */
 export interface SkyHour {
   uv: number

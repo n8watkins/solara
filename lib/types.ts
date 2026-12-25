@@ -30,6 +30,25 @@ export interface CurrentConditions {
   /** Celsius. */
   tempC: number
   condition: string
+  /** Set when it is the forecast for the current hour, not a live reading. */
+  forecast?: true
+}
+
+/** An hour outside a day's planned ones: only what "now" says at night. */
+export interface NightHour {
+  hour: number
+  uv: number
+  /** Celsius. */
+  tempC: number
+  condition: string
+}
+
+/** A forecast day as stored. */
+export interface StoredDay extends ForecastDay {
+  /** The day's other hours, kept apart so nothing is ever planned in them. */
+  night?: NightHour[]
+  /** When this day was fetched, if it was kept from an earlier forecast (mergeForecast). */
+  fetchedAt?: number
 }
 
 /**
@@ -47,8 +66,9 @@ export interface ForecastData {
    * it arrived. Absent for a current forecast.
    */
   stale?: true
+  /** The live reading at `fetchedAt`. */
   current: CurrentConditions
-  days: ForecastDay[]
+  days: StoredDay[]
 }
 
 /** The forecast as seen at one instant in the location's time zone. */
@@ -56,7 +76,8 @@ export interface WeatherResponse {
   timezone: string
   /** "Now" in the location's zone; every screen reads today and the current hour from it. */
   now: ZonedNow
-  current: CurrentConditions
+  /** Now: the live reading, else the forecast for this hour; null when neither is known. */
+  current: CurrentConditions | null
   today: HourlyForecast[]
   tomorrow: HourlyForecast[]
   forecast: DayWeather[] // all available days starting from today

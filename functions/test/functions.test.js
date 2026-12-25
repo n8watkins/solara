@@ -1850,6 +1850,11 @@ describe('calendar feed security', () => {
       }),
     }
     let upstream = 0
+    // Today's and tomorrow's hours: an answer without hours for today is a failed one.
+    const midnight = new Date().setUTCHours(0, 0, 0, 0)
+    const time = Array.from({ length: 48 }, (_, h) =>
+      new Date(midnight + h * 3_600_000).toISOString().slice(0, 16),
+    )
     const forecasts = new ForecastCache({
       db: cacheDb,
       provider: () => commercialProvider('key'),
@@ -1858,7 +1863,7 @@ describe('calendar feed security', () => {
         upstream += 1
         return {
           ok: true,
-          json: async () => ({ hourly: { time: ['2026-10-27T12:00'], uv_index: [3] } }),
+          json: async () => ({ hourly: { time, uv_index: time.map(() => 3) } }),
         }
       },
     })

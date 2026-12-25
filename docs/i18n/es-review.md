@@ -30,6 +30,8 @@ Who should ask a health professional: after the dashboard footer, the skin type 
 
 | Key | English | Spanish | Notes |
 | --- | --- | --- | --- |
+| `forecastStale` | Showing the forecast from {1}. A newer one will load by itself. | Se muestra el último pronóstico (actualizado: {1}). Uno más reciente se cargará solo. |  |
+| `offlineWithForecast` | You're offline. Showing the forecast from {1}. | Estás sin conexión. Se muestra el último pronóstico (actualizado: {1}). |  |
 | `healthQualifier` | If you have a medical condition, take a medicine that makes you more sensitive to the sun, are pregnant, or are worried about your skin or vitamin D, ask a health professional. | Si tienes un problema de salud, tomas un medicamento que te hace más sensible al sol, estás embarazada o te preocupa tu piel o tu vitamina D, consulta a un profesional de la salud. |  |
 
 ## calendar
@@ -82,6 +84,7 @@ The dashboard: burn time and vitamin D cards, calendar event text
 | `vitdDose` | ≈{1} IU · arms + legs | ≈{1} UI · brazos + piernas |  |
 | `uvTooLow` | UV too low | UV demasiado bajo |  |
 | `needsUv1` | Needs UV 1 or more | Necesita UV de 1 o más |  |
+| `forecastErrorRefresh` | The forecast service isn't answering, so this is the last forecast Solara got, from {1}. It will try again in a minute. | El servicio de pronóstico no responde, así que este es el último pronóstico que recibió Solara (actualizado: {1}). Volverá a intentarlo en un minuto. |  |
 | `eventLinkDetails` | Forecast-based lower-UV planning estimate from Solara. Recheck current UV and use sun protection. | Estimación de horario de UV más bajo de Solara, basada en el pronóstico. Vuelve a revisar el UV actual y protégete del sol. |  |
 | `headingOut` | Heading out? Get a reminder to reapply every {1}. | ¿Vas a salir? Recibe un recordatorio para volver a aplicarlo cada {1}. |  |
 | `sunscreenNotMedical` | General guidance, not medical advice. | Orientación general, no consejo médico. |  |
@@ -288,7 +291,7 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `tooLongMove` | Too long even with SPF {1}+ (you'd burn in about {2}): split it, or move it to {3}. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo o muévelo a {3}. |  |
 | `tooLongSplit` | Too long even with SPF {1}+ (you'd burn in about {2}): split it into shorter sessions. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo en sesiones más cortas. |  |
 
-159 messages to review.
+162 messages to review.
 
 ## Legal pages
 

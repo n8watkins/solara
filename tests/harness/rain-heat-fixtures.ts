@@ -43,7 +43,8 @@ export function buildRainHeatWeather(
         ...raw,
         hourly: {
           ...raw.hourly,
-          precipitation_probability: weather.map(w => w.rain),
+          // Open-Meteo's chance of rain is for the hour before its label.
+          precipitation_probability: weather.map((_, i) => weather[i - 1]?.rain ?? 0),
           apparent_temperature: raw.hourly.temperature_2m.map(
             (temp, i) => weather[i]?.hotC ?? temp,
           ),

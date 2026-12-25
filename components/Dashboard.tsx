@@ -126,7 +126,8 @@ function DashboardView({
   const hourly = day ? day.hourly : weather.today
   const isToday = !day
   // The shown day's hours with the sun up: no slot is offered in the dark.
-  const daylight = (day ?? weather.forecast.find(d => d.dateStr === weather.now.date))?.daylight
+  const shownDay = day ?? weather.forecast.find(d => d.dateStr === weather.now.date)
+  const daylight = shownDay?.daylight
 
   // Switching days clears the scrubbed hour so the arc and strip snap back to
   // "now" (or the new day's peak) rather than pointing at a stale hour.
@@ -339,14 +340,7 @@ function DashboardView({
             nowHour={isToday ? nowHour : null}
             focused={focused}
             sunDown={down}
-            daysAhead={
-              day
-                ? Math.max(
-                    0,
-                    weather.forecast.findIndex(d => d.dateStr === day.dateStr),
-                  )
-                : 0
-            }
+            leadDays={shownDay?.leadDays ?? 0}
             onSelectHour={setFocusedHour}
             showSunPath={
               process.env.NEXT_PUBLIC_HIDE_SUNPATH !== '1' && prefs.showSunPath !== false
@@ -356,8 +350,9 @@ function DashboardView({
 
           {/* While the sun is down the readout already says when UV returns, and the
               briefing gives the burn time at the coming peak: the estimates would only
-              repeat "until 7am" twice more. */}
-          {!down && (
+              repeat "until 7am" twice more. With the UV now unknown there is nothing to
+              estimate from, and "no burn risk" would be a guess. */}
+          {!down && readout.currentUV !== null && (
             <ExposureMetrics
               burn={readout.burn}
               vitD={readout.vitD}

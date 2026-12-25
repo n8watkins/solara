@@ -69,10 +69,8 @@ export function dashboardAccess(
   const activityTier = prefs.tier || 'anonymous'
   const accessibleDays = getFutureDays(accessTier)
   const visibleForecast = weather.forecast.slice(0, accessibleDays)
-  const allowed =
-    selectedDay && visibleForecast.some(day => day.dateStr === selectedDay.dateStr)
-      ? selectedDay
-      : null
+  // The day as forecast now, not as it was when it was picked.
+  const allowed = visibleForecast.find(day => day.dateStr === selectedDay?.dateStr) ?? null
   // A store build offers no Pro days to buy (lib/store-build.ts): no locked tab or upsell.
   const lockedForecastCount = isStoreBuild()
     ? 0
@@ -125,16 +123,18 @@ export function dayChips(
 }
 
 export interface UVReadout {
-  /** The live UV today, or the day's peak on another day. */
-  currentUV: number
+  /** The UV now (null when unknown), or the day's peak on another day. */
+  currentUV: number | null
+  /** The live reading, which the strip calls "Now"; undefined when there is none. */
+  liveUV: number | undefined
   peakUV: number
   /** The whole hour nearest the peak (peakHour in packages/core/src/uv-peak.ts). */
   peakHour: number
   /** The big number: the focused hour's UV, else currentUV. */
-  headUV: number
+  headUV: number | null
   headTemp: number | undefined
   headCond: string
-  /** " at 2pm" for a focused hour, else " now" (today) or " peak". */
+  /** " at 2pm" for a focused hour or a forecast "now", else " now" (today) or " peak". */
   headSuffix: string
   headBurn: number | null
   /**
@@ -156,6 +156,8 @@ export interface UVReadout {
  * provider's value at the clock's instant, which drifts from the hour's forecast as the
  * hour goes on), so focusing it keeps the live reading here too. Before, at 5:20pm the
  * readout said "0.1 Low now" beside a ringed 5pm chip reading 0.3 (REVIEW7 L7.3).
+ * An older forecast has no live reading: "now" is then the hour's forecast, named by its
+ * hour.
  */
 export function uvReadout(
   weather: Pick<WeatherResponse, 'current' | 'now'>,
@@ -169,9 +171,8 @@ export function uvReadout(
     (best, h) => (h.uv > (best?.uv ?? 0) ? h : best),
     hourly[0],
   )
-  const currentUV = isToday ? weather.current.uv : (peakEntry?.uv ?? 0)
-  const currentTemp = isToday ? weather.current.tempC : peakEntry?.tempC
-  const currentCond = isToday ? weather.current.condition : (peakEntry?.condition ?? '')
+  const unfocused = isToday ? weather.current : peakEntry
+  const currentUV = unfocused?.uv ?? (isToday ? null : 0)
   const peakUV = hourly.length ? Math.max(...hourly.map(h => h.uv)) : 0
   const topHour = hourly.find(h => h.uv === peakUV)?.hour
   const shown = focused && !(isToday && focused.hour === weather.now.hour) ? focused : null
@@ -180,16 +181,23 @@ export function uvReadout(
   const rain = rainHour?.rainChance ?? 0
   return {
     currentUV,
+    liveUV: isToday && !weather.current?.forecast ? weather.current?.uv : undefined,
     peakUV,
     peakHour: topHour === undefined ? 12 : peakHour(hourly, topHour),
     headUV,
-    headTemp: shown ? shown.tempC : currentTemp,
-    headCond: shown ? shown.condition : currentCond,
-    headSuffix: shown ? m.headAt(formatHour(shown.hour)) : isToday ? m.headNow : m.headPeak,
-    headBurn: burnMins(headUV, skinType),
+    headTemp: (shown ?? unfocused)?.tempC,
+    headCond: (shown ?? unfocused)?.condition ?? '',
+    headSuffix: shown
+      ? m.headAt(formatHour(shown.hour))
+      : !isToday
+        ? m.headPeak
+        : weather.current?.forecast
+          ? m.headAt(formatHour(weather.now.hour))
+          : m.headNow,
+    headBurn: burnMins(headUV ?? 0, skinType),
     headRain: rain >= RAIN_LIKELY_PERCENT ? rain : null,
-    burn: burnMins(currentUV, skinType),
-    vitD: vitDMins(currentUV, skinType),
+    burn: burnMins(currentUV ?? 0, skinType),
+    vitD: vitDMins(currentUV ?? 0, skinType),
   }
 }
 

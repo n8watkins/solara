@@ -10,20 +10,19 @@
 import { isPlainRecord } from '@solara/core/plain-record'
 import { roundCoordinate } from '@solara/core/coordinates'
 import type { ForecastData } from './types'
-import { isIsoDate, isValidTimeZone } from './time'
+import { isIsoDate, isValidTimeZone, zonedNow } from './time'
 
 export const CACHE_KEY = 'solara_forecast'
 /**
  * Bump when the stored shape or its meaning changes; older stores are discarded, not
- * migrated. 3: each hour's UV is that hour's own (hourlyUV), not the hour before's.
+ * migrated. 3: each hour's UV is that hour's own (hourlyValues), not the hour before's.
+ * 4: so are its chance of rain and its rain or snow, and each day has its night hours.
  */
-export const CACHE_VERSION = 3
+export const CACHE_VERSION = 4
 /** Keys of earlier, unversioned caches, removed on sight. */
 const LEGACY_KEYS = ['solara_weather']
 /** Locations kept; the least recently fetched entry is evicted first. */
 export const MAX_ENTRIES = 8
-/** Entries older than this are dropped: too old to show even while refreshing. */
-export const MAX_AGE_MS = 24 * 60 * 60 * 1000
 
 interface Entry {
   key: string
@@ -76,6 +75,13 @@ function readHour(raw: unknown): Hour | null {
   return copyOptional(raw, out, OPTIONAL_HOUR_FIELDS) ? (out as unknown as Hour) : null
 }
 
+/** A stored list of hours, or null when any of it is not one. */
+function readHours(raw: unknown): Hour[] | null {
+  if (!Array.isArray(raw) || raw.length > 24) return null
+  const hours = Array.from(raw, readHour)
+  return hours.includes(null) ? null : (hours as Hour[])
+}
+
 function readForecast(raw: unknown): ForecastData | null {
   if (!isPlainRecord(raw)) return null
   const { timezone, fetchedAt, current, days } = raw
@@ -92,10 +98,12 @@ function readForecast(raw: unknown): ForecastData | null {
   const readDays: ForecastData['days'] = []
   for (const day of Array.from(days)) {
     if (!isPlainRecord(day) || !isIsoDate(day.dateStr)) return null
-    if (!Array.isArray(day.hourly) || day.hourly.length > 24) return null
-    const hourly = Array.from(day.hourly, readHour)
-    if (hourly.includes(null)) return null
-    readDays.push({ dateStr: day.dateStr, hourly: hourly as Hour[] })
+    const hourly = readHours(day.hourly)
+    const night = readHours(day.night ?? [])
+    if (!hourly || !night) return null
+    const read = { dateStr: day.dateStr, hourly, night }
+    if (!copyOptional(day, read, { fetchedAt: isFinite })) return null
+    readDays.push(read)
   }
   const out: Record<string, unknown> = {
     timezone,
@@ -115,6 +123,16 @@ function readEntry(raw: unknown): Entry | null {
   return data && { key: raw.key, data }
 }
 
+/**
+ * Whether a forecast still has hours for the current day at its place (at `now`, epoch ms).
+ * While it does it shows, with its age (components/ForecastNotice.tsx): an older forecast
+ * of today beats none. Past that it says nothing about today and is dropped.
+ */
+export function coversToday(data: ForecastData, now: number): boolean {
+  const { date } = zonedNow(data.timezone, now)
+  return data.days.some(day => day.dateStr === date && day.hourly.length > 0)
+}
+
 /** Cache key for a location: coordinates rounded the same way requests round them. */
 export function locationKey(lat: number, lon: number): string {
   return `${roundCoordinate(lat)},${roundCoordinate(lon)}`
@@ -128,7 +146,7 @@ function storage(): Storage | null {
   }
 }
 
-/** Every valid, unexpired entry. A malformed store or entry is dropped, never thrown. */
+/** Every valid entry that coversToday. A malformed store or entry is dropped, never thrown. */
 function readEntries(now: number): Entry[] {
   const store = storage()
   if (!store) return []
@@ -142,7 +160,7 @@ function readEntries(now: number): Entry[] {
     const entries: Entry[] = []
     for (const candidate of Array.from(parsed.entries)) {
       const entry = readEntry(candidate)
-      if (entry && now - entry.data.fetchedAt <= MAX_AGE_MS) entries.push(entry)
+      if (entry && coversToday(entry.data, now)) entries.push(entry)
     }
     return entries
   } catch {
@@ -162,7 +180,7 @@ function writeEntries(entries: Entry[]): void {
 }
 
 /**
- * The cached forecast for a location, however stale (up to MAX_AGE_MS), or null.
+ * The cached forecast for a location, however old (while it coversToday), or null.
  * The caller decides whether to refresh it.
  */
 export function getCachedForecast(lat: number, lon: number, now = Date.now()): ForecastData | null {

@@ -99,8 +99,8 @@ export default {
 
   forecastErrorLoad:
     'El servicio de pronóstico no responde en este momento. Solara volverá a intentarlo en un minuto.',
-  forecastErrorRefresh:
-    'El servicio de pronóstico no responde, así que este es el último pronóstico que recibió Solara. Volverá a intentarlo en un minuto.',
+  forecastErrorRefresh: stamp =>
+    `El servicio de pronóstico no responde, así que este es el último pronóstico que recibió Solara (actualizado: ${stamp}). Volverá a intentarlo en un minuto.`,
   accountLoadError:
     'No se pudo cargar tu cuenta guardada. No se cambió nada. Revisa tu conexión y vuelve a intentarlo.',
   accountCreateError:
@@ -140,6 +140,7 @@ export const needsReview: (keyof typeof dashboard)[] = [
   'vitdDose',
   'uvTooLow',
   'needsUv1',
+  'forecastErrorRefresh',
   'eventLinkDetails',
   'headingOut',
   'sunscreenNotMedical',

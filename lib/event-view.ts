@@ -154,7 +154,12 @@ export function eventCardView({
     burn,
     sunscreen,
     later: null,
-    confidence: confidenceNote(forecastConfidence(daysBetween(today, startDate))),
+    confidence: confidenceNote(
+      forecastConfidence(
+        weather.forecast.find(day => day.dateStr === startDate)?.leadDays ??
+          daysBetween(today, startDate),
+      ),
+    ),
     exposure,
   }
 }

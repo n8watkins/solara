@@ -90,13 +90,15 @@ export interface OpenMeteoPayload {
     uv_index?: (number | null)[]
     /**
      * UV under a cloudless sky; `uv_index` already includes the forecast clouds. Both are
-     * the mean of the hour BEFORE their label (hourlyUV moves them to the hour they cover).
+     * the mean of the hour BEFORE their label (hourlyValues moves them to the hour they
+     * cover).
      */
     uv_index_clear_sky?: (number | null)[]
     temperature_2m?: (number | null)[]
+    /** Clouds and fog at the label; rain and snow of the hour BEFORE it (hourlyValues). */
     weathercode?: (number | null)[]
     cloudcover?: (number | null)[]
-    /** Chance of rain (or snow) in the hour, percent. */
+    /** Chance of rain (or snow) in the hour BEFORE the label, percent (hourlyValues). */
     precipitation_probability?: (number | null)[]
     /** "Feels like" temperature (humidity and wind counted), Celsius. */
     apparent_temperature?: (number | null)[]
@@ -296,10 +298,18 @@ export interface HourUVValues {
   uv: number | null
   /** Mean UV over the hour under a cloudless sky, when requested. */
   clearSkyUV: number | null
-  /** The highest UV within the hour, at its higher edge (see hourlyUV). */
+  /** The highest UV within the hour, at its higher edge (see hourlyValues). */
   highUV: number | null
   /** The same under a cloudless sky. */
   clearSkyHighUV: number | null
+}
+
+/** What the provider says of one hour as a whole, moved to the hour it covers. */
+export interface HourValues extends HourUVValues {
+  /** Chance of rain in the hour, percent (0-100). */
+  rainChance: number | null
+  /** The hour's WMO weather code: its rain or snow, else the sky as it starts. */
+  weatherCode: number | null
 }
 
 const HOUR_MS = 3_600_000
@@ -312,31 +322,43 @@ function labelMs(time: unknown): number | null {
   return Number.isFinite(ms) ? ms : null
 }
 
+/** The first WMO weather code that means rain or snow (drizzle); lower ones are the sky's. */
+const FIRST_PRECIPITATION_CODE = 50
+
 /**
- * The UV of the hour that starts at each time label, by the label's index.
+ * The UV, chance of rain and weather of the hour that starts at each time label, by the
+ * label's index.
  *
- * Open-Meteo's `uv_index` and `uv_index_clear_sky` are the mean of the hour BEFORE their
- * label ("average of the preceding hour", https://open-meteo.com/en/docs), so the hour
- * from 9:00 to 10:00 is the value labelled 10:00. Read as the 9:00 hour's, every morning
- * looked about an hour safer than it is. Labels are matched by time, not by position, and
- * an hour whose following label is missing (the forecast's last) is unknown, not guessed.
+ * Open-Meteo's `uv_index`, `uv_index_clear_sky` and `precipitation_probability` cover the
+ * hour BEFORE their label ("average of the preceding hour", "probability ... of the
+ * preceding hour", https://open-meteo.com/en/docs), so the hour from 9:00 to 10:00 is the
+ * value labelled 10:00. Read as the 9:00 hour's, every morning looked about an hour safer
+ * than it is, and rain was planned around an hour late. A weather code is both: "instant
+ * for clouds and fog, preceding hour for precipitation". Temperatures and cloud cover are
+ * instant, so they stay on their own label. Labels are matched by time, not by position,
+ * and an hour whose following label is missing (the forecast's last) is unknown, not
+ * guessed.
  *
  * The mean hides how far the UV climbs inside the hour, so each hour also carries its
  * high: the UV where it meets its higher neighbour, taken halfway between the two means,
  * and never below its own mean. Plans and burn times are judged by it (planningUV).
  */
-export function hourlyUV(
-  hourly: Pick<OpenMeteoResponse['hourly'], 'time' | 'uv_index' | 'uv_index_clear_sky'>,
-): (index: number) => HourUVValues {
+export function hourlyValues(
+  hourly: Pick<
+    OpenMeteoResponse['hourly'],
+    'time' | 'uv_index' | 'uv_index_clear_sky' | 'precipitation_probability' | 'weathercode'
+  >,
+): (index: number) => HourValues {
   const labels = hourly.time.map(labelMs)
   const indexAt = new Map<number, number>()
   labels.forEach((ms, index) => {
     if (ms !== null && !indexAt.has(ms)) indexAt.set(ms, index)
   })
-  const mean = (series: (number | null)[] | undefined, start: number): number | null => {
-    const index = indexAt.get(start + HOUR_MS)
-    return index === undefined ? null : roundUV(series?.[index])
-  }
+  /** The value for the hour from `start`, which its end label carries. */
+  const during = (series: (number | null)[] | undefined, start: number): number | null =>
+    series?.[indexAt.get(start + HOUR_MS) ?? -1] ?? null
+  const mean = (series: (number | null)[] | undefined, start: number): number | null =>
+    roundUV(during(series, start))
   const high = (series: (number | null)[] | undefined, start: number): number | null => {
     const own = mean(series, start)
     if (own === null) return null
@@ -344,14 +366,22 @@ export function hourlyUV(
     const after = mean(series, start + HOUR_MS) ?? own
     return roundUV(Math.max(own, (own + Math.max(before, after)) / 2))
   }
+  const codes = hourly.weathercode
   return index => {
-    const start = labels[index]
-    if (start == null) return { uv: null, clearSkyUV: null, highUV: null, clearSkyHighUV: null }
+    // An unreadable label is no hour: NaN finds no value.
+    const start = labels[index] ?? NaN
+    const rain = during(hourly.precipitation_probability, start)
+    const sky = codes?.[index] ?? null
+    const next = during(codes, start)
+    const isRain = (code: number | null) => code !== null && code >= FIRST_PRECIPITATION_CODE
     return {
       uv: mean(hourly.uv_index, start),
       clearSkyUV: mean(hourly.uv_index_clear_sky, start),
       highUV: high(hourly.uv_index, start),
       clearSkyHighUV: high(hourly.uv_index_clear_sky, start),
+      rainChance: rain === null ? null : Math.min(100, Math.max(0, Math.round(rain))),
+      // The rain on the hour's own label fell before it.
+      weatherCode: isRain(next) || isRain(sky) ? next : sky,
     }
   }
 }
@@ -382,14 +412,11 @@ export function skyHourFields(row: HourUVValues): SkyHourFields {
 }
 
 /** One hourly row of an Open-Meteo response, with unknown values as `null`. */
-export interface OpenMeteoHourlyRow extends HourUVValues {
+export interface OpenMeteoHourlyRow extends HourValues {
   date: string
   hour: number
   tempF: number | null
-  weatherCode: number | null
   cloudCover: number | null
-  /** Chance of rain in the hour (percent). */
-  rainChance: number | null
   /** Feels-like temperature, Celsius rounded to 0.1. */
   feelsC: number | null
 }
@@ -406,13 +433,13 @@ export function parseHourlyRows(raw: unknown): OpenMeteoHourlyRow[] {
 /**
  * Every hourly row of an already validated response (see parseHourlyRows), in the
  * place's wall clock (forecastClock). An hour the clock repeats on a daylight saving
- * change keeps its first row, so no date has the same hour twice. The UV is that of the
- * hour the row starts (hourlyUV).
+ * change keeps its first row, so no date has the same hour twice. The UV and rain are
+ * those of the hour the row starts (hourlyValues).
  */
 export function hourlyRows(response: OpenMeteoResponse): OpenMeteoHourlyRow[] {
   const { hourly } = response
   const clock = forecastClock(response)
-  const uvOf = hourlyUV(hourly)
+  const valuesOf = hourlyValues(hourly)
   const seen = new Set<string>()
   const rows: OpenMeteoHourlyRow[] = []
   hourly.time.forEach((time, index) => {
@@ -424,15 +451,27 @@ export function hourlyRows(response: OpenMeteoResponse): OpenMeteoHourlyRow[] {
     rows.push({
       date: at.date,
       hour: at.hour,
-      ...uvOf(index),
+      ...valuesOf(index),
       tempF: toFahrenheit(hourly.temperature_2m?.[index]),
-      weatherCode: hourly.weathercode?.[index] ?? null,
       cloudCover: roundPercent(hourly.cloudcover?.[index]),
-      rainChance: roundPercent(hourly.precipitation_probability?.[index]),
       feelsC: roundCelsius(hourly.apparent_temperature?.[index]),
     })
   })
   return rows
+}
+
+/**
+ * True when a response still says something about today: a known UV for the hour at `now`
+ * (epoch ms) or a later one of the same day, on the place's clock. A cut short or empty
+ * series does not, however well formed the rest is, and is no answer at all.
+ */
+export function coversRestOfToday(response: OpenMeteoResponse, now: number): boolean {
+  const zone = isIanaTimeZone(response.timezone) ? response.timezone : 'UTC'
+  const local = wallClockAt(now, zone)
+  const date = isoDateOf(local)
+  return hourlyRows(response).some(
+    row => row.uv !== null && row.date === date && row.hour >= local.hour,
+  )
 }
 
 /** The first and last local hour of a day that are planned in (both included). */

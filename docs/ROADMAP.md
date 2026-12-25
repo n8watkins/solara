@@ -963,6 +963,34 @@ A tab left open across a deploy could not save its first change at all: the code
 - Known limits: signing out drops a change that is not saved yet, as before; an entry added on two devices past the plan's limit is kept only on the one that saved first.
 - Tests: `lib/pending-changes.test.ts` (random runs of the app's own edits included), `lib/account-sync.test.ts`, `lib/prefs.firestore.test.ts`, `lib/settings.test.ts`, `lib/session.test.ts` and `tests/e2e/signed-in/settings-sync.e2e.ts` (two sessions, coming back, offline and closed, offline and back, a language chosen offline, a deploy), each of whose tests fails on the code before.
 
+### 59. A forecast that is old or partly missing (OLDFC, built)
+
+Four faults in what Solara says from a stored or broken forecast, each reproduced in the browser first.
+Opened offline at 10:30pm, the dashboard still said "7.0 High now ... burn ~21 min" from the 10:30am reading.
+A refresh whose UV series was cut short or empty replaced a good forecast, and the dashboard said "No UV data for this period" at 11am.
+A stored forecast was hidden after 24 hours, although it covers ten days.
+The chance of rain was applied an hour late, like the UV before item 57.
+
+**Status:** built 2026-12-24.
+
+- *An expired reading is never "now".*
+  The live reading counts for 90 minutes; after that "now" is the forecast for the current hour, and the readout and the hour's bar name the hour ("at 3pm") in place of "now".
+  Each stored day also keeps its hours outside the plannable ones (`night`), which only "now" reads, so the night has a real value and nothing is ever planned in it.
+  When the forecast has no value for the hour, the readout says "No data", without a burn time, and the header shows no UV.
+- *An answer without usable hours is a failed refresh* (`mergeForecast` in `lib/forecast.ts`).
+  It needs a known UV from the current hour on, and must know at least as much of the rest of today as the stored forecast; otherwise the stored one stays, with the failure notice and the usual retry, and nothing is written.
+  When only later days are short or missing, those days stay as they were, each whole, so one day's hours never come from two forecasts.
+  The forecast proxy refuses an answer without hours for the rest of today too (`coversRestOfToday`): it serves its last good copy and stores nothing.
+- *An old forecast shows while it covers today at the place,* and says from when it is: offline, after a failed refresh ("..., from Jun 15, 10:30am") and, past 24 hours, while a newer one loads.
+  Confidence counts the days since the forecast (or a kept day) was fetched, so a three-day-old forecast's today is "Fair confidence".
+  Past its last day, the "No forecast yet" advice shows, now offline too, where the page kept loading forever.
+- *The chance of rain is on the hour it covers.*
+  Open-Meteo documents `precipitation_probability` as the preceding hour's, and `weather_code` as "Instant for clouds and fog, preceding hour for precipitation"; temperatures, feels-like and cloud cover are instant and stay.
+  `hourlyValues` in `packages/core/src/forecast.ts` (item 57's `hourlyUV`, renamed) moves them for the app, the calendar feed and the alerts alike.
+- The device's forecast cache moved to version 4, so rain stored on the wrong hour is dropped.
+- Known limits: the proxy passes on an answer whose later days are short, which the app then fills from its own copy; a first visit has no copy to fill from.
+- Tests: `tests/harness/old-forecast.spec.ts` (each case in the browser), `lib/forecast.test.ts`, `lib/cache.test.ts`, `lib/use-forecast.test.ts`, `packages/core/src/hourly-uv.test.ts` and `functions/test/forecast-proxy.test.js`.
+
 ## Decisions
 
 Agents never make owner decisions; they follow the recorded decision or the default.

@@ -26,7 +26,7 @@ Nothing new is stored: the amount follows an activity's preset, and the SPF foll
 Each planned activity says whether it fits the burn time, and what makes it fit (`burnFit` in `packages/core/src/sun-safety.ts`).
 
 - **The UV:** the highest UV the skin gets during the activity's recommended slot: each hour's planning UV (clear sky unless the activity counts on clouds, with its shade and surface), over every hour the slot touches.
-  An hour counts at its higher edge, halfway to its higher neighbour's mean (`hourlyUV` in `packages/core/src/forecast.ts`), since the UV climbs well past an hour's mean on a rising morning.
+  An hour counts at its higher edge, halfway to its higher neighbour's mean (`hourlyValues` in `packages/core/src/forecast.ts`), since the UV climbs well past an hour's mean on a rising morning.
   Without a slot, and for the briefing's lowest-UV window, the activity is placed where that UV is lowest inside the window.
 - **The skin type:** the plan's; in a group, the most sensitive person's.
 - **A margin:** an activity fits a burn time only while it lasts at most two thirds of it (`FIT_MARGIN`, default, owner may change).

@@ -63,9 +63,7 @@ test('the app opens offline with the last forecast and when it was updated', asy
   const reloaded = await page.reload()
   expect(reloaded?.fromServiceWorker()).toBe(true)
   await expect(forecast(page)).toBeVisible()
-  await expect(offlineNotice(page)).toHaveText(
-    "You're offline. Showing the forecast updated at 10:30am.",
-  )
+  await expect(offlineNotice(page)).toHaveText("You're offline. Showing the forecast from 10:30am.")
 
   // Back online, the notice goes.
   await context.setOffline(false)

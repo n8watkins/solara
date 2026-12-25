@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   CACHE_KEY,
   CACHE_VERSION,
-  MAX_AGE_MS,
   MAX_ENTRIES,
   clearWeatherCache,
   getCachedForecast,
@@ -22,6 +21,7 @@ function forecast(overrides: Partial<ForecastData> = {}): ForecastData {
       {
         dateStr: '2026-06-15',
         hourly: [{ date: '2026-06-15', hour: 10, uv: 6.2, tempC: 24.5, condition: 'Clear' }],
+        night: [{ hour: 22, uv: 0, tempC: 17, condition: 'Clear' }],
       },
     ],
     ...overrides,
@@ -72,12 +72,14 @@ describe('forecast cache', () => {
   it('keeps the chance of rain and the feels-like temperature, and still loads a copy without them', () => {
     const hour = { date: '2026-06-15', hour: 10, uv: 6.2, tempC: 24.5, condition: 'Rainy' }
     const wet = forecast({
-      days: [{ dateStr: '2026-06-15', hourly: [{ ...hour, rainChance: 80, feelsC: 26.1 }] }],
+      days: [
+        { dateStr: '2026-06-15', hourly: [{ ...hour, rainChance: 80, feelsC: 26.1 }], night: [] },
+      ],
     })
     setCachedForecast(34.05, -118.24, wet)
     expect(getCachedForecast(34.05, -118.24)).toEqual(wet)
-    // A store written before these fields existed has the same version and still loads.
-    const older = forecast({ days: [{ dateStr: '2026-06-15', hourly: [hour] }] })
+    // Hours the provider gave neither for still load.
+    const older = forecast({ days: [{ dateStr: '2026-06-15', hourly: [hour], night: [] }] })
     storage.set(
       CACHE_KEY,
       JSON.stringify({
@@ -88,9 +90,30 @@ describe('forecast cache', () => {
     expect(getCachedForecast(34.05, -118.24)).toEqual(older)
   })
 
-  it('drops entries past the maximum age', () => {
-    setCachedForecast(34.05, -118.24, forecast())
-    expect(getCachedForecast(34.05, -118.24, NOW + MAX_AGE_MS + 1)).toBeNull()
+  it('keeps a forecast, however old, until its last day at the place is over', () => {
+    const last = { ...forecast().days[0]!, dateStr: '2026-06-24' }
+    setCachedForecast(34.05, -118.24, forecast({ days: [...forecast().days, last] }))
+    const at = (time: string) => getCachedForecast(34.05, -118.24, Date.parse(time))
+    // Midnight in Los Angeles, not on the device or in UTC.
+    expect(at('2026-06-24T23:59:00-07:00')).not.toBeNull()
+    expect(at('2026-06-25T00:01:00-07:00')).toBeNull()
+  })
+
+  it('drops a forecast without hours for today', () => {
+    const empty = { dateStr: '2026-06-15', hourly: [], night: [] }
+    setCachedForecast(34.05, -118.24, forecast({ days: [empty] }))
+    expect(getCachedForecast(34.05, -118.24)).toBeNull()
+  })
+
+  it("keeps a kept day's own age, and refuses a broken night or age", () => {
+    const [day] = forecast().days
+    const kept = forecast({ days: [{ ...day!, fetchedAt: NOW - 3_600_000 }] })
+    setCachedForecast(34.05, -118.24, kept)
+    expect(getCachedForecast(34.05, -118.24)).toEqual(kept)
+    for (const bad of [{ fetchedAt: 'today' }, { night: [{ hour: 22 }] }, { night: 'dark' }]) {
+      setCachedForecast(34.05, -118.24, forecast({ days: [{ ...day!, ...bad } as never] }))
+      expect(getCachedForecast(34.05, -118.24)).toBeNull()
+    }
   })
 
   it('evicts the least recently fetched location beyond the limit', () => {

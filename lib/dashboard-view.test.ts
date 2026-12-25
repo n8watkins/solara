@@ -82,7 +82,13 @@ describe('dashboardAccess', () => {
   it('drops a selected day the tier cannot see', () => {
     const fifth = day(5)
     expect(dashboardAccess(weather(), prefs('free'), undefined, fifth).selectedDay).toBeNull()
-    expect(dashboardAccess(weather(), prefs('paid'), undefined, fifth).selectedDay).toBe(fifth)
+    expect(dashboardAccess(weather(), prefs('paid'), undefined, fifth).selectedDay).toEqual(fifth)
+  })
+
+  it('shows a picked day as the forecast has it now, not as it was when picked', () => {
+    const refreshed = weather()
+    const { selectedDay } = dashboardAccess(refreshed, prefs('paid'), undefined, day(5))
+    expect(selectedDay).toBe(refreshed.forecast[5])
   })
 })
 
@@ -167,6 +173,28 @@ describe('uvReadout', () => {
     expect(uvReadout(weather(), withNow, false, withNow[1]!, 'fair', fmtHour)).toMatchObject({
       headUV: 5.1,
       headSuffix: ' at 10h',
+    })
+  })
+
+  it('names the hour when "now" is a forecast, and says nothing of an unknown one', () => {
+    const current = { uv: 3.1, tempC: 22, condition: 'Clear', forecast: true as const }
+    const old = uvReadout({ ...weather(), current }, hourly, true, null, 'fair', fmtHour)
+    expect(old).toMatchObject({ currentUV: 3.1, headUV: 3.1, headSuffix: ' at 10h' })
+    // The strip's chip says "Now" only for a live reading.
+    expect(old.liveUV).toBeUndefined()
+    expect(uvReadout(weather(), hourly, true, null, 'fair', fmtHour).liveUV).toBe(6.4)
+    expect(uvReadout(weather(), hourly, false, null, 'fair', fmtHour).liveUV).toBeUndefined()
+    const none = uvReadout({ ...weather(), current: null }, hourly, true, null, 'fair', fmtHour)
+    expect(none).toMatchObject({
+      currentUV: null,
+      headUV: null,
+      headTemp: undefined,
+      headCond: '',
+      headSuffix: ' now',
+      headBurn: null,
+      burn: null,
+      vitD: null,
+      peakUV: 9.5,
     })
   })
 

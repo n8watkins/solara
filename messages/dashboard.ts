@@ -99,8 +99,8 @@ export default defineMessages('dashboard', {
 
   forecastErrorLoad:
     "The forecast service isn't answering right now. Solara will try again in a minute.",
-  forecastErrorRefresh:
-    "The forecast service isn't answering, so this is the last forecast Solara got. It will try again in a minute.",
+  forecastErrorRefresh: (stamp: string) =>
+    `The forecast service isn't answering, so this is the last forecast Solara got, from ${stamp}. It will try again in a minute.`,
   accountLoadError:
     'Could not load your saved account. Nothing was changed. Check your connection and try again.',
   accountCreateError:

@@ -5,6 +5,7 @@ import {
   fetchForecast,
   forecastProxyBaseUrl,
   forecastView,
+  mergeForecast,
   parseForecast,
   weatherLabel,
 } from '@/lib/forecast'
@@ -125,7 +126,8 @@ describe('parseForecast', () => {
 
   it('keeps the chance of rain and the feels-like temperature, omitting unknown ones', () => {
     const raw = rawPayload(1)
-    const rain = raw.hourly.uv_index.map((_, i) => (i === 10 ? null : i === 11 ? 104 : 40))
+    // The chance of rain is for the hour before its label, the temperature is at it.
+    const rain = raw.hourly.uv_index.map((_, i) => (i === 11 ? null : i === 12 ? 104 : 40))
     const feels = raw.hourly.uv_index.map((_, i) => (i === 10 ? null : 30.04))
     const r = parseForecast(
       {
@@ -180,7 +182,32 @@ describe('forecastView', () => {
     expect(fresh.current).toEqual(data.current)
     // Two hours later the 12:00 forecast hour stands in for "now".
     const later = forecastView(data, zonedNow(TZ, NOW_MS + 2 * 3_600_000))
-    expect(later.current).toEqual({ uv: 12, tempC: 20, condition: 'Clear' })
+    expect(later.current).toEqual({ uv: 12, tempC: 20, condition: 'Clear', forecast: true })
+  })
+
+  it('reads "now" at night from the forecast, or as unknown, never from the old reading', () => {
+    const at = (hours: number, from = data) =>
+      forecastView(from, zonedNow(TZ, NOW_MS + hours * 3_600_000)).current
+    // 10:30pm and, past midnight, 12:30am: the fixture's UV is its hour.
+    expect(at(12)).toEqual({ uv: 22, tempC: 20, condition: 'Clear', forecast: true })
+    expect(at(14)).toMatchObject({ uv: 0, forecast: true })
+    const raw = rawPayload(1)
+    const blank = { ...raw.hourly, uv_index: raw.hourly.uv_index.map(() => null) }
+    const unknown = parseForecast({ ...raw, hourly: blank }, { fetchedAt: NOW_MS })
+    expect(at(1, unknown)).toEqual(data.current)
+    expect(at(2, unknown)).toBeNull()
+  })
+
+  it('keeps the night hours out of the days the screens plan in', () => {
+    const view = forecastView(data, zonedNow(TZ, NOW_MS))
+    expect(data.days[0]!.night!.map(h => h.hour)).toEqual([0, 1, 2, 3, 4, 5, 21, 22, 23])
+    expect(view.forecast[0]).not.toHaveProperty('night')
+    expect(view.today.map(h => h.hour)).not.toContain(22)
+  })
+
+  it('counts how far ahead a day was forecast from the fetch, not from today', () => {
+    const later = forecastView(data, zonedNow(TZ, NOW_MS + 3 * 86_400_000))
+    expect(later.forecast.map(d => d.leadDays)).toEqual([3, 4, 5, 6, 7, 8, 9])
   })
 
   it('has no today when the whole forecast is in the past', () => {
@@ -206,6 +233,72 @@ describe('forecastView', () => {
     expect(results.UTC).toEqual(results['America/Los_Angeles'])
     expect(results['Asia/Tokyo']).toEqual(results['America/Los_Angeles'])
     expect(results.UTC!.labels[0]).toBe('2026-06-15 Today')
+  })
+})
+
+describe('mergeForecast', () => {
+  const HOUR = 3_600_000
+  const now = zonedNow(TZ, NOW_MS + HOUR)
+  const kept = parseForecast(rawPayload(10), { fetchedAt: NOW_MS })
+  /** An answer an hour later whose UV series was changed. */
+  const answer = (edit: (uv: number[]) => (number | null)[], days = 10) => {
+    const raw = rawPayload(days)
+    return parseForecast(
+      { ...raw, hourly: { ...raw.hourly, uv_index: edit(raw.hourly.uv_index) } },
+      { fetchedAt: NOW_MS + HOUR },
+    )
+  }
+
+  it('takes a complete answer as it is', () => {
+    const fresh = answer(uv => uv)
+    expect(mergeForecast(fresh, kept, now)).toEqual(fresh)
+    expect(mergeForecast(fresh, null, now)).toEqual(fresh)
+  })
+
+  it('refuses an answer without hours for the rest of today, with or without another', () => {
+    for (const edit of [
+      (uv: number[]) => uv.slice(0, 5),
+      (uv: number[]) => uv.map(() => null),
+      (uv: number[]) => uv.map((value, i) => (i < 24 ? null : value)),
+    ]) {
+      expect(() => mergeForecast(answer(edit), kept, now)).toThrow('no hours for today')
+      expect(() => mergeForecast(answer(edit), null, now)).toThrow('no hours for today')
+    }
+  })
+
+  it('refuses one that knows less of the rest of today, not of the hours gone by', () => {
+    const without = (label: number) => answer(uv => uv.map((v, i) => (i === label ? null : v)))
+    expect(() => mergeForecast(without(15), kept, now)).toThrow('knows less of today')
+    // Without anything better, a gap is only a gap.
+    expect(mergeForecast(without(15), null, now).days).toHaveLength(10)
+    // 8:00 is over at 11:30.
+    expect(mergeForecast(without(9), kept, now).fetchedAt).toBe(NOW_MS + HOUR)
+  })
+
+  it('keeps later days the answer lacks whole, each with its own age', () => {
+    // The fifth day stops at noon and the rest are missing.
+    const fresh = answer(uv => uv.slice(0, 4 * 24 + 12))
+    const merged = mergeForecast(fresh, kept, now)
+    expect(merged.days.slice(0, 4)).toEqual(fresh.days.slice(0, 4))
+    expect(merged.days.slice(4)).toEqual(
+      kept.days.slice(4).map(day => ({ ...day, fetchedAt: NOW_MS })),
+    )
+    // A second short answer does not make the kept days look newer.
+    const again = mergeForecast({ ...fresh, fetchedAt: NOW_MS + 2 * HOUR }, merged, now)
+    expect(again.days.slice(4)).toEqual(merged.days.slice(4))
+    // Days the answer does not have at all are kept too, in order.
+    expect(
+      mergeForecast(
+        answer(uv => uv, 3),
+        kept,
+        now,
+      ).days.map(d => d.dateStr),
+    ).toEqual(kept.days.map(d => d.dateStr))
+  })
+
+  it('never mixes in a forecast read in another time zone', () => {
+    const fresh = answer(uv => uv, 3)
+    expect(mergeForecast(fresh, { ...kept, timezone: 'America/Denver' }, now)).toEqual(fresh)
   })
 })
 
