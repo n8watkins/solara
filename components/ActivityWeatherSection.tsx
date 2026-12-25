@@ -35,7 +35,7 @@ export function ActivityWeatherSection({
       ? null
       : (choices.find(c => fmt.temp(c) === fmt.temp(maxFeelsLikeC)) ?? maxFeelsLikeC)
   const options = current === null || choices.includes(current) ? choices : [...choices, current]
-  const field = 'flex flex-col gap-[5px] text-[12px] text-ink-3'
+  const field = 'flex flex-col gap-[5px] text-12 text-ink-3'
   return (
     <ActivityEditSection
       id={id}
@@ -44,14 +44,14 @@ export function ActivityWeatherSection({
     >
       {/* Side by side from 360 px; stacked on the narrowest phones, so no choice is cut off
           under its select's arrow. */}
-      <div className="grid gap-2.5 min-[360px]:grid-cols-2">
+      <div className="grid gap-2.5 min-[22.5rem]:grid-cols-2">
         <label className={field}>
           {m.rain}
           <select
             value={avoidRain ? 'avoid' : 'ok'}
             onChange={e => onChange({ avoidRain: e.target.value === 'avoid' })}
             aria-describedby={`${id}-desc`}
-            className="text-[13px]"
+            className="text-13"
           >
             <option value="avoid">{m.avoid}</option>
             <option value="ok">{m.goAhead}</option>
@@ -67,7 +67,7 @@ export function ActivityWeatherSection({
               })
             }
             aria-describedby={`${id}-desc`}
-            className="text-[13px]"
+            className="text-13"
           >
             {options
               .slice()

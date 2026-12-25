@@ -29,7 +29,7 @@ export interface ColumnLayout {
   gutterW: number
   /** Days fully visible at once. */
   daysAcross: number
-  /** Width of one activity lane inside a column in px. */
+  /** Width of one activity lane inside a column, in px at the default text size. */
   laneW: number
 }
 
@@ -37,15 +37,18 @@ export interface ColumnLayout {
  * Column geometry for a grid `gridWidth` px wide (null before it is measured).
  * Columns are whole pixels and the gutter takes the remainder, so the last visible
  * day ends flush with the edge instead of a sliver of the next day peeking in.
+ * `textScale` is how much larger than the default the person's text is
+ * (hooks/useTextScale.ts): lanes and gutter widen with their labels, so fewer days fit.
  */
 export function computeColumns(
   gridWidth: number | null,
   dayCount: number,
   activityCount: number,
+  textScale = 1,
 ): ColumnLayout {
   const lanes = Math.max(1, activityCount)
-  const minColW = lanes * MIN_LANE_W + LANE_GAP * (lanes + 1)
-  const gutterMin = gutterWidth()
+  const minColW = lanes * MIN_LANE_W * textScale + LANE_GAP * (lanes + 1)
+  const gutterMin = Math.ceil(gutterWidth() * textScale)
   const available = gridWidth ? gridWidth - gutterMin : minColW * 3
   const daysAcross = Math.max(
     1,
@@ -53,7 +56,7 @@ export function computeColumns(
   )
   const colW = Math.max(minColW, Math.floor(available / daysAcross))
   const gutterW = gridWidth ? Math.max(gutterMin, gridWidth - colW * daysAcross) : gutterMin
-  const laneW = (colW - LANE_GAP * (lanes + 1)) / lanes
+  const laneW = (colW - LANE_GAP * (lanes + 1)) / lanes / textScale
   return { colW, gutterW, daysAcross, laneW }
 }
 

@@ -39,15 +39,16 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     >
       <body>
         <title>{crashTitle()}</title>
+        <meta name="text-scale" content="scale" />
         <main className="flex min-h-screen items-center justify-center bg-surface px-4 py-6">
-          <div className="card w-full max-w-[480px] px-[26px] py-8 text-center">
-            <p className="mb-3 text-[42px]" aria-hidden="true">
+          <div className="card w-full max-w-[30rem] px-[26px] py-8 text-center">
+            <p className="mb-3 text-42" aria-hidden="true">
               🌥️
             </p>
-            <h1 className="mb-2.5 text-[26px] font-[750] text-ink">
+            <h1 className="mb-2.5 text-26 font-[750] text-ink">
               <StaticText text={staticText.crashHeading} />
             </h1>
-            <p className="mb-[22px] text-[15px] leading-[1.55] text-ink-2">
+            <p className="mb-[22px] text-15 leading-[1.55] text-ink-2">
               <StaticText text={staticText.crashBody} />
             </p>
             <div className="flex flex-wrap justify-center gap-2.5">

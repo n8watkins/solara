@@ -61,7 +61,7 @@ export default function ActivityManager({
       <div
         role="group"
         aria-label={t.view}
-        className="flex gap-1 rounded-[10px] bg-surface-metric p-[3px]"
+        className="flex gap-1 rounded-[10px] bg-surface-metric p-[3px] tight:flex-col"
       >
         {(['browse', 'manage'] as const).map(m => (
           <button
@@ -70,7 +70,7 @@ export default function ActivityManager({
             aria-pressed={mode === m}
             onClick={() => setMode(m)}
             className={clsx(
-              'flex-1 rounded-lg px-2.5 py-[7px] text-[13px] font-semibold transition-all duration-[120ms]',
+              'flex-1 rounded-lg px-2.5 py-[7px] text-13 font-semibold transition-all duration-[120ms]',
               mode === m
                 ? 'border-[0.5px] border-line-strong bg-surface-card text-ink'
                 : 'text-ink-3',
@@ -84,7 +84,7 @@ export default function ActivityManager({
       {mode === 'browse' && (
         <>
           {atLimit && activityLimitNote(tier, { offerPro: !isStoreBuild() }) && (
-            <div className="rounded-[10px] border-[0.5px] border-notice-border bg-notice px-3.5 py-2.5 text-[13px] text-ink-2">
+            <div className="rounded-[10px] border-[0.5px] border-notice-border bg-notice px-3.5 py-2.5 text-13 text-ink-2">
               {activityLimitNote(tier, { offerPro: !isStoreBuild() })}
             </div>
           )}
@@ -93,7 +93,7 @@ export default function ActivityManager({
               announce each addition. display: contents adds no layout box. */}
           <div role="status" className="contents">
             {addedName && (
-              <div className="rounded-[9px] border-[0.5px] border-success/30 bg-success/10 px-3 py-2 text-[13px] text-success">
+              <div className="rounded-[9px] border-[0.5px] border-success/30 bg-success/10 px-3 py-2 text-13 text-success">
                 {t.added(addedName)}
               </div>
             )}

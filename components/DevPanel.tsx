@@ -42,7 +42,7 @@ export default function DevPanel({ currentTier, onOverride }: Props) {
     <div className="fixed right-4 bottom-4 z-[999] font-sans">
       {open && (
         <div className="mb-2 min-w-[220px] rounded-[14px] border-[0.5px] border-white/12 bg-[#1a1a1a] p-3.5 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
-          <p className="mb-2.5 text-[11px] font-semibold tracking-[0.08em] text-[#888] uppercase">
+          <p className="mb-2.5 text-11 font-semibold tracking-[0.08em] text-[#888] uppercase">
             Dev · Tier Preview
           </p>
           <div className="flex flex-col gap-1">
@@ -59,25 +59,25 @@ export default function DevPanel({ currentTier, onOverride }: Props) {
                       : 'border-transparent bg-white/5',
                   )}
                 >
-                  <span className="text-[16px]">{t.emoji}</span>
+                  <span className="text-16">{t.emoji}</span>
                   <div>
                     <p
                       className={clsx(
-                        'text-[13px] font-medium',
+                        'text-13 font-medium',
                         selected ? 'text-[#fb923c]' : 'text-[#e5e7eb]',
                       )}
                     >
                       {t.label}
                     </p>
-                    <p className="text-[11px] text-[#6b7280]">{t.desc}</p>
+                    <p className="text-11 text-[#6b7280]">{t.desc}</p>
                   </div>
-                  {selected && <span className="ml-auto text-[14px] text-[#fb923c]">●</span>}
+                  {selected && <span className="ml-auto text-14 text-[#fb923c]">●</span>}
                 </button>
               )
             })}
           </div>
           <div className="mt-2.5 border-t-[0.5px] border-white/8 pt-2.5">
-            <p className="text-[11px] text-[#4b5563]">
+            <p className="text-11 text-[#4b5563]">
               Overrides stored in localStorage.
               <br />
               Clears on sign-in.
@@ -88,11 +88,11 @@ export default function DevPanel({ currentTier, onOverride }: Props) {
 
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1.5 rounded-[10px] border-[0.5px] border-white/15 bg-[#1a1a1a] px-3 py-[7px] text-[12px] font-semibold text-[#fb923c] shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
+        className="flex items-center gap-1.5 rounded-[10px] border-[0.5px] border-white/15 bg-[#1a1a1a] px-3 py-[7px] text-12 font-semibold text-[#fb923c] shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
       >
-        <span className="text-[14px]">⚙️</span>
+        <span className="text-14">⚙️</span>
         Dev · {TIERS.find(t => t.value === active)?.label}
-        <span className="text-[10px] text-[#6b7280]">{open ? '▲' : '▼'}</span>
+        <span className="text-10 text-[#6b7280]">{open ? '▲' : '▼'}</span>
       </button>
     </div>
   )

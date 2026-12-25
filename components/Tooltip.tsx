@@ -88,7 +88,7 @@ export default function Tooltip({ text, children }: Props) {
         id={id}
         role="tooltip"
         hidden={!show}
-        className="absolute bottom-full left-1/2 z-50 mb-1.5 w-50 max-w-[calc(100vw-16px)] rounded-lg bg-ink px-2.5 py-2 text-left text-[12px] leading-normal font-normal tracking-normal whitespace-normal text-surface normal-case"
+        className="absolute bottom-full left-1/2 z-50 mb-1.5 w-[12.5rem] max-w-[calc(100vw-16px)] rounded-lg bg-ink px-2.5 py-2 text-left text-12 leading-normal font-normal tracking-normal whitespace-normal text-surface normal-case"
         style={{ transform: `translateX(calc(-50% + ${shift}px))` }}
       >
         {text}

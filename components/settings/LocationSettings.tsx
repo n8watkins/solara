@@ -23,12 +23,12 @@ export default function LocationSettings({ location, onChange }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <SettingsCard>
-        <p className="mb-[3px] text-[12px] text-ink-3">{m.currentLocation}</p>
-        <p className="text-[16px] font-[650] text-ink">
+        <p className="mb-[3px] text-12 text-ink-3">{m.currentLocation}</p>
+        <p className="text-16 font-[650] text-ink">
           {location.city}
           {location.region ? `, ${location.region}` : ''}
         </p>
-        <p className="mt-1.5 text-[12px] leading-[1.45] text-ink-3">{m.homeNote}</p>
+        <p className="mt-1.5 text-12 leading-[1.45] text-ink-3">{m.homeNote}</p>
       </SettingsCard>
       <button type="button" className="btn justify-center" onClick={locate} disabled={loading}>
         <MapPin size={15} /> {loading ? m.detecting : m.useCurrentLocation}

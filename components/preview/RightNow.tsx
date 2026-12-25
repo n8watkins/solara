@@ -33,17 +33,15 @@ export default function RightNow({ onEditSkin, moreHeading, children, ...input }
       data-testid="right-now"
       data-state={view.state}
     >
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:gap-x-5 sm:gap-y-1.5">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] tight:grid-cols-[minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:gap-x-5 sm:gap-y-1.5">
         {uv ? (
           <p
-            className={`flex min-w-[5.25rem] flex-col items-center rounded-xl p-2.5 text-center text-uv-ink sm:row-span-2 sm:min-w-[6.5rem] sm:py-4 ${UV_BG[uvBand(uv.value)]}`}
+            className={`flex min-w-[5.25rem] tight:justify-self-start flex-col items-center rounded-xl p-2.5 text-center text-uv-ink sm:row-span-2 sm:min-w-[6.5rem] sm:py-4 ${UV_BG[uvBand(uv.value)]}`}
             data-testid="right-now-uv"
           >
-            <span className="text-[0.75rem] leading-tight font-medium">{uv.label} </span>
-            <span className="text-[2rem] leading-[1.15] font-bold">{formatUV(uv.value)} </span>
-            <span className="text-[0.8125rem] leading-tight font-semibold">
-              {uvLabel(uv.value)}
-            </span>
+            <span className="text-12 leading-tight font-medium">{uv.label} </span>
+            <span className="text-32 leading-[1.15] font-bold">{formatUV(uv.value)} </span>
+            <span className="text-13 leading-tight font-semibold">{uvLabel(uv.value)}</span>
           </p>
         ) : (
           <span className="flex size-14 items-center justify-center rounded-xl bg-surface-metric text-ink-2 sm:row-span-2">
@@ -52,11 +50,11 @@ export default function RightNow({ onEditSkin, moreHeading, children, ...input }
         )}
         <h2
           id="right-now-heading"
-          className="text-[1.375rem] leading-[1.2] font-bold text-balance text-ink sm:self-end sm:text-[1.625rem]"
+          className="text-22 leading-[1.2] font-bold text-balance text-ink sm:self-end sm:text-26"
         >
           {view.headline}
         </h2>
-        <div className="col-span-2 flex max-w-[68ch] flex-col gap-1.5 text-[0.9375rem] leading-[1.45] sm:col-span-1 sm:col-start-2 sm:self-start">
+        <div className="col-span-2 tight:col-span-1 flex max-w-[68ch] flex-col gap-1.5 text-15 leading-[1.45] sm:col-span-1 sm:col-start-2 sm:self-start">
           {view.protection && <p className="font-medium text-ink">{view.protection}</p>}
           {view.time && (
             <p className="text-ink-2">
@@ -91,7 +89,7 @@ export default function RightNow({ onEditSkin, moreHeading, children, ...input }
         </div>
       </div>
       <details className="group mt-3 border-t-[0.5px] border-line-strong">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-[0.875rem] font-semibold text-ink-2 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-14 font-semibold text-ink-2 [&::-webkit-details-marker]:hidden">
           {moreHeading}
           <ChevronDown
             size={18}

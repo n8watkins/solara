@@ -113,7 +113,7 @@ interface Props {
 
 /**
  * The section switcher: a left rail on desktop, a six-column bar on phones
- * that keeps every section on screen down to 320 px wide. Follows the tabs
+ * that keeps every section on screen down to 320 px wide, in two rows for enlarged text. Follows the tabs
  * pattern: arrows move between sections (both axes, since the rail turns
  * horizontal on phones), Home and End jump to the ends.
  */
@@ -137,7 +137,7 @@ export default function SettingsTabs({ tab, onTabChange, tabId, panelId }: Props
     <div
       role="tablist"
       aria-label={m.sections}
-      className="flex w-47 shrink-0 flex-col gap-0.5 overflow-y-auto border-r-[0.5px] border-line-strong px-2.5 py-3.5 max-sm:grid max-sm:w-auto max-sm:grid-cols-6 max-sm:gap-0.5 max-sm:overflow-visible max-sm:border-r-0 max-sm:border-b-[0.5px] max-sm:px-3 max-sm:py-2"
+      className="flex w-[11.75rem] shrink-0 flex-col gap-0.5 overflow-y-auto border-r-[0.5px] border-line-strong px-2.5 py-3.5 max-sm:grid max-sm:w-auto max-sm:grid-cols-6 tight:grid-cols-[repeat(3,minmax(0,1fr))] max-sm:gap-0.5 max-sm:overflow-visible max-sm:border-r-0 max-sm:border-b-[0.5px] max-sm:px-3 max-sm:py-2"
     >
       {SETTINGS_SECTIONS.map(s => (
         <button
@@ -154,7 +154,7 @@ export default function SettingsTabs({ tab, onTabChange, tabId, panelId }: Props
           tabIndex={tab === s.id ? 0 : -1}
           onClick={() => onTabChange(s.id)}
           onKeyDown={handleKeyDown}
-          className="flex min-h-9 items-center gap-[9px] rounded-[9px] px-3 py-[9px] text-left text-[13px] font-semibold text-ink-2 transition-colors duration-120 hover:bg-surface-metric aria-selected:bg-surface-metric aria-selected:text-accent max-sm:min-h-13 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:px-0 max-sm:py-[7px] max-sm:text-center max-sm:text-[length:clamp(9.5px,2.75vw,11px)] max-sm:leading-[1.15]"
+          className="flex min-h-9 items-center gap-[9px] rounded-[9px] px-3 py-[9px] text-left text-13 font-semibold text-ink-2 transition-colors duration-120 hover:bg-surface-metric aria-selected:bg-surface-metric aria-selected:text-accent max-sm:min-h-13 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:px-0 max-sm:py-[7px] max-sm:text-center max-sm:text-[length:clamp(0.59375rem,2.75vw,0.6875rem)] max-sm:leading-[1.15]"
         >
           <s.Icon size={17} className="shrink-0 max-sm:size-[19px]" />
           {s.phoneLabel ? (

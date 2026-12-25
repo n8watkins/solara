@@ -62,7 +62,7 @@ export default function Skeleton() {
       <div className="space-y-3" aria-hidden="true">
         <div className={`h-4 w-24 rounded-sm ${STRONG}`} />
         <div className={`h-3 w-72 max-w-full rounded-sm ${SOFT}`} />
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2.5 pt-1">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(17.5rem,100%),1fr))] gap-2.5 pt-1">
           {Array.from({ length: 3 }, (_, i) => (
             <div key={i} className="card space-y-3">
               <div className="flex items-center gap-2">

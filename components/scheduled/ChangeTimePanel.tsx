@@ -41,12 +41,12 @@ export default function ChangeTimePanel({
     <div className={sheetPanel}>
       {options.length > 0 ? (
         <>
-          <label className="mb-1.5 block text-[12px] font-semibold text-ink-2" htmlFor={id}>
+          <label className="mb-1.5 block text-12 font-semibold text-ink-2" htmlFor={id}>
             {today ? m.newStartToday : m.newStartDay}
           </label>
           <select
             id={id}
-            className="w-full px-2.5 py-2 text-[14px]"
+            className="w-full px-2.5 py-2 text-14"
             value={picked ?? ''}
             disabled={busy}
             onChange={e => onPick(Number(e.target.value))}
@@ -59,7 +59,7 @@ export default function ChangeTimePanel({
           </select>
         </>
       ) : (
-        <p className="text-[12px] leading-[1.45] text-ink-3">{m.noOtherStart}</p>
+        <p className="text-12 leading-[1.45] text-ink-3">{m.noOtherStart}</p>
       )}
       <SheetActions>
         <button type="button" className={sheetAction} disabled={busy} onClick={onCancel}>

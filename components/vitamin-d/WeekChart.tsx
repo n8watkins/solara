@@ -22,7 +22,7 @@ export default function WeekChart({ totals, today }: { totals: DayTotal[]; today
   const scale = Math.max(SCALE_FLOOR_IU, ...totals.map(total => total.iu))
   return (
     <figure className="m-0" data-testid="vitd-week-chart">
-      <figcaption className="mb-2 text-[12px] font-semibold text-ink-2">{m.chartTitle}</figcaption>
+      <figcaption className="mb-2 text-12 font-semibold text-ink-2">{m.chartTitle}</figcaption>
       <div aria-hidden="true" className="grid grid-cols-7 gap-1">
         {totals.map(total => (
           <div key={total.date} className="flex min-w-0 flex-col items-center gap-1">
@@ -30,7 +30,7 @@ export default function WeekChart({ totals, today }: { totals: DayTotal[]; today
                 under its number in a bar this narrow. */}
             <span
               data-testid="vitd-chart-value"
-              className="flex h-[22px] items-end text-center text-[10px] leading-[11px] font-semibold text-ink-2 tabular-nums"
+              className="flex h-[1.375rem] items-end text-center text-10 leading-[0.6875rem] font-semibold text-ink-2 tabular-nums"
             >
               {m.chartValue(roundIu(total.iu))}
             </span>
@@ -41,7 +41,7 @@ export default function WeekChart({ totals, today }: { totals: DayTotal[]; today
               />
             </div>
             <span
-              className={`text-[10px] leading-none ${total.date === today ? 'font-bold text-ink' : 'text-ink-3'}`}
+              className={`text-10 leading-none ${total.date === today ? 'font-bold text-ink' : 'text-ink-3'}`}
             >
               {formatDate(total.date, { weekday: 'short' })}
             </span>

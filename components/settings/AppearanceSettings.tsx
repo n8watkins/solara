@@ -48,7 +48,7 @@ export default function AppearanceSettings({ draft, onChange }: Props) {
         </SettingsHint>
         <div className="flex flex-col gap-2.5">
           <SettingsField inline>
-            <label htmlFor={`${id}-temperature`} className="text-[13px] text-ink-2">
+            <label htmlFor={`${id}-temperature`} className="text-13 text-ink-2">
               {m.temperature}
             </label>
             <select
@@ -70,7 +70,7 @@ export default function AppearanceSettings({ draft, onChange }: Props) {
             </select>
           </SettingsField>
           <SettingsField inline>
-            <label htmlFor={`${id}-clock`} className="text-[13px] text-ink-2">
+            <label htmlFor={`${id}-clock`} className="text-13 text-ink-2">
               {m.timeFormat}
             </label>
             <select

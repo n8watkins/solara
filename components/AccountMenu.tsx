@@ -102,7 +102,7 @@ export default function AccountMenu({ user, onOpenSettings, onSignOut }: Props) 
         aria-label={m.accountMenu}
         title={user.displayName ?? user.email ?? m.account}
         className={clsx(
-          'flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-full border-[0.5px] border-line-strong p-0',
+          'flex size-[1.875rem] shrink-0 items-center justify-center overflow-hidden rounded-full border-[0.5px] border-line-strong p-0',
           user.photoURL ? 'bg-surface-metric' : 'bg-accent',
         )}
       >
@@ -115,7 +115,7 @@ export default function AccountMenu({ user, onOpenSettings, onSignOut }: Props) 
             className="size-full object-cover"
           />
         ) : (
-          <span className="text-[14px] leading-none font-bold text-accent-on">
+          <span className="text-14 leading-none font-bold text-accent-on">
             {accountInitial(user)}
           </span>
         )}
@@ -126,12 +126,10 @@ export default function AccountMenu({ user, onOpenSettings, onSignOut }: Props) 
           {(user.email || user.displayName) && (
             <div className="mb-1 border-b-[0.5px] border-line-strong px-2.5 pt-2 pb-2.5">
               {user.displayName && (
-                <p className="truncate text-[13px] font-[650] text-ink">{user.displayName}</p>
+                <p className="truncate text-13 font-[650] text-ink">{user.displayName}</p>
               )}
               {user.email && (
-                <p
-                  className={clsx('truncate text-[12px] text-ink-3', user.displayName && 'mt-0.5')}
-                >
+                <p className={clsx('truncate text-12 text-ink-3', user.displayName && 'mt-0.5')}>
                   {user.email}
                 </p>
               )}

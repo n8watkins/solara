@@ -28,16 +28,16 @@ export default function StaticHeader({
     >
       <a
         href={localePath('/', locale)}
-        className="flex items-center gap-1.5 rounded-lg text-[18px] font-bold text-ink no-underline"
+        className="flex items-center gap-1.5 rounded-lg text-18 font-bold text-ink no-underline"
       >
         <SolaraMark size={24} />
-        <span className="max-[359px]:sr-only">Solara</span>
+        <span className="max-[22.4375rem]:sr-only">Solara</span>
       </a>
       <div className="flex items-center gap-4">
         <LanguageLink path={path} locale={locale} />
         <a
           href={action.href}
-          className="btn px-4 py-2 text-[14px] font-semibold whitespace-nowrap no-underline"
+          className="btn px-4 py-2 text-14 font-semibold whitespace-nowrap no-underline"
         >
           {action.label}
         </a>

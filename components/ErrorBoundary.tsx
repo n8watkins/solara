@@ -46,10 +46,10 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       const what = this.props.label ?? m.errorThisSection
       return (
-        <div className="card mx-auto my-6 max-w-[480px] px-[22px] py-7 text-center">
-          <p className="mb-2.5 text-[34px]">🌥️</p>
-          <h2 className="mb-2 text-[18px] font-[750] text-ink">{m.errorTitle(what)}</h2>
-          <p className="mb-[18px] text-[14px] leading-normal text-ink-3">{m.errorBody}</p>
+        <div className="card mx-auto my-6 max-w-[30rem] px-[22px] py-7 text-center">
+          <p className="mb-2.5 text-34">🌥️</p>
+          <h2 className="mb-2 text-18 font-[750] text-ink">{m.errorTitle(what)}</h2>
+          <p className="mb-[18px] text-14 leading-normal text-ink-3">{m.errorBody}</p>
           <div className="flex flex-wrap justify-center gap-2.5">
             <button className="btn btn-primary" onClick={this.handleReset}>
               {m.tryAgain}

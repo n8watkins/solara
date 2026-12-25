@@ -320,7 +320,7 @@ function SignedInApp() {
           part that may be inert, so Retry always works. */}
           {accountError && !syncError && (
             <div className="bg-surface">
-              <div className="mx-auto max-w-[900px] px-4 pt-4 lg:max-w-[1240px]">
+              <div className="mx-auto max-w-[56.25rem] px-4 pt-4 lg:max-w-[77.5rem]">
                 <AppNotice
                   tone="notice"
                   role="alert"
@@ -444,7 +444,7 @@ function SignedInApp() {
                       />
                     </ErrorBoundary>
                   ) : (
-                    <p role="status" className="m-0 py-12 text-center text-[14px] text-ink-3">
+                    <p role="status" className="m-0 py-12 text-center text-14 text-ink-3">
                       {t.loadingForecast}
                     </p>
                   )}

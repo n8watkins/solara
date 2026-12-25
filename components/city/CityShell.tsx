@@ -30,12 +30,12 @@ export default function CityShell({
         path={path}
         locale={locale}
         action={{ href: appHref, label: site.openSolara }}
-        width="max-w-[960px]"
+        width="max-w-[60rem]"
       />
-      <main className="mx-auto max-w-[960px] px-4 pt-4 pb-16 sm:px-6 md:pt-8">
+      <main className="mx-auto max-w-[60rem] px-4 pt-4 pb-16 sm:px-6 md:pt-8">
         {children}
         {/* The same qualifier as the landing page's footer (docs/LEGAL_REVIEW.md). */}
-        <p className="mt-12 max-w-[720px] border-t-[0.5px] border-line-strong pt-6 text-[13px] leading-[1.6] text-ink-3">
+        <p className="mt-12 max-w-[45rem] border-t-[0.5px] border-line-strong pt-6 text-13 leading-[1.6] text-ink-3">
           {site.disclaimer}
         </p>
       </main>

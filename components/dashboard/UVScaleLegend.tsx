@@ -10,7 +10,7 @@ export default function UVScaleLegend() {
     <>
       <button
         onClick={() => setOpen(s => !s)}
-        className="inline-flex cursor-pointer items-center gap-[5px] border-0 bg-transparent px-0.5 pt-1.5 pb-1 text-[11px] font-semibold text-ink-3"
+        className="inline-flex cursor-pointer items-center gap-[5px] border-0 bg-transparent px-0.5 pt-1.5 pb-1 text-11 font-semibold text-ink-3"
         aria-expanded={open}
       >
         {m.uvScale}

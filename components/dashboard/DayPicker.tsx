@@ -15,7 +15,7 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
   return (
     <button
       onClick={onClick}
-      className={`flex shrink-0 cursor-pointer items-center gap-[5px] rounded-[10px] border-0 px-3.5 py-2 text-[13px] max-[359px]:px-2 font-semibold transition-colors duration-[120ms] ${
+      className={`flex shrink-0 cursor-pointer items-center gap-[5px] rounded-[10px] border-0 px-3.5 py-2 text-13 max-[22.4375rem]:px-2 font-semibold transition-colors duration-[120ms] ${
         active ? 'bg-accent text-accent-on' : 'bg-surface-metric text-ink'
       }`}
     >
@@ -66,7 +66,7 @@ export default function DayPicker({
                 onClick={onUpgrade}
                 aria-label={lockedDaysUpsell()}
                 title={lockedDaysUpsell()}
-                className="flex shrink-0 cursor-pointer items-center gap-[5px] rounded-[10px] border-[0.5px] border-dashed border-accent-border bg-transparent px-3.5 py-2 text-[13px] max-[359px]:px-2 font-semibold text-accent transition-colors duration-[120ms]"
+                className="flex shrink-0 cursor-pointer items-center gap-[5px] rounded-[10px] border-[0.5px] border-dashed border-accent-border bg-transparent px-3.5 py-2 text-13 max-[22.4375rem]:px-2 font-semibold text-accent transition-colors duration-[120ms]"
               >
                 <Lock size={14} strokeWidth={2.25} /> {m.next10Days}
               </button>
@@ -75,7 +75,7 @@ export default function DayPicker({
         )}
       </div>
       <button
-        className="btn btn-ghost shrink-0 px-[9px] py-[7px] text-[17px]"
+        className="btn btn-ghost shrink-0 px-[9px] py-[7px] text-17"
         onClick={onRefresh}
         title={m.refresh}
         aria-label={m.refreshForecast}

@@ -106,22 +106,22 @@ export default function CalendarWindowSheet({
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-[10px] text-[18px]"
+          className="grid size-[2.25rem] shrink-0 place-items-center rounded-[10px] text-18"
           style={{ background: color }}
         >
           {act.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p id="calendar-sheet-title" className="text-[15px] font-semibold text-ink">
+          <p id="calendar-sheet-title" className="text-15 font-semibold text-ink">
             {act.name}
           </p>
-          <p className="mt-0.5 text-[13px] text-ink-2">
+          <p className="mt-0.5 text-13 text-ink-2">
             {day.label} · {timeRange(fmt.time(win.from), fmt.time(win.to))}
           </p>
         </div>
         <SheetClose onClose={onClose} />
       </div>
-      <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">
+      <p className="mt-3 text-13 leading-[1.5] text-ink-2">
         {m.sheetPeakStart} <strong className="text-ink">{formatUV(win.peakUV)}</strong>
         {m.sheetScheduleStart}{' '}
         <strong className="text-ink">{durationText(act.durationMins)}</strong> {m.sheetScheduleEnd}
@@ -161,7 +161,7 @@ export default function CalendarWindowSheet({
             <CalendarPlus size={15} /> {m.addToGoogle}
           </a>
         ) : (
-          <span className="col-span-full inline-flex items-center justify-center gap-1.5 text-[12px] text-ink-3">
+          <span className="col-span-full inline-flex items-center justify-center gap-1.5 text-12 text-ink-3">
             <Lock size={13} /> {m.signInToAdd}
           </span>
         )}
@@ -184,13 +184,13 @@ function ForecastNotes({ cloud, confidence }: { cloud: string | null; confidence
   return (
     <ul data-testid="calendar-sheet-notes" className="mt-2.5 grid gap-1.5">
       {cloud && (
-        <li className="flex items-start gap-2 text-[12.5px] leading-[1.45] text-ink-2">
+        <li className="flex items-start gap-2 text-[0.78125rem] leading-[1.45] text-ink-2">
           <Cloud size={15} aria-hidden className="mt-px shrink-0 text-ink-3" />
           {cloud}
         </li>
       )}
       {confidence && (
-        <li className="flex items-start gap-2 text-[12.5px] leading-[1.45] text-ink-2">
+        <li className="flex items-start gap-2 text-[0.78125rem] leading-[1.45] text-ink-2">
           <Gauge size={15} aria-hidden className="mt-px shrink-0 text-ink-3" />
           {confidence}.
         </li>

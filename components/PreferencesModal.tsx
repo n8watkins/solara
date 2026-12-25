@@ -73,13 +73,13 @@ export default function PreferencesModal({ prefs, onSave, onClose, initialTab, u
     <Dialog onClose={requestClose} labelledBy={titleId} variant="sheet">
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center justify-between border-b-[0.5px] border-line-strong px-5.5 pt-4.5 pb-3.5 max-sm:px-4 max-sm:pt-[max(14px,env(safe-area-inset-top))]">
-          <h2 id={titleId} className="text-[18px] font-bold text-ink">
+          <h2 id={titleId} className="text-18 font-bold text-ink">
             {m.settings}
           </h2>
           <button
             type="button"
             onClick={requestClose}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-metric text-[18px] text-ink-2"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-metric text-18 text-ink-2"
             aria-label={m.closeSettings}
           >
             <X size={18} />
@@ -97,11 +97,11 @@ export default function PreferencesModal({ prefs, onSave, onClose, initialTab, u
             className="min-w-0 flex-1 overflow-y-auto p-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent max-sm:p-4"
           >
             <div className="mb-4.5">
-              <h3 className="text-[16px] font-bold text-ink">
+              <h3 className="text-16 font-bold text-ink">
                 <section.Icon size={17} className="mr-1.5 inline-block align-[-3px] text-accent" />
                 {section.label}
               </h3>
-              <p className="mt-1 text-[13px] text-ink-3">{section.desc}</p>
+              <p className="mt-1 text-13 text-ink-3">{section.desc}</p>
             </div>
 
             {tab === 'general' && <SunProfileSettings draft={draft} onChange={update} />}

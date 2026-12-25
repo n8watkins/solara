@@ -38,12 +38,12 @@ export default function ActivityPresetBrowser({
         placeholder={m.searchActivitiesPlaceholder}
         value={search}
         onChange={e => setSearch(e.target.value)}
-        className="w-full px-3 py-2 text-[13px]"
+        className="w-full px-3 py-2 text-13"
       />
 
       <div className="flex flex-col gap-3">
         {categories.length === 0 && (
-          <div className="rounded-[10px] bg-surface-metric px-3.5 py-3 text-[13px] text-ink-3">
+          <div className="rounded-[10px] bg-surface-metric px-3.5 py-3 text-13 text-ink-3">
             {m.noSuggestions}
           </div>
         )}
@@ -59,7 +59,7 @@ export default function ActivityPresetBrowser({
                   aria-expanded={searching ? undefined : !collapsed}
                   disabled={searching}
                   onClick={() => onToggleCategory?.(cat.name)}
-                  className="min-h-6 text-[11px] font-semibold tracking-[0.06em] text-ink-3 uppercase disabled:cursor-default"
+                  className="min-h-6 text-11 font-semibold tracking-[0.06em] text-ink-3 uppercase disabled:cursor-default"
                 >
                   <span aria-hidden="true" className="inline-flex items-center gap-1">
                     {!searching && (
@@ -75,14 +75,14 @@ export default function ActivityPresetBrowser({
                 {!searching && (
                   <span
                     aria-label={m.activitiesCount(cat.activities.length)}
-                    className="text-[11px] text-ink-3"
+                    className="text-11 text-ink-3"
                   >
                     {cat.activities.length}
                   </span>
                 )}
               </div>
               {!collapsed && (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-1.5">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(13.125rem,100%),1fr))] gap-1.5">
                   {cat.activities.map(preset => (
                     <PresetTile
                       key={preset.id}
@@ -123,7 +123,7 @@ function PresetTile({
   return (
     <div
       className={clsx(
-        'flex min-h-12 items-stretch rounded-[9px] transition-all duration-[120ms]',
+        'flex min-h-12 items-stretch rounded-[9px] tight:flex-wrap transition-all duration-[120ms]',
         selected
           ? 'border-[1.5px] border-accent bg-accent-soft'
           : 'border-[0.5px] border-line-strong bg-surface-card',
@@ -135,24 +135,24 @@ function PresetTile({
         aria-pressed={selected}
         onClick={onToggle}
         disabled={locked}
-        className="flex min-w-0 flex-1 items-center gap-[7px] rounded-[8px] py-2 pr-2 pl-2.5 text-left disabled:cursor-not-allowed"
+        className="flex min-w-0 flex-1 items-center gap-[7px] rounded-[8px] tight:basis-full py-2 pr-2 pl-2.5 text-left disabled:cursor-not-allowed"
       >
-        <span aria-hidden="true" className="shrink-0 text-[16px]">
+        <span aria-hidden="true" className="shrink-0 text-16">
           {preset.icon}
         </span>
         <div className="min-w-0 flex-1">
           <p
             className={clsx(
-              'line-clamp-2 text-[12px] leading-[1.3]',
+              'line-clamp-2 text-12 tight:line-clamp-none leading-[1.3]',
               selected ? 'font-medium text-accent' : 'font-normal text-ink',
             )}
           >
             {preset.name}
           </p>
-          <p className="text-[10px] text-ink-3">{formatActivityDuration(preset.durationMins)}</p>
+          <p className="text-10 text-ink-3">{formatActivityDuration(preset.durationMins)}</p>
         </div>
         {locked ? (
-          <span className="shrink-0 text-[11px]">
+          <span className="shrink-0 text-11">
             <Lock size={14} className="text-ink-3" />
             <span className="sr-only">{m.locked}</span>
           </span>
@@ -178,7 +178,7 @@ function PresetTile({
           onClick={onHide}
           aria-label={m.hideSuggestion(preset.name)}
           title={m.hideThisSuggestion}
-          className="shrink-0 rounded-r-[8px] border-l-[0.5px] border-line-strong px-2.5 text-[11px] font-medium text-ink-3"
+          className="shrink-0 rounded-r-[8px] border-l-[0.5px] border-line-strong px-2.5 text-11 font-medium text-ink-3 tight:grow tight:border-t-[0.5px] tight:border-l-0 tight:py-1"
         >
           {m.hide}
         </button>

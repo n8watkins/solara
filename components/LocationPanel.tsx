@@ -140,13 +140,13 @@ export default function LocationPanel({
       role="dialog"
       aria-labelledby={headingId}
       // Never wider than the viewport minus a 12 px gutter on each side.
-      className="absolute top-[calc(100%+6px)] z-[100] box-border w-[min(270px,calc(100vw-24px))] rounded-[14px] border-[0.5px] border-line-strong bg-surface-card p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
+      className="absolute top-[calc(100%+6px)] z-[100] box-border w-[min(16.875rem,calc(100vw-24px))] rounded-[14px] border-[0.5px] border-line-strong bg-surface-card p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
       style={{ left: shift }}
       data-testid="place-menu"
     >
       <h2
         id={headingId}
-        className="mb-2.5 text-[12px] font-semibold tracking-[0.06em] text-ink uppercase"
+        className="mb-2.5 text-12 font-semibold tracking-[0.06em] text-ink uppercase"
       >
         {m.places}
       </h2>
@@ -154,7 +154,7 @@ export default function LocationPanel({
       {visiting && (
         <button
           type="button"
-          className="btn btn-primary mb-2.5 w-full justify-center text-[13px]"
+          className="btn btn-primary mb-2.5 w-full justify-center text-13"
           onClick={() => choose(home)}
         >
           <House size={15} aria-hidden="true" />
@@ -168,7 +168,7 @@ export default function LocationPanel({
             <PlaceButton place={shown} current onClick={() => onClose({ refocus: true })} />
             <button
               type="button"
-              className="btn shrink-0 px-2 py-1 text-[11px]"
+              className="btn shrink-0 px-2 py-1 text-11"
               onClick={saveShown}
               disabled={atLimit}
               title={atLimit ? m.limitReached(limit) : m.saveThisPlace}
@@ -208,7 +208,7 @@ export default function LocationPanel({
         <div className="mb-2.5">
           <button
             type="button"
-            className="btn w-full justify-center text-[13px]"
+            className="btn w-full justify-center text-13"
             onClick={() => {
               places.setHome(shown)
               onClose({ refocus: true })
@@ -216,7 +216,7 @@ export default function LocationPanel({
           >
             <House size={15} aria-hidden="true" /> {m.setAsHome}
           </button>
-          <p className="mt-1.5 text-[11px] leading-[1.4] text-ink-3">
+          <p className="mt-1.5 text-11 leading-[1.4] text-ink-3">
             {m.visitNote}
             {signedIn && <> {m.serverUsesHome(home.city)}</>}
           </p>
@@ -225,7 +225,7 @@ export default function LocationPanel({
 
       <button
         type="button"
-        className="btn mb-2 w-full justify-center text-[13px]"
+        className="btn mb-2 w-full justify-center text-13"
         onClick={geolocate}
         disabled={loading}
       >
@@ -244,14 +244,14 @@ export default function LocationPanel({
         busy={loading}
         size="sm"
       />
-      <p className="mt-2 text-[11px] text-ink-3">{m.placesCount(saved.length, limit)}</p>
+      <p className="mt-2 text-11 text-ink-3">{m.placesCount(saved.length, limit)}</p>
       {error && (
-        <p role="alert" className="mt-1.5 text-[12px] text-danger">
+        <p role="alert" className="mt-1.5 text-12 text-danger">
           {error}
         </p>
       )}
       {note && (
-        <p role="status" className="mt-1.5 text-[12px] text-ink-2">
+        <p role="status" className="mt-1.5 text-12 text-ink-2">
           {note}
         </p>
       )}
@@ -289,17 +289,17 @@ function PlaceButton({
         className={clsx('shrink-0', current ? 'text-accent' : 'text-ink-3')}
       />
       <span className="min-w-0 flex-1">
-        <span className={clsx('block truncate text-[13px] text-ink', current && 'font-[650]')}>
+        <span className={clsx('block truncate text-13 text-ink', current && 'font-[650]')}>
           {place.city}
         </span>
         {(home || place.region) && (
-          <span className="block truncate text-[11px] text-ink-3">
+          <span className="block truncate text-11 text-ink-3">
             {home ? (place.region ? `${m.home} · ${place.region}` : m.home) : place.region}
           </span>
         )}
       </span>
       {current && (
-        <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-accent">
+        <span className="flex shrink-0 items-center gap-0.5 text-11 font-semibold text-accent">
           <Check size={12} aria-hidden="true" />
           {m.showing}
         </span>

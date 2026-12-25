@@ -51,9 +51,9 @@ function warmUp() {
 }
 
 const SIZES = {
-  sm: 'px-3 py-1.5 text-[12px]',
-  md: 'px-3.5 py-[9px] text-[13px]',
-  lg: 'w-full p-[13px] text-[13px]',
+  sm: 'px-3 py-1.5 text-12',
+  md: 'px-3.5 py-[9px] text-13',
+  lg: 'w-full p-[13px] text-13',
 } as const
 
 export function GoogleIcon({ size = 16 }: { size?: number }) {
@@ -163,7 +163,7 @@ export default function GoogleSignInButton({
         <GoogleIcon /> {loading ? m.signingIn : label}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-center text-[12px] text-danger">
+        <p role="alert" className="mt-2 text-center text-12 text-danger">
           {error}
         </p>
       )}

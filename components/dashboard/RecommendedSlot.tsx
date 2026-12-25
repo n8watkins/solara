@@ -8,7 +8,7 @@ import m from '@/messages/activities'
 import type { BurnFit } from '@solara/core/sun-safety'
 import BurnFitLine from './BurnFitLine'
 
-const ACTION = 'btn mt-2 w-full justify-center text-[12px]'
+const ACTION = 'btn mt-2 w-full justify-center text-12'
 
 /**
  * The activity card's recommended slot. `onBook` books it as a real Google
@@ -38,16 +38,16 @@ export default function RecommendedSlot({
       data-end={rec.end}
       className="rounded-[9px] border-[0.5px] border-brand/25 bg-brand/7 px-2.5 py-2"
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[10px] font-[750] tracking-[0.05em] text-accent uppercase">
+      <div className="flex items-baseline justify-between gap-x-2 tight:flex-wrap">
+        <span className="text-10 font-[750] tracking-[0.05em] text-accent uppercase">
           {m.recommended}
         </span>
-        <span className="text-[10px] text-ink-3">{windowLabelText(rec.windowLabel)}</span>
+        <span className="text-10 text-ink-3">{windowLabelText(rec.windowLabel)}</span>
       </div>
-      <p className="mt-[3px] text-[15px] font-[750] text-ink">
+      <p className="mt-[3px] text-15 font-[750] text-ink">
         {timeRange(fmt.time(rec.start), fmt.time(rec.end))}
       </p>
-      <p className="mt-0.5 text-[11px] leading-[1.4] text-ink-3">
+      <p className="mt-0.5 text-11 leading-[1.4] text-ink-3">
         {rec.reason}
         {rec.latestStart > rec.earliestStart &&
           // A closed-up range ("6pm–7:15pm") never breaks at its dash.

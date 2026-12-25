@@ -28,8 +28,8 @@ export default function ActivityIconButton({ value, onChange, label, size = 'md'
         className={clsx(
           'flex items-center justify-center border-[0.5px] border-line-strong bg-surface-card',
           size === 'lg'
-            ? 'size-[50px] rounded-[14px] text-[25px]'
-            : 'size-11 rounded-[10px] text-[22px]',
+            ? 'size-[3.125rem] rounded-[14px] text-[1.5625rem]'
+            : 'size-[2.75rem] rounded-[10px] text-22',
         )}
       >
         {value}

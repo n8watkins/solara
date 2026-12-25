@@ -49,7 +49,7 @@ export default function SunscreenGuide({
   ].filter((line): line is string => line !== null)
 
   return (
-    <details className="group text-[12px] leading-[1.45] text-ink-2">
+    <details className="group text-12 leading-[1.45] text-ink-2">
       <summary
         className={`inline-flex cursor-pointer list-none items-center gap-1 rounded-md font-semibold [&::-webkit-details-marker]:hidden ${onTint ? 'text-accent-hover' : 'text-accent'}`}
       >

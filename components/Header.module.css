@@ -16,15 +16,15 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    max-width: 900px;
+    max-width: 56.25rem;
     min-height: 52px;
     margin: 0 auto;
   }
 
   /* Matches the app column (AppShell), which widens for two columns from 1024 px. */
-  @media (min-width: 1024px) {
+  @media (min-width: 64rem) {
     .row {
-      max-width: 1240px;
+      max-width: 77.5rem;
     }
   }
 
@@ -56,14 +56,14 @@
     padding: 5px 8px;
     border-radius: 9px;
     background: var(--bg-metric);
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--text-2);
     white-space: nowrap;
   }
 
   /* On phones the row's gaps tighten so "Los Angeles" reads in full beside Spanish's
      "Iniciar sesión" at 320 px. */
-  @media (max-width: 560px) {
+  @media (max-width: 35rem) {
     .row {
       position: relative;
       gap: 2px;
@@ -78,9 +78,21 @@
     }
   }
 
+  /* Enlarged text on a narrow phone: the place gets a line of its own. */
+  @media (max-width: 11rem) {
+    .row {
+      flex-wrap: wrap;
+      padding: 4px 0;
+    }
+    .location {
+      flex-basis: 100%;
+      order: 1;
+    }
+  }
+
   /* The guest header holds Settings and Sign in; a little less space between them keeps
      the place its room on phones. */
-  @media (max-width: 639px) {
+  @media (max-width: 39.9375rem) {
     .guest {
       gap: 2px;
     }

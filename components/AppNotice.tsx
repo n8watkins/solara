@@ -32,14 +32,14 @@ export default function AppNotice({
     <div
       role={role}
       className={clsx(
-        'mb-4 flex items-center gap-2.5 rounded-xl border-[0.5px] px-4 py-3 text-[14px]',
+        'mb-4 flex items-center gap-2.5 rounded-xl border-[0.5px] px-4 py-3 text-14',
         NOTICE_TONES[tone],
       )}
     >
       {icon && <span className="flex shrink-0 items-center">{icon}</span>}
       <span className="flex-1">{children}</span>
       {action && (
-        <button className="btn text-[12px]" onClick={action.onClick}>
+        <button className="btn text-12" onClick={action.onClick}>
           {action.label}
         </button>
       )}

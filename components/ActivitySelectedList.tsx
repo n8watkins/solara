@@ -17,15 +17,15 @@ interface Props {
   onBrowse: () => void
 }
 
-const STEP_BUTTON = 'size-6 rounded-md border-[0.5px] border-line-strong text-[14px] text-ink-2'
+const STEP_BUTTON = 'size-[1.5rem] rounded-md border-[0.5px] border-line-strong text-14 text-ink-2'
 
 /** The "My activities" list: quick duration, SPF and remove controls per activity. */
 export default function ActivitySelectedList({ activities, onChange, onBrowse }: Props) {
   if (activities.length === 0) {
     return (
       <div className="p-6 text-center">
-        <p className="mb-2.5 text-[13px] text-ink-3">{m.noneAdded}</p>
-        <button type="button" onClick={onBrowse} className="text-[13px] font-semibold text-accent">
+        <p className="mb-2.5 text-13 text-ink-3">{m.noneAdded}</p>
+        <button type="button" onClick={onBrowse} className="text-13 font-semibold text-accent">
           {m.browseSuggestions}
         </button>
       </div>
@@ -43,10 +43,10 @@ export default function ActivitySelectedList({ activities, onChange, onBrowse }:
           className="rounded-[10px] border-[0.5px] border-line-strong bg-surface-card px-3 py-2.5"
         >
           <div className="mb-2.5 flex items-center gap-2">
-            <span aria-hidden="true" className="text-[18px]">
+            <span aria-hidden="true" className="text-18">
               {a.icon}
             </span>
-            <span className="flex-1 text-[13px] font-medium text-ink">{a.name}</span>
+            <span className="flex-1 text-13 font-medium text-ink">{a.name}</span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -63,9 +63,9 @@ export default function ActivitySelectedList({ activities, onChange, onBrowse }:
                 value={a.durationMins}
                 aria-label={m.durationOf(a.name)}
                 onChange={e => setDuration(a, parseInt(e.target.value))}
-                className="w-11 rounded-[5px] px-1 py-0.5 text-center text-[12px]"
+                className="w-[2.75rem] rounded-[5px] px-1 py-0.5 text-center text-12"
               />
-              <span className="text-[11px] text-ink-3">{m.min}</span>
+              <span className="text-11 text-ink-3">{m.min}</span>
               <button
                 type="button"
                 aria-label={m.longer5(a.name)}
@@ -79,7 +79,7 @@ export default function ActivitySelectedList({ activities, onChange, onBrowse }:
               type="button"
               aria-label={m.removeNamed(a.name)}
               onClick={() => onChange(removeActivity(activities, a.id))}
-              className="flex size-6 items-center justify-center text-ink-3"
+              className="flex size-[1.5rem] items-center justify-center text-ink-3"
             >
               <X size={15} />
             </button>
