@@ -15,6 +15,7 @@ export default {
   linking: () => import('@solara/core/messages/es/linking'),
   pricing: () => import('./pricing'),
   profiles: () => import('./profiles'),
+  rightNow: () => import('./right-now'),
   settings: () => import('./settings'),
   setup: () => import('./setup'),
   share: () => import('./share'),

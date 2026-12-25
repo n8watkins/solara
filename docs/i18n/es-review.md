@@ -113,6 +113,35 @@ Imported events and their UV
 | `sunscreenApply` | Sunscreen: apply {1}; reapply after swimming or heavy sweating. | Protector solar: aplícalo {1}; vuelve a aplicarlo después de nadar o sudar mucho. |  |
 | `headsUpRule` | about {1} hours before an outdoor event (one with an activity set) with UV {2} or higher, from {3}, at most one every {4} hours (it also counts the others coming up) | unas {1} horas antes de un evento al aire libre (uno con una actividad elegida) con UV {2} o más, desde {3}, como máximo uno cada {4} horas (también cuenta los demás que vienen) |  |
 
+## rightNow
+
+The direct answer at the top of the dashboard (design preview, ROADMAP item 61): whether it is fine to go out, what protection to use and how long until a burn
+
+| Key | English | Spanish | Notes |
+| --- | --- | --- | --- |
+| `fineToGo` | Fine to go out | Puedes salir |  |
+| `fineWithProtection` | Fine to go out with sun protection | Puedes salir con protección solar |  |
+| `shadeUntil` | Keep to the shade until about {1} | Quédate a la sombra hasta cerca de las {1} |  |
+| `lowExpectedAt` | Low UV expected at {1} | Se espera un UV bajo a las {1} |  |
+| `sunIsDown` | Fine to go out: the sun is down | Puedes salir: el sol ya se puso |  |
+| `sunNotUp` | Fine to go out: the sun isn't up yet | Puedes salir: todavía no amanece |  |
+| `noReading` | No UV reading for this hour | No hay dato de UV para esta hora |  |
+| `dayLow` | {1}: little sun protection needed | {1}: casi no necesitas protección solar |  |
+| `dayProtect` | {1}: go out with sun protection | {1}: sal con protección solar |  |
+| `dayShade` | {1}: shade from {2} to {3} | {1}: sombra de las {2} a las {3} |  |
+| `burn` | Without protection, {1} can burn in about {2}. | Sin protección, {1} puede quemarse en aproximadamente {2}. |  |
+| `burnOldForecast` | By an older forecast, {1} can burn in about {2} without protection. | Según un pronóstico anterior, {1} puede quemarse en aproximadamente {2} sin protección. |  |
+| `burnAtPeak` | At the peak, around {1}, {2} can burn in about {3} without protection. | En el máximo, hacia las {1}, {2} puede quemarse en aproximadamente {3} sin protección. |  |
+| `tooLowToBurn` | The UV is too low to burn. | El UV es demasiado bajo para quemarte. |  |
+| `tooLowUntil` | The UV is too low to burn until about {1}. | El UV es demasiado bajo para quemarte hasta cerca de las {1}. |  |
+| `protect` | Use SPF {1}+, a shirt, a hat and sunglasses until about {2}. | Usa FPS {1}+, camisa, sombrero y lentes de sol hasta cerca de las {2}. |  |
+| `protectIfClear` | The sky can clear: use SPF {1}+, a shirt, a hat and sunglasses until about {2}. | El cielo puede despejarse: usa FPS {1}+, camisa, sombrero y lentes de sol hasta cerca de las {2}. |  |
+| `protectFromTo` | Use SPF {1}+, a shirt, a hat and sunglasses from {2} to {3}. | Usa FPS {1}+, camisa, sombrero y lentes de sol de las {2} a las {3}. |  |
+| `noSunscreenUntil` | Most people need no sunscreen until about {1}, when UV reaches {2}. | La mayoría de las personas no necesita protector solar hasta cerca de las {1}, cuando el UV llega a {2}. |  |
+| `noSunscreenRest` | Most people need no sunscreen: UV stays low for the rest of the day. | La mayoría de las personas no necesita protector solar: el UV sigue bajo el resto del día. |  |
+| `noSunscreenAllDay` | Most people need no sunscreen: UV stays low all day. | La mayoría de las personas no necesita protector solar: el UV sigue bajo todo el día. |  |
+| `protectUnknown` | Going out in daylight? Protect your skin as if the UV were very high: SPF {1}+, a shirt, a hat and sunglasses. | ¿Vas a salir de día? Protégete la piel como si el UV fuera muy alto: FPS {1}+, camisa, sombrero y lentes de sol. |  |
+
 ## settings
 
 Settings
@@ -291,7 +320,7 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `tooLongMove` | Too long even with SPF {1}+ (you'd burn in about {2}): split it, or move it to {3}. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo o muévelo a {3}. |  |
 | `tooLongSplit` | Too long even with SPF {1}+ (you'd burn in about {2}): split it into shorter sessions. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo en sesiones más cortas. |  |
 
-162 messages to review.
+184 messages to review.
 
 ## Legal pages
 

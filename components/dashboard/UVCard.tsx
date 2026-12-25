@@ -28,6 +28,7 @@ export default function UVCard({
   onSelectHour,
   showSunPath,
   cloudToldAbove = false,
+  compact = false,
 }: {
   hourly: HourlyForecast[]
   readout: UVReadout
@@ -44,6 +45,8 @@ export default function UVCard({
   showSunPath: boolean
   /** The briefing above already says what the clouds take off this day: say it once. */
   cloudToldAbove?: boolean
+  /** The dashboard's first card already gives the UV now (design preview): one plain line. */
+  compact?: boolean
 }) {
   const fmt = useUnits()
   const { headUV, headTemp, headCond, headSuffix, headBurn, headRain } = readout
@@ -67,7 +70,19 @@ export default function UVCard({
           a long label ("Very high") never moves the temperature or changes the
           card's height as the focus moves. */}
       <div data-testid="uv-readout" className="mb-3.5">
-        {sunDown && !focused ? (
+        {compact ? (
+          <DetailLine
+            parts={[
+              sunDown && !focused
+                ? null
+                : headUV === null
+                  ? m.noData
+                  : `${m.uvValue(formatUV(headUV))} ${uvLabel(headUV)}${headSuffix}`,
+              headTemp === undefined ? null : fmt.temp(headTemp),
+              conditions,
+            ]}
+          />
+        ) : sunDown && !focused ? (
           <>
             <p className="flex min-h-10 items-center text-[28px] leading-none font-bold text-ink-2">
               {sunDown.phase === 'after-sunset' ? m.sunIsDown : m.beforeSunrise}

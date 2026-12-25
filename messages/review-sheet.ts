@@ -13,6 +13,8 @@ const CONTEXT: Record<string, string> = {
     'Pushes and the calendar feed: the Pro morning and UV alerts, the daily UV push, event heads-ups, feed events',
   skinQuiz: 'The Fitzpatrick skin type questionnaire (setup and Settings)',
   dashboard: 'The dashboard: burn time and vitamin D cards, calendar event text',
+  rightNow:
+    'The direct answer at the top of the dashboard (design preview, ROADMAP item 61): whether it is fine to go out, what protection to use and how long until a burn',
   settings: 'Settings',
   setup: 'Setup and the skin type step',
   activities: 'Activity cards, the hero slot and the activity editor',

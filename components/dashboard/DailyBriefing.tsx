@@ -26,10 +26,16 @@ const RANGE = /(\S+–\S+)/
 export default function DailyBriefing({
   view,
   onSignIn,
+  folded = false,
+  toldAbove = false,
 }: {
   view: DailyBriefingView
   /** Opens the plans dialog; offered when the briefed day is beyond the plan. */
   onSignIn: () => void
+  /** Inside the design preview's first card, which has the frame and the heading. */
+  folded?: boolean
+  /** That card already gives this day's burn time and advice: say them once. */
+  toldAbove?: boolean
 }) {
   const status = useStatusFlash(4500)
   const { heading, briefing, locked, shareTitle, shareText } = view
@@ -72,32 +78,37 @@ export default function DailyBriefing({
           icon: briefing.weather?.kind === 'heat' ? Thermometer : CloudRain,
           text: briefing.lines.weather,
         },
-        { id: 'burn', icon: Timer, text: briefing.lines.burn },
-        { id: 'tip', icon: ShieldCheck, text: briefing.lines.tip },
+        { id: 'burn', icon: Timer, text: toldAbove ? null : briefing.lines.burn },
+        { id: 'tip', icon: ShieldCheck, text: toldAbove ? null : briefing.lines.tip },
       ]
+
+  const shareButton = !locked && (
+    <button
+      type="button"
+      onClick={() => void share()}
+      className="-mr-1.5 flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-accent"
+    >
+      <Share2 size={15} aria-hidden />
+      {m.share}
+    </button>
+  )
 
   return (
     <section
-      className="card py-3.5"
-      aria-labelledby="briefing-heading"
+      className={folded ? undefined : 'card py-3.5'}
+      aria-label={folded ? heading : undefined}
+      aria-labelledby={folded ? undefined : 'briefing-heading'}
       data-testid="daily-briefing"
       data-day={briefing.date}
     >
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <h2 id="briefing-heading" className="section-label">
-          {heading}
-        </h2>
-        {!locked && (
-          <button
-            type="button"
-            onClick={() => void share()}
-            className="-mr-1.5 flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-accent"
-          >
-            <Share2 size={15} aria-hidden />
-            {m.share}
-          </button>
-        )}
-      </div>
+      {!folded && (
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          <h2 id="briefing-heading" className="section-label">
+            {heading}
+          </h2>
+          {shareButton}
+        </div>
+      )}
       {locked ? (
         <div className="mt-1">
           <p className="text-[14px] leading-[1.45] text-ink-2">{m.briefingLocked}</p>
@@ -140,6 +151,7 @@ export default function DailyBriefing({
           )}
         </ul>
       )}
+      {folded && shareButton && <div className="mt-1.5 -ml-1.5 flex">{shareButton}</div>}
       {status.message && (
         <p role="status" className="mt-2 text-[12px] text-accent">
           {status.message}
