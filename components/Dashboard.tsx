@@ -56,6 +56,7 @@ import m from '@/messages/dashboard'
 import app from '@/messages/app'
 import core from '@solara/core/messages/core'
 import { withMessages } from '@/lib/i18n'
+import { preview } from '@/lib/preview-parts'
 
 /** The share id the app was opened with, if any. */
 function sharedIdInUrl(): string | null {
@@ -118,7 +119,10 @@ function DashboardView({
   // recommendation on today may offer, and where the sun sits on the arc.
   const nowHour = nowHourOf(weather.now)
 
-  const access = dashboardAccess(weather, prefs, displayTier, selectedDay)
+  // The design preview's first card (lib/preview-switch.ts); none in the normal app.
+  const RightNow = preview.parts?.RightNow
+  const seenTier = preview.parts?.tomorrow ? 'free' : displayTier
+  const access = dashboardAccess(weather, prefs, seenTier, selectedDay)
   const { accessibleDays, visibleForecast } = access
   const day = access.selectedDay
   const calendar = useCalendarBusy(accessibleDays)
@@ -265,6 +269,11 @@ function DashboardView({
     })
   }
   const vitaminDLogOn = vitaminDLogEnabled()
+  const onEditSkin =
+    (RightNow || access.accessTier === 'anonymous') && openSettings
+      ? () => openSettings('general')
+      : undefined
+  const briefsShownDay = briefing.briefing.date === activeDateStr
 
   // The scheduled event whose details are open; it closes when the event goes away.
   const openItem = openEventId
@@ -312,7 +321,27 @@ function DashboardView({
         </div>
       )}
 
-      <DailyBriefing view={briefing} onSignIn={openPlans} />
+      {RightNow ? (
+        <RightNow
+          weather={weather}
+          hourly={hourly}
+          daylight={daylight}
+          nowHour={isToday ? nowHour : null}
+          dayLabel={dateLabel}
+          peak={{ uv: peakUV, hour: peakHour }}
+          sunDown={down}
+          skinType={planning.skinType}
+          person={planning.mostSensitive?.name}
+          formatHour={fmt.hour}
+          formatTime={fmt.time}
+          onEditSkin={onEditSkin}
+          moreHeading={briefing.heading}
+        >
+          <DailyBriefing view={briefing} onSignIn={openPlans} folded toldAbove={briefsShownDay} />
+        </RightNow>
+      ) : (
+        <DailyBriefing view={briefing} onSignIn={openPlans} />
+      )}
 
       {/* From 1024 px the conditions (left) and the activity plan (right) sit side by
           side; narrower, both columns stack in this order. */}
@@ -346,7 +375,8 @@ function DashboardView({
             showSunPath={
               process.env.NEXT_PUBLIC_HIDE_SUNPATH !== '1' && prefs.showSunPath !== false
             }
-            cloudToldAbove={!!briefing.briefing.cloud && briefing.briefing.date === activeDateStr}
+            cloudToldAbove={!RightNow && !!briefing.briefing.cloud && briefsShownDay}
+            compact={!!RightNow}
           />
 
           {/* While the sun is down the readout already says when UV returns, and the
@@ -362,11 +392,8 @@ function DashboardView({
               mostSensitive={planning.mostSensitive?.name}
               burnFrom={readout.burn === null ? fromHour(uv => uv >= 0.5) : null}
               vitDFrom={readout.vitD === null ? fromHour(uv => uv >= 1) : null}
-              onEditSkin={
-                access.accessTier === 'anonymous' && openSettings
-                  ? () => openSettings('general')
-                  : undefined
-              }
+              onEditSkin={onEditSkin}
+              burnToldAbove={!!RightNow}
             />
           )}
 

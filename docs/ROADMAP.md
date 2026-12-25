@@ -1016,6 +1016,28 @@ A returning person's dashboard gave way to a full-screen error when the account 
 - Known limits: a device that never opens Solara again keeps its copy of a deleted account; one that cannot reach Auth's server when it learns that the session ended keeps it until an account signs in there.
 - Tests: `lib/session.test.ts`, `lib/account-sync.test.ts`, `lib/prefs.firestore.test.ts`, `lib/kept-listener.test.ts`, and in `tests/e2e/signed-in/` `account-load.e2e.ts`, `guest.e2e.ts`, `account-self-service.e2e.ts` and `morning-summary.e2e.ts`.
 
+### 61. A direct answer and a shorter setup (NOW, preview for the owner)
+
+The dashboard should answer "can I go out now, for how long, and what protection do I need?" at first glance.
+The design is built in the real app and shown only at unlisted addresses, so the owner can judge it on a phone before it replaces anything.
+
+**Status:** preview built 2026-12-24; waiting for the owner's verdict.
+
+- *How to open it:* `/app/?preview=dashboard` shows the dashboard on a copy of the plan in this browser (or a sample plan), `/app/?preview=setup` starts setup from the beginning, and `/app/?preview=off` goes back.
+  Opening one of the first two starts the preview over; the tab then stays in it until it closes.
+  Adding `&city=<slug>` to the dashboard address shows another place from the city list, for example `sydney` to see it at night.
+- *A direct answer* (`lib/right-now.ts`, `components/preview/RightNow.tsx`) is the first card: the UV, one headline, what protection to use and how long unprotected skin has before a burn.
+  It covers low, moderate to high and very high UV, clouds that can clear, the sun down, another day, an hour without a reading and an old forecast, which is named by its hour and never said to be now.
+  The rules are the existing ones ([SUNSCREEN.md](SUNSCREEN.md)): protection and shade are judged on the clear sky, the burn time on the forecast UV.
+- *Nothing is said twice:* the briefing is folded under the answer without its burn and advice lines, the burn card is gone and the UV card's large number is one plain line.
+- *A shorter setup:* place, skin type, dashboard, with no skin type chosen in advance and a button that says what it waits for.
+- *Kept apart* (`lib/preview-switch.ts`, `lib/preview/`): the preview has storage of its own in the tab's `sessionStorage`, so it never changes the real plan, and Firebase stays off, so it never opens an account.
+  Its parts load on demand; only the switch is part of a guest's first load (188.3 KB gzip in English and 193.8 KB in Spanish, from 187.6 and 193.0).
+  It is marked `noindex`, absent from the sitemap and linked nowhere.
+- Known limits: there is no sign-in in the preview, and its dashboard address also shows tomorrow to a guest, so that another day can be judged.
+- Next: when the owner approves, the new parts replace the old ones and the switch goes away; if not, all of it is removed.
+- Tests: `lib/right-now.test.ts`, `lib/preview-switch.test.ts` and `tests/e2e/preview.spec.ts`.
+
 ## Decisions
 
 Agents never make owner decisions; they follow the recorded decision or the default.

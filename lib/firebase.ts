@@ -6,13 +6,18 @@
 // downloads it. This module itself imports nothing from the SDK at runtime.
 import { ACCOUNT_OWNER_KEY } from './app-routes'
 import type * as Services from './firebase-services'
+import { previewTab } from './preview-switch'
 
 export type FirebaseServices = typeof Services
 
 const API_KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY
 
-/** Whether this build has a Firebase project, so accounts and sign-in exist at all. */
-export const firebaseEnabled = !!(API_KEY && process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID)
+/**
+ * Whether this build has a Firebase project, so accounts and sign-in exist at all. Off in
+ * a design preview tab (lib/preview-switch.ts), which must never open or change an account.
+ */
+export const firebaseEnabled =
+  !!(API_KEY && process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) && !previewTab
 
 let pending: Promise<FirebaseServices> | null = null
 let loaded: FirebaseServices | null = null
