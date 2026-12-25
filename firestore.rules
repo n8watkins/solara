@@ -352,13 +352,18 @@ service cloud.firestore {
       // A write that only takes keys off a list that does not exist yet leaves no `ids`.
       let ids = data.get('ids', {});
       let before = resource == null ? {} : resource.data.get('ids', {});
+      let change = ids.diff(before);
+      // Right after a self-service deletion, keys may leave a stored list but none may
+      // join one. Only a write that needs that check reads the marker, so one that takes
+      // 8 keys off a list stays within the 10 documents a request may read.
       return data.keys().hasAll(['removed'])
         && data.keys().hasOnly(['ids', 'removed'])
+        && ((resource != null && change.addedKeys().size() == 0) || notJustDeleted(userId))
         && ids is map && ids.size() <= cap
         && ids.values().hasOnly([true])
         && validKeys(name, ids.keys().join(','), ids.size())
         && data.removed is list && data.removed.size() <= 8
-        && ids.diff(before).removedKeys().difference(data.removed.toSet()).size() == 0
+        && change.removedKeys().difference(data.removed.toSet()).size() == 0
         && goneAfter(userId, name, data.removed, 0)
         && goneAfter(userId, name, data.removed, 1)
         && goneAfter(userId, name, data.removed, 2)
@@ -568,12 +573,16 @@ service cloud.firestore {
     // server-written records the rules can see: a calendar feed, linked calendars, and
     // notification devices, whose registration also writes private/notificationDevices
     // (functions/src/notifications/devices.ts), since rules cannot tell whether a
-    // collection is empty. A document that does not exist may be "deleted" too, so a
-    // deletion that stopped half way can run again.
+    // collection is empty. So are an open checkout (`creating` or `pending`,
+    // functions/src/billing/checkout.ts) and a deletion the Function has begun. A document
+    // that does not exist may be "deleted" too, so a deletion that stopped half way can
+    // run again.
     function onlyClientRecords(userId) {
       return resource == null
         || (resource.data.get('tier', 'free') != 'paid'
           && !('stripeCustomerId' in resource.data)
+          && !(resource.data.get('stripeCheckoutStatus', null) in ['creating', 'pending'])
+          && resource.data.get('accountDeletionStartedAt', null) == null
           && !exists(/databases/$(database)/documents/users/$(userId)/private/calendarFeed)
           && !exists(/databases/$(database)/documents/users/$(userId)/private/eventSubscriptions)
           && !exists(/databases/$(database)/documents/users/$(userId)/private/notificationDevices));
@@ -605,6 +614,14 @@ service cloud.firestore {
     function notJustDeleted(userId) {
       return !exists(selfDeletionPath(userId))
         || get(selfDeletionPath(userId)).data.deletedAt + duration.value(75, 'm') <= request.time;
+    }
+
+    // The key lists are gone by the end of the batch that marks the account as deleted.
+    // Deleting the account document always writes that marker, whose rule asks for this,
+    // so a deleted account has no list left that a record could be written under.
+    function keyListsGone(userId) {
+      return !existsAfter(/databases/$(database)/documents/users/$(userId)/meta/events)
+        && !existsAfter(/databases/$(database)/documents/users/$(userId)/meta/scheduled);
     }
 
     // ---- Reapply reminder write rate ---------------------------------------------------
@@ -687,10 +704,10 @@ service cloud.firestore {
       match /meta/{name} {
         allow get: if isOwner(userId) && isActiveAccount(userId);
         allow create, update: if isOwner(userId) && isActiveAccount(userId)
-          && (resource != null || notJustDeleted(userId))
           && ((name in ['events', 'scheduled'] && validKeyIndex(userId, name, keyIndexCap(name)))
-            || (name == 'googleCalendar' && validGoogleCalendarLink())
-            || (name == 'outlookCalendar' && validOutlookCalendarLink()));
+            || (name == 'googleCalendar' && validGoogleCalendarLink() && notJustDeleted(userId))
+            || (name == 'outlookCalendar' && validOutlookCalendarLink()
+              && notJustDeleted(userId)));
         allow delete: if isOwner(userId) && isActiveAccount(userId)
           && (name in ['googleCalendar', 'outlookCalendar']
             || (name in ['events', 'scheduled']
@@ -750,7 +767,8 @@ service cloud.firestore {
         && request.resource.data.deletedAt == request.time
         && request.resource.data.expireAt
           == timestamp.value(request.auth.token.auth_time * 1000) + duration.value(1, 'd')
-        && !existsAfter(/databases/$(database)/documents/users/$(userId));
+        && !existsAfter(/databases/$(database)/documents/users/$(userId))
+        && keyListsGone(userId);
       allow read, delete: if false;
     }
 
