@@ -18,6 +18,7 @@ import {
 import * as v from 'valibot'
 import { lazySubscription, loadFirebase, loadedFirebase } from './firebase'
 import { FunctionsApiError, callFunction } from './functions-api'
+import { keptListener } from './kept-listener'
 import m from '@/messages/linked'
 import conn from '@/messages/connections'
 import { formatNumber, intlTag, registeredNamespaces } from '@solara/core/i18n'
@@ -61,8 +62,8 @@ async function call(
 }
 
 export const serverSubscriptionsStore: SubscriptionsStore = {
-  subscribe(uid, onChange, onError) {
-    return lazySubscription(
+  subscribe: keptListener((uid, onChange, onError) =>
+    lazySubscription(
       async () => {
         const db = (await loadFirebase())?.db
         if (!db) throw new Error('Firestore is not configured')
@@ -74,8 +75,8 @@ export const serverSubscriptionsStore: SubscriptionsStore = {
         )
       },
       error => onError(error instanceof Error ? error : new Error(String(error))),
-    )
-  },
+    ),
+  ),
   async add(uid, url) {
     const summary = await call(uid, { action: 'add', url })
     if (!summary) throw new Error(m.fallback)

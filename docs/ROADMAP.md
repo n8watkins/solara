@@ -963,6 +963,27 @@ A tab left open across a deploy could not save its first change at all: the code
 - Known limits: signing out drops a change that is not saved yet, as before; an entry added on two devices past the plan's limit is kept only on the one that saved first.
 - Tests: `lib/pending-changes.test.ts` (random runs of the app's own edits included), `lib/account-sync.test.ts`, `lib/prefs.firestore.test.ts`, `lib/settings.test.ts`, `lib/session.test.ts` and `tests/e2e/signed-in/settings-sync.e2e.ts` (two sessions, coming back, offline and closed, offline and back, a language chosen offline, a deploy), each of whose tests fails on the code before.
 
+### 60. Accounts that cannot be read, are gone or cost too much (ACCT, built)
+
+Findings 7 to 12 of the data and offline audit of 2026-12-24.
+A returning person's dashboard gave way to a full-screen error when the account could not be read, a guest's language was lost at sign-up, two guest tabs undid each other's changes, the account page blamed the connection after a deploy, a deleted account stayed on the person's other devices, and an active user read about twice as much from Firestore as [COSTS.md](COSTS.md) said.
+
+**Status:** built 2026-12-24.
+
+- *A dashboard whose account cannot be read stays* (`lib/use-account.ts`), with a notice and Retry above it.
+  What is changed there waits in this browser like any change that cannot be saved (item 58) and is made to the account once it answers; an open page keeps asking, at most once a minute after the first tries.
+  When even the signed-in code could not load, nothing could keep a change, so the dashboard stays read-only until Retry works.
+- *A guest's language* goes into the account a guest plan becomes.
+- *Two guest tabs* show each other's changes, so a save from one no longer undoes the other's.
+- *The account page after a deploy* reloads to the new version and says so (item 51's `lib/stale-build.ts`), or asks for a reload when it has just done that.
+  Everything a deletion needs is loaded before anything is deleted, so a deploy or a lost connection can no longer stop one halfway for want of code.
+- *A deleted account leaves the person's other devices* (`clearGoneAccount` in `lib/session.ts`) only when the server says that it is gone: its document is missing in an answer from the server, never from a cache, or Auth answers `USER_NOT_FOUND` for the ended session (`lib/deleted-account.ts`).
+  A failed read, an expired or revoked session and a disabled account clear nothing, and a guest's or another account's data is never touched.
+  An open tab goes back to setup, and a waiting change never brings the account back.
+- *Listeners stay open between views* (`lib/kept-listener.ts`), so a trip from the Dashboard to the Calendar and back reads nothing again, and the estimate is corrected: about 65 reads a day per active user, so Spark's daily reads run out around 750 signed-in users rather than 1,600.
+- Known limits: a device that never opens Solara again keeps its copy of a deleted account; one that cannot reach Auth's server when it learns that the session ended keeps it until an account signs in there.
+- Tests: `lib/session.test.ts`, `lib/account-sync.test.ts`, `lib/prefs.firestore.test.ts`, `lib/kept-listener.test.ts`, and in `tests/e2e/signed-in/` `account-load.e2e.ts`, `guest.e2e.ts` and `account-self-service.e2e.ts`.
+
 ## Decisions
 
 Agents never make owner decisions; they follow the recorded decision or the default.

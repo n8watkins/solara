@@ -15,6 +15,7 @@ import {
   type ParsedIcsEvent,
 } from '@solara/core/event-import'
 import { lazySubscription, loadFirebase } from './firebase'
+import { keptListener } from './kept-listener'
 import type { EventsStore, PlaceLookups } from './events'
 import { knownPlaces, locationQueries, recordsFromImport, resolvePlaces } from './events'
 import { capMessage } from './record-cap'
@@ -243,15 +244,15 @@ export function firestoreCalendarLinkStore<Link extends CalendarLink>(
     return { firestore, ref: firestore.doc(db, 'users', uid, 'meta', doc) }
   }
   return {
-    subscribe(uid, onChange, onError) {
-      return lazySubscription(
+    subscribe: keptListener((uid, onChange, onError) =>
+      lazySubscription(
         async () => {
           const { firestore, ref } = await linkDoc(uid)
           return firestore.onSnapshot(ref, snapshot => onChange(parse(snapshot.data())), onError)
         },
         error => onError(error instanceof Error ? error : new Error(String(error))),
-      )
-    },
+      ),
+    ),
     async read(uid) {
       const { firestore, ref } = await linkDoc(uid)
       return parse((await firestore.getDocFromServer(ref)).data())

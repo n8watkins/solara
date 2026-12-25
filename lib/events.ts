@@ -29,6 +29,7 @@ import {
 import type { QuerySnapshot } from 'firebase/firestore'
 import { lazySubscription, loadFirebase } from './firebase'
 import type { PlaceName, PlaceSuggestion } from './geocoding'
+import { keptListener } from './kept-listener'
 import { capMessage } from './record-cap'
 import { resolveTimeZone } from './time'
 import type { Activity, Location } from './types'
@@ -639,61 +640,65 @@ function recordsOf(docs: readonly { id: string; data: () => unknown }[]): Import
 /** Most series ids one `in` query may name. */
 const IN_QUERY_LIMIT = 30
 
+/** The account's upcoming events, from when the listener opens on. */
+const watchEvents = keptListener<EventsSnapshot>((uid, onChange, onError) =>
+  lazySubscription(
+    async () => {
+      const { firestore, events, index } = await eventsCollection(uid)
+      const { limit, onSnapshot, orderBy, query, where } = firestore
+      let items: ImportedEvent[] | null = null
+      let listed: Set<string> | null = null
+      let reconciling = false
+      const emit = () => {
+        if (!items || !listed) return
+        onChange({ items, stored: Math.max(listed.size, items.length) })
+        // Events stored before the key list existed are listed once, so the count and
+        // the cap include them.
+        const known = listed
+        if (!reconciling && items.some(item => !known.has(item.key))) {
+          reconciling = true
+          void withMessages(['editor'], () => import('./key-index'))
+            .then(({ reconcile }) => reconcile(uid, 'events'))
+            .catch(() => {})
+        }
+      }
+      // The soonest-ending events that have not ended: the ones the list shows first,
+      // however many later ones the account holds (REVIEW4 M3).
+      const upcoming = query(
+        events,
+        where('end', '>', new Date().toISOString()),
+        orderBy('end'),
+        limit(IMPORTED_EVENT_LIMITS.listLimit),
+      )
+      const stopItems = onSnapshot(
+        upcoming,
+        snapshot => {
+          items = recordsOf(snapshot.docs)
+          emit()
+        },
+        onError,
+      )
+      const stopCount = onSnapshot(
+        index,
+        snapshot => {
+          const ids: unknown = snapshot.data()?.ids
+          listed = new Set(ids && typeof ids === 'object' ? Object.keys(ids) : [])
+          emit()
+        },
+        onError,
+      )
+      return () => {
+        stopItems()
+        stopCount()
+      }
+    },
+    error => onError(error instanceof Error ? error : new Error(String(error))),
+  ),
+)
+
 export const firestoreEventsStore: EventsStore = {
-  subscribe(uid, nowMs, onChange, onError) {
-    return lazySubscription(
-      async () => {
-        const { firestore, events, index } = await eventsCollection(uid)
-        const { limit, onSnapshot, orderBy, query, where } = firestore
-        let items: ImportedEvent[] | null = null
-        let listed: Set<string> | null = null
-        let reconciling = false
-        const emit = () => {
-          if (!items || !listed) return
-          onChange({ items, stored: Math.max(listed.size, items.length) })
-          // Events stored before the key list existed are listed once, so the count and
-          // the cap include them.
-          const known = listed
-          if (!reconciling && items.some(item => !known.has(item.key))) {
-            reconciling = true
-            void withMessages(['editor'], () => import('./key-index'))
-              .then(({ reconcile }) => reconcile(uid, 'events'))
-              .catch(() => {})
-          }
-        }
-        // The soonest-ending events that have not ended: the ones the list shows first,
-        // however many later ones the account holds (REVIEW4 M3).
-        const upcoming = query(
-          events,
-          where('end', '>', new Date(nowMs).toISOString()),
-          orderBy('end'),
-          limit(IMPORTED_EVENT_LIMITS.listLimit),
-        )
-        const stopItems = onSnapshot(
-          upcoming,
-          snapshot => {
-            items = recordsOf(snapshot.docs)
-            emit()
-          },
-          onError,
-        )
-        const stopCount = onSnapshot(
-          index,
-          snapshot => {
-            const ids: unknown = snapshot.data()?.ids
-            listed = new Set(ids && typeof ids === 'object' ? Object.keys(ids) : [])
-            emit()
-          },
-          onError,
-        )
-        return () => {
-          stopItems()
-          stopCount()
-        }
-      },
-      error => onError(error instanceof Error ? error : new Error(String(error))),
-    )
-  },
+  // Kept open, so it may begin up to an hour before `nowMs`; the lists leave ended events out.
+  subscribe: (uid, _nowMs, onChange, onError) => watchEvents(uid, onChange, onError),
   async save(uid, items) {
     const { saveWithinCap } = await withMessages(['editor'], () => import('./key-index'))
     const refused = await saveWithinCap(

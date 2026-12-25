@@ -324,6 +324,22 @@ function SignedInApp() {
     >
       <VisitContext value={visiting ? { home, shown: shownPlan.location } : null}>
         <SettingsHost prefs={prefs} user={user} onSave={savePrefs}>
+          {/* The account could not be loaded, and its plan from this browser shows. Outside the
+          part that may be inert, so Retry always works. */}
+          {accountError && !syncError && (
+            <div className="bg-surface">
+              <div className="mx-auto max-w-[900px] px-4 pt-4 lg:max-w-[1240px]">
+                <AppNotice
+                  tone="notice"
+                  role="alert"
+                  icon="☁️"
+                  action={{ label: t.retry, onClick: () => reload() }}
+                >
+                  {accountError}
+                </AppNotice>
+              </div>
+            </div>
+          )}
           {/* Until Auth confirms the account shown from this browser's copy and its saved
           plan has loaded, nothing on screen can be changed (lib/use-account.ts). */}
           <div className="contents" inert={!!pending} aria-busy={pending ? true : undefined}>

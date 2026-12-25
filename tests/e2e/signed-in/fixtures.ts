@@ -145,6 +145,8 @@ export interface SeedOptions {
   newerClient?: { schemaVersion: number; fields: Record<string, unknown> }
   /** The saved place; Los Angeles, which the harness forecast is shaped for, by default. */
   location?: typeof LOS_ANGELES
+  skinType?: string
+  sunscreen?: boolean
 }
 
 /** A saved account document, as the app writes it after onboarding. */
@@ -157,6 +159,8 @@ export function accountPrefs(
     activeProfileId,
     newerClient,
     location = LOS_ANGELES,
+    skinType = 'fair',
+    sunscreen = false,
   }: SeedOptions = {},
 ) {
   return {
@@ -164,8 +168,8 @@ export function accountPrefs(
     schemaVersion: 2,
     location,
     savedLocations: [],
-    skinType: 'fair',
-    sunscreen: false,
+    skinType,
+    sunscreen,
     activities,
     tier,
     onboardingComplete: true,
@@ -296,6 +300,23 @@ export class Emulators {
       throw new Error(`Reading users/${account.uid}/${path} failed: ${response.status}`)
     const { fields = {} } = (await response.json()) as { fields?: Record<string, FirestoreValue> }
     return decode({ mapValue: { fields } }) as Record<string, unknown>
+  }
+
+  /** Deletes the account's document and its Auth user, as its deletion on another device does. */
+  async deleteAccount(account: Account) {
+    await admin(`${FIRESTORE_API}/users/${account.uid}`, { method: 'DELETE' })
+    await admin(`${AUTH_URL}/v1/projects/${PROJECT}/accounts:delete`, {
+      method: 'POST',
+      body: JSON.stringify({ localId: account.uid }),
+    })
+  }
+
+  /** Disables the account in Auth, which ends its sessions. */
+  async disableAccount(account: Account) {
+    await admin(`${AUTH_URL}/v1/projects/${PROJECT}/accounts:update`, {
+      method: 'POST',
+      body: JSON.stringify({ localId: account.uid, disableUser: true }),
+    })
   }
 
   /** Whether the Auth emulator still has the account's user. */

@@ -10,7 +10,7 @@ import {
   whenFirebaseLoads,
   type StoredSessionUser,
 } from './firebase'
-import { loadGuestPrefs } from './guest'
+import { GUEST_KEY, loadGuestPrefs } from './guest'
 import { saveLocalPrefs } from './local-prefs'
 import { useForecastStore } from './use-forecast'
 import {
@@ -26,9 +26,12 @@ import type { UserPreferences } from './types'
 import m from '@/messages/dashboard'
 import { withMessages } from './i18n'
 
-/** A failed or unfinished load, or the account with the code that keeps it in step. */
+/** What loading the account came to, with the code that keeps it in step. */
 type SignedInLoad =
-  | Exclude<AccountCode.AccountLoadResult, { status: 'ready' }>
+  | (Exclude<AccountCode.AccountLoadResult, { status: 'ready' }> & {
+      /** Null when it could not be loaded either. */
+      code: typeof AccountCode | null
+    })
   | { status: 'ready'; prefs: UserPreferences; code: typeof AccountCode }
 
 /** How long a stored session's start-up waits for the signed-in parts before Auth. */
@@ -43,13 +46,14 @@ async function loadSignedInAccount(
   uid: string,
   known: UserPreferences | null,
 ): Promise<SignedInLoad> {
+  let code: typeof AccountCode | null = null
   try {
-    const code = await withMessages(['settings', 'setup'], () => import('./session'))
-    const result = await code.loadAccountPrefs(uid, known)
-    return result.status === 'ready' ? { ...result, code } : result
+    code = await withMessages(['settings', 'setup'], () => import('./session'))
+    return { ...(await code.loadAccountPrefs(uid, known)), code }
   } catch (error) {
     return {
       status: 'error',
+      code,
       stage: 'load',
       error: error instanceof Error ? error : new Error(m.accountLoadFailed),
     }
@@ -75,11 +79,15 @@ function whenOnline(): Promise<void> {
  * account loads; until then `pending` names the account and the app accepts no input.
  * `prepareSignedIn` loads what the signed-in screen needs before that first paint.
  *
+ * A load that fails leaves the account's dashboard on screen, with the reason in
+ * `accountError`: what is changed there is kept and saved once the account can be reached,
+ * or, when the code for that could not load either, it stays read-only.
+ *
  * `onAccountReset` runs whenever the plan on screen goes away (sign-in from guest
- * mode, sign-out or a switch to another account), so the caller can drop per-account
- * view state; the cached forecasts are dropped here. `reload` loads the current
- * account again, using `signedIn` (the account document that sign-in just read or
- * created) if given. `signInRequested` shows the sign-in screen to a signed-out
+ * mode, sign-out, a switch to another account, or an account that was deleted), so the
+ * caller can drop per-account view state; the cached forecasts are dropped here. `reload`
+ * loads the current account again, using `signedIn` (the account document that sign-in
+ * just read or created) if given. `signInRequested` shows the sign-in screen to a signed-out
  * visitor on the first load. `saveAccount` saves a change to the signed-in account:
  * `onSyncError` hears why it failed, `onSaved` that it went through, now or once it could
  * (lib/account-sync.ts).
@@ -107,6 +115,8 @@ export function useAccount({
   const [reloadKey, setReloadKey] = useState(0)
   // The account whose data is on screen, to detect a switch to a different account.
   const accountUid = useRef<string | null>(null)
+  // Its session's token, to ask after the session ended whether the account was deleted.
+  const refreshToken = useRef<string | undefined>(undefined)
   // The account document that sign-in from setup just read or created, for the next load.
   const signedInAccount = useRef<UserPreferences | null>(null)
   // Saves the loaded account's changes. A reload stops it but leaves it here, so a change
@@ -117,6 +127,11 @@ export function useAccount({
 
   const reportSyncError = useEffectEvent((error: unknown) => onSyncError(error))
   const reportSaved = useEffectEvent((account: UserPreferences) => onSaved(account))
+
+  /** The plan on the dashboard, if it is `uid`'s. */
+  const planOnScreen = useEffectEvent((uid: string | null) =>
+    screen === 'dashboard' && uid && prefs?.uid === uid ? prefs : null,
+  )
 
   const resetAccountState = useEffectEvent(() => {
     // Drops cached forecasts and aborts any request in flight.
@@ -138,12 +153,40 @@ export function useAccount({
     // Set while the account from this browser's copy is on screen (see cachedAccount).
     let showingCached = false
 
+    /** Keeps the account's `plan`, on screen, in step with it from now on. */
+    function startSync(
+      code: typeof AccountCode,
+      uid: string,
+      plan: UserPreferences,
+      unread = false,
+    ): AccountSync {
+      const sync = code.startAccountSync(uid, plan, {
+        unread,
+        setPrefs: update => {
+          setAccountError(null)
+          setPrefs(update)
+        },
+        onError: reportSyncError,
+        onSaved: reportSaved,
+        onGone: () => {
+          resetAccountState()
+          setAccountError(null)
+          setScreen('onboarding')
+          void code.clearGoneAccount(uid)
+        },
+      })
+      accountSync.current = sync
+      return sync
+    }
+
     async function loadAccount(u: User | null, current: number) {
       accountSync.current?.stop()
       const isStale = () => disposed || current !== generation
       const previousUid = accountUid.current
       const wasCached = showingCached
+      const session = refreshToken.current
       accountUid.current = u?.uid ?? null
+      refreshToken.current = u?.refreshToken
       setUser(u)
       setAccountError(null)
       const settle = () => {
@@ -157,6 +200,12 @@ export function useAccount({
         // Drop the previous account's state so a later sign-in can never show it.
         if (previousUid) resetAccountState()
         settle()
+        if (previousUid && session) {
+          // Unless this was a sign-out: a deleted account's data goes from here too.
+          withMessages(['settings', 'setup'], () => import('./session'))
+            .then(code => code.clearIfDeleted(previousUid, session))
+            .catch(error => console.error('Could not check the ended session:', error))
+        }
         const guest = await loadGuestPrefs()
         if (isStale()) return
         setPrefs(guest)
@@ -189,28 +238,35 @@ export function useAccount({
       signedIn = null
       const result = await loadSignedInAccount(u.uid, known)
       if (isStale()) return
-      settle()
+      // The account's own plan, from this browser's copy or an earlier load.
+      const plan = planOnScreen(u.uid)
       if (result.status === 'error') {
         console.error('Account load failed:', result.error)
+        if (plan && !result.code) {
+          // Still read-only: nothing here could keep a change.
+          setAccountError(accountLoadError())
+          return
+        }
+        settle()
+        if (plan && result.code) {
+          startSync(result.code, u.uid, plan, true)
+          setAccountError(result.code.accountUnreachable())
+          return
+        }
         setAccountError(accountErrorMessage(result.stage))
         setScreen('loading')
         return
       }
+      settle()
       if (result.status === 'needs-onboarding') {
-        // The account this browser had a copy of no longer exists: drop the copy too.
-        if (wasCached) resetAccountState()
-        setScreen(prev => screenWhenNeedsOnboarding(wasCached ? 'loading' : prev))
+        // The account on screen no longer exists.
+        if (plan) resetAccountState()
+        setScreen(prev => screenWhenNeedsOnboarding(plan ? 'loading' : prev))
         return
       }
 
       const { code } = result
-      const sync = code.startAccountSync(u.uid, result.prefs, {
-        setPrefs,
-        onError: reportSyncError,
-        onSaved: reportSaved,
-      })
-      accountSync.current = sync
-      const loaded = sync.prefs
+      const loaded = startSync(code, u.uid, result.prefs).prefs
       setPrefs(loaded)
       setScreen('dashboard')
       // This browser's copy, for the next start (lib/cached-account.ts).
@@ -267,9 +323,10 @@ export function useAccount({
         loadFirebase().catch(error => {
           if (disposed) return
           console.error('Account load failed:', error)
-          showingCached = false
-          setPending(null)
           setAccountError(accountLoadError())
+          // The account shown from this browser's copy stays, read-only.
+          if (planOnScreen(accountUid.current)) return
+          setPending(null)
           setScreen('loading')
         })
       }
@@ -286,6 +343,7 @@ export function useAccount({
         if (disposed || started) return startFirebase()
         showingCached = true
         accountUid.current = cached.identity.uid
+        refreshToken.current = cached.identity.refreshToken
         setPrefs(cached.prefs)
         setPending(cached.identity)
         setScreen('dashboard')
@@ -321,6 +379,42 @@ export function useAccount({
     return () => cancelAnimationFrame(frame)
   }, [pending])
 
+  const reload = (signedIn: UserPreferences | null = null) => {
+    signedInAccount.current = signedIn
+    setAccountError(null)
+    setReloadKey(key => key + 1)
+  }
+
+  // A guest's plan is whole in this browser, so what another tab changes in it shows here
+  // too; saved from here as it was, it would undo the other tab's changes.
+  const guestShown = screen === 'dashboard' && !user && prefs?.uid === ''
+  const followGuestPlan = useEffectEvent(async () => {
+    const guest = await loadGuestPrefs()
+    // Unless someone signed in here meanwhile.
+    if (accountUid.current) return
+    if (guest) return setPrefs(guest)
+    // Signed in, or cleared, in the other tab.
+    setPrefs(null)
+    setScreen('loading')
+    reload()
+  })
+  useEffect(() => {
+    if (!guestShown) return
+    const onStorage = ({ key }: StorageEvent) => {
+      if (key === GUEST_KEY || key === null) void followGuestPlan()
+    }
+    // A page the browser kept while it was away from it heard nothing.
+    const onShow = ({ persisted }: PageTransitionEvent) => {
+      if (persisted) void followGuestPlan()
+    }
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pageshow', onShow)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pageshow', onShow)
+    }
+  }, [guestShown])
+
   return {
     user,
     pending,
@@ -333,10 +427,7 @@ export function useAccount({
     saveAccount: (before: UserPreferences, updated: UserPreferences) => {
       void accountSync.current?.save(before, updated)
     },
-    reload: (signedIn: UserPreferences | null = null) => {
-      signedInAccount.current = signedIn
-      setReloadKey(key => key + 1)
-    },
+    reload,
     /** Leaves the sign-in screen for the guest plan, or for setup without one. */
     continueAsGuest: () => {
       void loadGuestPrefs().then(guest => {

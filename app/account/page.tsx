@@ -27,7 +27,9 @@ import AccountControls, {
   type AccountBusy,
 } from '@/components/account/AccountControls'
 import m from '@/messages/account'
+import UpdateNotice from '@/components/UpdateNotice'
 import { withMessages } from '@/lib/i18n'
+import { recoverFromStaleBuild, takeUpdateNotice } from '@/lib/stale-build'
 
 const FUNCTIONS_READY = functionsApiConfigured()
 
@@ -61,6 +63,24 @@ async function thisDeviceData(
   return Object.keys(thisDevice).length > 0 ? { thisDevice } : {}
 }
 
+/** What reads, exports and deletes the account in this browser, without Functions. */
+const loadSelfService = () =>
+  withMessages(
+    ['account', 'editor', 'linking', 'sunscreen'],
+    () => import('@/lib/account-self-service'),
+  )
+
+/** What removes a deleted account from this browser and ends its session. */
+async function loadDeletionCleanup() {
+  const [{ clearDeletedAccount }, { signOut }] = await Promise.all([
+    withMessages(['settings', 'setup'], () => import('@/lib/account-local')),
+    import('firebase/auth'),
+  ])
+  return { clearDeletedAccount, signOut }
+}
+
+type DeletionCleanup = Awaited<ReturnType<typeof loadDeletionCleanup>>
+
 /** Where a failed deletion leaves the person, in plain words. */
 const emailFallback = () => m.emailFallback(DATA_REQUEST_EMAIL, DATA_REQUEST_DAYS)
 
@@ -87,6 +107,9 @@ function AccountPage() {
   const [path, setPath] = useState<AccountControlsPath>('functions')
   // Whether this page can delete the account; undefined while that is checked.
   const [canDelete, setCanDelete] = useState<boolean | undefined>(undefined)
+  // Set when this tab has just reloaded to a newer version (the page renders only in the
+  // browser, behind MessagesGate).
+  const [updateNotice] = useState(takeUpdateNotice)
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Browser-only state is read after hydration so the static export's prerendered markup matches the first client render.
@@ -102,10 +125,7 @@ function AccountPage() {
     }
     let current = true
     // Without Functions, this browser deletes the account unless part of it is server-only.
-    withMessages(
-      ['account', 'editor', 'linking', 'sunscreen'],
-      () => import('@/lib/account-self-service'),
-    )
+    loadSelfService()
       .then(async ({ readAccountRecords, selfDeletionBlocker }) =>
         selfDeletionBlocker(await readAccountRecords(user.uid)),
       )
@@ -173,12 +193,7 @@ function AccountPage() {
               freshIdToken: true,
               fallbackMessage: m.exportFailed,
             })
-          : await (
-              await withMessages(
-                ['account', 'editor', 'linking', 'sunscreen'],
-                () => import('@/lib/account-self-service'),
-              )
-            ).exportAccountInBrowser(user.uid)
+          : await (await loadSelfService()).exportAccountInBrowser(user.uid)
       const file = { ...data, ...(await thisDeviceData(user.uid)) }
       const url = URL.createObjectURL(
         new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
@@ -189,15 +204,26 @@ function AccountPage() {
       anchor.click()
       URL.revokeObjectURL(url)
       setMessage(exportedMessage(data.truncated))
+      setBusy(null)
     } catch (error) {
-      setMessage(
+      await failed(
+        error,
         path === 'functions' && error instanceof Error
           ? error.message
           : m.downloadFailed(DATA_REQUEST_EMAIL),
       )
-    } finally {
-      setBusy(null)
     }
+  }
+
+  /**
+   * After a failure before anything was changed: a page from before a deploy, whose code is
+   * gone, reloads to the new version (lib/stale-build.ts); any other says `otherwise`.
+   */
+  async function failed(error: unknown, otherwise: string) {
+    const recovery = await recoverFromStaleBuild(error, 'open')
+    if (recovery === 'reloading') return
+    setMessage(recovery === 'updated' ? m.updatedReload : otherwise)
+    setBusy(null)
   }
 
   async function manageBilling() {
@@ -218,6 +244,12 @@ function AccountPage() {
     setMessage('')
     // Started first, so Google's popup opens within the click.
     const reauthenticated = reauthenticate(user)
+    // Everything a deletion needs has to be here before anything is deleted.
+    const code = Promise.all([
+      loadDeletionCleanup(),
+      path === 'functions' ? null : loadSelfService(),
+    ])
+    code.catch(() => {}) // Handled below, once Google has answered.
     try {
       await reauthenticated
     } catch (error) {
@@ -231,8 +263,15 @@ function AccountPage() {
       setBusy(null)
       return
     }
-    if (path === 'functions') await deleteThroughFunctions(user)
-    else await deleteInBrowser(user)
+    let loaded: Awaited<typeof code>
+    try {
+      loaded = await code
+    } catch (error) {
+      return failed(error, m.deletionNotStarted)
+    }
+    const [cleanup, selfService] = loaded
+    if (selfService) await deleteInBrowser(user, selfService, cleanup)
+    else await deleteThroughFunctions(user, cleanup)
   }
 
   async function reauthenticate(account: User): Promise<void> {
@@ -243,7 +282,7 @@ function AccountPage() {
     await reauthenticateWithPopup(account, googleProvider, services.popupRedirectResolver)
   }
 
-  async function deleteThroughFunctions(account: User) {
+  async function deleteThroughFunctions(account: User, cleanup: DeletionCleanup) {
     try {
       // A limited-use App Check token is consumed by the server, so this request cannot be
       // replayed.
@@ -254,22 +293,22 @@ function AccountPage() {
         freshIdToken: true,
         fallbackMessage: m.deletionIncomplete,
       })
-      await finishDeletion(account, result.deletionPending ? 'pending' : 'done')
+      await finishDeletion(account, cleanup, result.deletionPending ? 'pending' : 'done')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : m.deletionFailed)
       setBusy(null)
     }
   }
 
-  async function deleteInBrowser(account: User) {
+  async function deleteInBrowser(
+    account: User,
+    { deleteAccountInBrowser }: Awaited<ReturnType<typeof loadSelfService>>,
+    cleanup: DeletionCleanup,
+  ) {
     setMessage(m.deletingData)
     try {
-      const { deleteAccountInBrowser } = await withMessages(
-        ['account', 'editor', 'linking', 'sunscreen'],
-        () => import('@/lib/account-self-service'),
-      )
       await deleteAccountInBrowser(account)
-      await finishDeletion(account, 'done')
+      await finishDeletion(account, cleanup, 'done')
     } catch (error) {
       const stage = (error as { stage?: unknown } | null)?.stage
       if (stage === 'blocked') setCanDelete(false)
@@ -285,17 +324,14 @@ function AccountPage() {
   }
 
   /** Nothing of the deleted account may stay in this browser, then the page says so. */
-  async function finishDeletion(account: User, state: 'pending' | 'done') {
-    const { clearDeletedAccount } = await withMessages(
-      ['settings', 'setup'],
-      () => import('@/lib/account-local'),
-    )
+  async function finishDeletion(
+    account: User,
+    { clearDeletedAccount, signOut }: DeletionCleanup,
+    state: 'pending' | 'done',
+  ) {
     await clearDeletedAccount(account.uid)
     const auth = loadedFirebase()?.auth
-    if (auth) {
-      const { signOut } = await import('firebase/auth')
-      await signOut(auth).catch(() => undefined)
-    }
+    if (auth) await signOut(auth).catch(() => undefined)
     window.location.assign(
       state === 'pending' ? '/account/?deletion=pending' : '/account/?deletion=done',
     )
@@ -303,6 +339,7 @@ function AccountPage() {
 
   return (
     <AccountPageFrame emailFallback={!deletion}>
+      {updateNotice && <UpdateNotice reason={updateNotice} />}
       {!authReady ? (
         // Until the session is known: the signed-out card's place, invisible, so the page
         // does not move when it turns out to be that card (REVIEW10 QA L1).

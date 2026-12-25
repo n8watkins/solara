@@ -4,6 +4,7 @@ import {
   expect,
   HIKING,
   openDashboard,
+  preparePage,
   signIn,
   startAsGuest,
   test,
@@ -27,6 +28,55 @@ async function addRunning(page: Page) {
 function guestPlan(page: Page) {
   return page.evaluate(() => localStorage.getItem('solara_guest'))
 }
+
+/** Changes one of the guest's Display settings. */
+async function saveDisplaySetting(page: Page, label: string, value: string) {
+  await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings.getByRole('tab', { name: 'Display' }).click()
+  await settings.getByLabel(label, { exact: true }).selectOption(value)
+  await settings.getByRole('button', { name: 'Save settings' }).click()
+}
+
+test('two guest tabs keep what each other changed', async ({
+  page,
+  context,
+  baseURL,
+  blockedRequests,
+  googleCalendar,
+}) => {
+  await startAsGuest(page)
+  const second = await context.newPage()
+  await preparePage(second, baseURL!, blockedRequests, googleCalendar)
+  await second.goto('/app/')
+  await expect(uvStrip(second)).toBeVisible()
+
+  await addRunning(page)
+  // The other tab shows it, and keeps it when it saves a setting of its own.
+  await expect(second.getByRole('button', { name: 'Edit Running' })).toBeVisible()
+  await saveDisplaySetting(second, 'Time format', '24h')
+  await expect(second.getByRole('dialog', { name: 'Settings' })).toBeHidden()
+  // Regression: Running was gone from the plan after this.
+  const plan = await guestPlan(page)
+  expect(plan).toContain('"name":"Running"')
+  expect(plan).toContain('"clockFormat":"24h"')
+  await expect(page.getByRole('button', { name: 'Edit Running' })).toBeVisible()
+})
+
+test("a guest's language carries into a new account", async ({ page, emulators }) => {
+  await startAsGuest(page)
+  await saveDisplaySetting(page, 'Language', 'es')
+  const signInButton = page.getByRole('banner').getByRole('button', { name: 'Iniciar sesión' })
+  await expect(signInButton).toBeVisible()
+
+  const account = await emulators.createAccount('Gael Nuevo')
+  await completeGoogleSignIn(page, account, () => signInButton.click())
+  // Regression: the new account was on Automatic, so the app went back to English.
+  await expect.poll(async () => (await emulators.readPrefs(account))?.language).toBe('es')
+  await expect(page.getByRole('button', { name: 'Menú de la cuenta' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Menú de la cuenta' })).toBeVisible()
+})
 
 test('a guest plan carries into a new account on first sign-in', async ({ page, emulators }) => {
   await startAsGuest(page, { skinType: 'Olive' })

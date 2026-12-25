@@ -4,6 +4,8 @@ import type settings from '../settings'
 export default {
   signOutFailed:
     'No se pudo cerrar la sesión de forma segura. Revisa tu conexión y vuelve a intentarlo.',
+  accountUnreachable:
+    'Solara no puede acceder a tu cuenta. Lo que cambies queda en este dispositivo y se guardará cuando pueda.',
   currentPlan: 'Plan actual',
   planLimits: 'Límites del plan',
   signedInAs: 'Sesión iniciada como',
