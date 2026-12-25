@@ -92,17 +92,20 @@ function storedDay(rows: Row[], dateStr: string, plannable: core.PlannableHours)
   const night: NightHour[] = []
   for (const row of rows) {
     if (row.date !== dateStr || row.uv === null || row.tempC === null) continue
-    const condition = core.weatherLabel(row.weatherCode)
+    const hour: NightHour = {
+      hour: row.hour,
+      uv: row.uv,
+      tempC: row.tempC,
+      condition: core.weatherLabel(row.weatherCode),
+    }
     if (!core.isPlannableHour(row, plannable)) {
-      night.push({ hour: row.hour, uv: row.uv, tempC: row.tempC, condition })
+      night.push(hour)
       continue
     }
     hourly.push({
       date: row.date,
-      hour: row.hour,
+      ...hour,
       ...core.skyHourFields(row),
-      tempC: row.tempC,
-      condition,
       cloudCover: row.cloudCover ?? undefined,
       // Rain and heat (weather-fit.ts); absent when the provider gave none.
       ...(row.rainChance !== null && { rainChance: row.rainChance }),
@@ -202,23 +205,21 @@ export function mergeForecast(
   kept: ForecastData | null,
   now: ZonedNow = zonedNow(fresh.timezone),
 ): ForecastData {
-  const today = fresh.days.find(day => day.dateStr === now.date)
-  if (
-    !today?.hourly.length ||
-    ![...today.hourly, ...(today.night ?? [])].some(h => h.hour >= now.hour)
-  ) {
-    throw new Error('Forecast has no hours for today')
-  }
   const days = new Map(fresh.days.map(day => [day.dateStr, day]))
+  const today = days.get(now.date)
+  let usable =
+    !!today?.hourly.length &&
+    [...today.hourly, ...(today.night ?? [])].some(h => h.hour >= now.hour)
   if (kept?.timezone === fresh.timezone) {
     for (const old of kept.days) {
-      if (old.dateStr < now.date) continue
       const isToday = old.dateStr === now.date
-      if (knowsAsMuch(days.get(old.dateStr), old, isToday ? now.hour : 0)) continue
-      if (isToday) throw new Error('Forecast knows less of today than the last one')
-      days.set(old.dateStr, { fetchedAt: kept.fetchedAt, ...old })
+      if (old.dateStr < now.date || knowsAsMuch(days.get(old.dateStr), old, isToday ? now.hour : 0))
+        continue
+      if (isToday) usable = false
+      else days.set(old.dateStr, { fetchedAt: kept.fetchedAt, ...old })
     }
   }
+  if (!usable) throw new Error('Forecast is missing hours of today')
   return {
     ...fresh,
     days: [...days.values()].sort((a, b) => (a.dateStr < b.dateStr ? -1 : 1)),
@@ -264,14 +265,13 @@ export function forecastView(
       leadDays: daysBetween(zonedNow(data.timezone, fetchedAt).date, dateStr),
       daylight: place ? core.daylightHours(place, dateStr, data.timezone) : null,
     }))
-  const today = forecast.find(day => day.dateStr === now.date)?.hourly ?? []
-  const tomorrow = forecast.find(day => day.dateStr === addDays(now.date, 1))?.hourly ?? []
+  const hoursOn = (date: string) => forecast.find(day => day.dateStr === date)?.hourly ?? []
   return {
     timezone: data.timezone,
     now,
     current: currentAt(data, now),
-    today,
-    tomorrow,
+    today: hoursOn(now.date),
+    tomorrow: hoursOn(addDays(now.date, 1)),
     forecast,
   }
 }

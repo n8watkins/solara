@@ -93,10 +93,6 @@ export default defineMessages('dashboard', {
   noActivitiesTitle: 'No activities set up yet',
   noActivitiesBody: 'Add your outdoor activities to see forecast-based, lower-UV planning windows.',
 
-  windowsPassedSignIn: 'Sign in free to plan tomorrow.',
-  windowsPassedNone: 'No later forecast day has a lower-UV slot for it.',
-  windowsPassedNext: (when: string, time: string) => `Next slot: ${when} at ${time}.`,
-
   forecastErrorLoad:
     "The forecast service isn't answering right now. Solara will try again in a minute.",
   forecastErrorRefresh: (stamp: string) =>
@@ -122,6 +118,4 @@ export default defineMessages('dashboard', {
   headingOut: (duration: string) => `Heading out? Get a reminder to reapply every ${duration}.`,
   startTimer: 'Start',
   howMuchSunscreen: 'How much sunscreen?',
-  /** The guide's last line, followed by app.healthQualifier. */
-  sunscreenNotMedical: 'General guidance, not medical advice.',
 })

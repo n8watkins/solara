@@ -1,5 +1,5 @@
 'use client'
-import { History, WifiOff } from 'lucide-react'
+import { Clock, WifiOff } from 'lucide-react'
 import { forecastStamp, useOnline } from '@/lib/offline'
 import type { WeatherResponse } from '@/lib/types'
 import { useUnits } from '@/lib/use-units'
@@ -41,34 +41,28 @@ export default function ForecastNotice({
   const online = useOnline()
   const fmt = useUnits()
   const stamp = weather && updatedAt ? forecastStamp(updatedAt, weather.now, fmt.time) : null
-  if (online) {
-    if (!stamp) return null
-    if (error) {
-      return (
-        <AppNotice tone="error" icon="⚠️" action={{ label: m.retry, onClick: onRetry }}>
-          {dashboard.forecastErrorRefresh(stamp)}
-        </AppNotice>
-      )
-    }
-    if (!stale) return null
+  if (online && (!stamp || !(error || stale))) return null
+  if (online && error && stamp) {
     return (
-      <AppNotice
-        tone="notice"
-        role="status"
-        icon={<History aria-hidden="true" size={16} strokeWidth={2.25} />}
-      >
-        {m.forecastStale(stamp)}
+      <AppNotice tone="error" icon="⚠️" action={{ label: m.retry, onClick: onRetry }}>
+        {dashboard.forecastErrorRefresh(stamp)}
       </AppNotice>
     )
   }
+  // Clock, not a rarer icon: the opening screen already carries it (first-load budget).
+  const Icon = online ? Clock : WifiOff
   return (
     <AppNotice
       tone="notice"
       role="status"
-      icon={<WifiOff aria-hidden="true" size={16} strokeWidth={2.25} />}
+      icon={<Icon aria-hidden="true" size={16} strokeWidth={2.25} />}
     >
-      {stamp ? m.offlineWithForecast(stamp) : m.offlineNoForecast}
-      {readOnly && m.offlineReadOnly}
+      {!stamp
+        ? m.offlineNoForecast
+        : online
+          ? m.forecastStale(stamp)
+          : m.offlineWithForecast(stamp)}
+      {!online && readOnly && m.offlineReadOnly}
     </AppNotice>
   )
 }

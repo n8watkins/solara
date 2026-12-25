@@ -11,12 +11,10 @@ import type {
 } from './types'
 import type { BusyPeriod } from './gcal-view'
 import type { BusyInterval } from '@solara/core/scheduler'
-import type { UpcomingSlot } from '@solara/core/planner'
 import { busyIntervalsForDay } from './gcal-view'
 import { isStoreBuild } from './store-build'
 import { getFutureDays } from '@solara/core/tiers'
 import { burnMins, uvBand, vitDMins, type UVBand } from './weather'
-import { dayPhrase } from '@solara/core/day-view'
 import { peakHour } from '@solara/core/uv-peak'
 import { RAIN_LIKELY_PERCENT } from '@solara/core/weather-fit'
 import m from '@/messages/dashboard'
@@ -177,23 +175,21 @@ export function uvReadout(
   const topHour = hourly.find(h => h.uv === peakUV)?.hour
   const shown = focused && !(isToday && focused.hour === weather.now.hour) ? focused : null
   const headUV = shown ? shown.uv : currentUV
+  const head = shown ?? unfocused
+  // Today's "now" when it is the forecast for this hour, not a live reading: named by its hour.
+  const nowIsForecast = isToday && weather.current?.forecast
+  const namedHour = shown ?? (nowIsForecast ? weather.now : null)
   const rainHour = shown ?? (isToday ? hourly.find(h => h.hour === weather.now.hour) : peakEntry)
   const rain = rainHour?.rainChance ?? 0
   return {
     currentUV,
-    liveUV: isToday && !weather.current?.forecast ? weather.current?.uv : undefined,
+    liveUV: isToday && !nowIsForecast ? weather.current?.uv : undefined,
     peakUV,
     peakHour: topHour === undefined ? 12 : peakHour(hourly, topHour),
     headUV,
-    headTemp: (shown ?? unfocused)?.tempC,
-    headCond: (shown ?? unfocused)?.condition ?? '',
-    headSuffix: shown
-      ? m.headAt(formatHour(shown.hour))
-      : !isToday
-        ? m.headPeak
-        : weather.current?.forecast
-          ? m.headAt(formatHour(weather.now.hour))
-          : m.headNow,
+    headTemp: head?.tempC,
+    headCond: head?.condition ?? '',
+    headSuffix: namedHour ? m.headAt(formatHour(namedHour.hour)) : isToday ? m.headNow : m.headPeak,
     headBurn: burnMins(headUV ?? 0, skinType),
     headRain: rain >= RAIN_LIKELY_PERCENT ? rain : null,
     burn: burnMins(currentUV ?? 0, skinType),
@@ -239,20 +235,4 @@ export function freeBusyRange(
     timeMin: new Date(nowMs),
     timeMax: new Date(nowMs + Math.max(1, accessibleDays) * 86_400_000),
   }
-}
-
-/**
- * What an activity card says once today's matching windows have passed. The
- * card's "Done for today" badge already says the day is over, so this only names
- * what comes next: the next slot, or, on the guest plan (today only), that signing
- * in shows tomorrow. It never points at a section the plan does not show.
- */
-export function windowsPassedNote(
-  next: Pick<UpcomingSlot, 'label' | 'slot'> | null,
-  laterDaysVisible: boolean,
-  formatTime: (hour: number) => string,
-): string {
-  if (!laterDaysVisible) return m.windowsPassedSignIn
-  if (!next) return m.windowsPassedNone
-  return m.windowsPassedNext(dayPhrase(false, next.label), formatTime(next.slot.start))
 }

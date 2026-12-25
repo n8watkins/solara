@@ -130,6 +130,7 @@ export interface OpenMeteoResponse {
   }
 }
 
+/** The hourly series Solara asks for (appForecastRequest) and reads. */
 const SERIES = [
   'uv_index',
   'uv_index_clear_sky',
@@ -195,9 +196,8 @@ export function parseOpenMeteoResponse(raw: unknown): OpenMeteoResponse {
   return response
 }
 
-/** An ISO 8601 timestamp, as Valibot's `isoTimestamp` reads one. */
-const ISO_TIMESTAMP =
-  /^\d{4}-(?:0[1-9]|1[0-2])-(?:[12]\d|0[1-9]|3[01])[T ](?:0\d|1\d|2[0-3])(?::[0-5]\d){2}(?:\.\d{1,9})?(?:Z| ?[+-](?:0\d|1\d|2[0-3])(?::?[0-5]\d)?)$/u
+/** A UTC timestamp as `toISOString` writes one; Date.parse checks its numbers. */
+const ISO_TIMESTAMP = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/
 
 /**
  * A forecast as a provider served it: Open-Meteo's shape, plus what Solara's forecast
@@ -281,10 +281,8 @@ export function forecastClock(
     return splitTime
   }
   return time => {
-    const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null
-    if (!match?.[1]) return null
-    const labelAsUtc = Date.parse(`${match[1]}T${match[2]}:${match[3]}:00Z`)
-    if (!Number.isFinite(labelAsUtc)) return null
+    const labelAsUtc = labelMs(time)
+    if (labelAsUtc === null) return null
     const local = wallClockAt(labelAsUtc - offset * 1000, timezone)
     // A zone whose change is not a whole hour (Lord Howe Island's 30 minutes) puts the
     // labels on the half hour; each counts for the hour it falls in.
@@ -314,7 +312,7 @@ export interface HourValues extends HourUVValues {
 
 const HOUR_MS = 3_600_000
 
-/** A time label as if it were UTC (epoch ms), only for finding the labels an hour apart. */
+/** A time label as if it were UTC (epoch ms), or null when it cannot be read. */
 function labelMs(time: unknown): number | null {
   const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null
   if (!match) return null
@@ -373,7 +371,7 @@ export function hourlyValues(
     const rain = during(hourly.precipitation_probability, start)
     const sky = codes?.[index] ?? null
     const next = during(codes, start)
-    const isRain = (code: number | null) => code !== null && code >= FIRST_PRECIPITATION_CODE
+    const isRain = (code: number | null) => (code ?? 0) >= FIRST_PRECIPITATION_CODE
     return {
       uv: mean(hourly.uv_index, start),
       clearSkyUV: mean(hourly.uv_index_clear_sky, start),
@@ -565,15 +563,7 @@ export function appForecastRequest(lat: number, lon: number): ForecastRequest {
     lat,
     lon,
     days: APP_FORECAST_DAYS,
-    hourly: [
-      'uv_index',
-      'uv_index_clear_sky',
-      'temperature_2m',
-      'weathercode',
-      'cloudcover',
-      'precipitation_probability',
-      'apparent_temperature',
-    ],
+    hourly: SERIES,
     current: ['uv_index', 'temperature_2m', 'weathercode'],
   }
 }
@@ -636,7 +626,8 @@ export function solaraForecastProxy(
 /**
  * Fetches a forecast from `provider` and validates it as Open-Meteo's answer. Rejects on
  * a timeout, a non-2xx status or a response without an hourly time series. The forecast
- * proxy uses it upstream, so nothing but Open-Meteo's fields ever reaches its cache.
+ * proxy uses it upstream, so nothing but Open-Meteo's fields ever reaches its cache. The
+ * app uses fetchServedForecast alone, so only one of the two is in its first load.
  */
 export async function fetchProviderForecast(
   provider: ForecastProvider,

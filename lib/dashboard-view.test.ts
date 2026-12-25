@@ -8,7 +8,6 @@ import {
   freeBusyRange,
   uvNumberTone,
   uvReadout,
-  windowsPassedNote,
 } from './dashboard-view'
 import { burnMins, vitDMins } from './weather'
 
@@ -240,40 +239,5 @@ describe('freeBusyRange', () => {
     expect(freeBusyRange(now, 2).timeMax.getTime() - now).toBe(2 * 86_400_000)
     expect(freeBusyRange(now, 0).timeMax.getTime() - now).toBe(86_400_000)
     expect(freeBusyRange(now, 2).timeMin.getTime()).toBe(now)
-  })
-})
-
-describe('windowsPassedNote', () => {
-  const time = (h: number) => `${h}am`
-  const slot = { start: 6, end: 7 } as never
-
-  it('names the next slot the plan can see', () => {
-    expect(windowsPassedNote({ label: 'Tomorrow', slot }, true, time)).toBe(
-      'Next slot: tomorrow at 6am.',
-    )
-    expect(windowsPassedNote({ label: 'Wed, Jun 17', slot }, true, time)).toContain(
-      'on Wed, Jun 17 at 6am',
-    )
-  })
-
-  it('offers sign-in on the guest plan instead of pointing at hidden days', () => {
-    const note = windowsPassedNote(null, false, time)
-    expect(note).toBe('Sign in free to plan tomorrow.')
-    expect(note).not.toMatch(/best day|below/i)
-  })
-
-  it('says so when no later visible day has a slot', () => {
-    expect(windowsPassedNote(null, true, time)).toBe(
-      'No later forecast day has a lower-UV slot for it.',
-    )
-  })
-
-  it('never repeats that today is over, which the badge says', () => {
-    for (const note of [
-      windowsPassedNote({ label: 'Tomorrow', slot }, true, time),
-      windowsPassedNote(null, false, time),
-      windowsPassedNote(null, true, time),
-    ])
-      expect(note).not.toMatch(/today|passed/i)
   })
 })

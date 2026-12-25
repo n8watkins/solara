@@ -261,14 +261,14 @@ describe('mergeForecast', () => {
       (uv: number[]) => uv.map(() => null),
       (uv: number[]) => uv.map((value, i) => (i < 24 ? null : value)),
     ]) {
-      expect(() => mergeForecast(answer(edit), kept, now)).toThrow('no hours for today')
-      expect(() => mergeForecast(answer(edit), null, now)).toThrow('no hours for today')
+      expect(() => mergeForecast(answer(edit), kept, now)).toThrow('missing hours of today')
+      expect(() => mergeForecast(answer(edit), null, now)).toThrow('missing hours of today')
     }
   })
 
   it('refuses one that knows less of the rest of today, not of the hours gone by', () => {
     const without = (label: number) => answer(uv => uv.map((v, i) => (i === label ? null : v)))
-    expect(() => mergeForecast(without(15), kept, now)).toThrow('knows less of today')
+    expect(() => mergeForecast(without(15), kept, now)).toThrow('missing hours of today')
     // Without anything better, a gap is only a gap.
     expect(mergeForecast(without(15), null, now).days).toHaveLength(10)
     // 8:00 is over at 11:30.
