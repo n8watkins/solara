@@ -106,7 +106,7 @@ export default function CalendarView({ prefs, weather, displayTier, onPrefsUpdat
 
   // Full day starts at the earliest window and ends at the latest, so nothing opens
   // cut off; the other views are fixed zooms.
-  const allWindows = plans.flatMap(d => d.lanes.flatMap(l => l.windows))
+  const allWindows = plans.flatMap(d => d.lanes.flatMap(l => l.plan?.windows ?? []))
   const axis = computeAxis(view, allWindows, prefs.calendarHours)
   const columns = computeColumns(width, days.length, visibleActivities.length, textScale)
   const { first, last } = visibleDays(scrollLeft, columns, days.length)

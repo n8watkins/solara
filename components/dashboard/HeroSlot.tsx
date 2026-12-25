@@ -9,7 +9,7 @@ import { useUnits } from '@/lib/use-units'
 import { useUpsellDismissal } from '@/lib/upsell'
 import WeatherNote from './WeatherNote'
 import { timeRange } from '@/lib/time'
-import BurnFitLine from './BurnFitLine'
+import BurnFitLine, { TooLongLine } from './BurnFitLine'
 import { windowLabelText } from '@solara/core/recommendation'
 import m from '@/messages/activities'
 
@@ -187,6 +187,7 @@ export default function HeroSlot({
         <div className="min-w-0 flex-1">
           <p className="text-18 leading-[1.15] font-bold text-ink">{title}</p>
           {body && <p className="mt-[3px] text-13 leading-[1.4] text-ink-3">{body}</p>}
+          <TooLongLine at={next?.slot} className="mt-1.5" />
           {/* Why the rest of the day has no slot: rain or heat, not the UV. */}
           {!hoursInDark && <WeatherNote spans={weather} className="mt-1.5" />}
           {allElapsed && !laterDaysVisible && (

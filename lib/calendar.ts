@@ -33,13 +33,16 @@ export function getSafeWindows(
 
 /**
  * A Google Calendar link for a whole window on `dateStr`, in the forecast
- * location's `timeZone` (fractional hours keep their minutes).
+ * location's `timeZone` (fractional hours keep their minutes). `tooLong` says that the
+ * activity is too long somewhere in it (tooLongNote in lib/event-description.ts), and
+ * takes the place of the invitation to schedule it anywhere in the window.
  */
 export function gcalWindowLink(
   activity: Activity,
   window: SafeWindow,
   dateStr: string,
   timeZone: string,
+  tooLong: string | null,
 ): string {
   const start = zonedInstant(dateStr, window.from, timeZone)
   const end = zonedInstant(dateStr, window.to, timeZone)
@@ -52,7 +55,7 @@ export function gcalWindowLink(
       fmtClock(window.from),
       fmtClock(window.to),
       !!activity.sunscreen,
-      formatDuration(activity.durationMins),
+      tooLong ?? m.calendarSession(formatDuration(activity.durationMins)),
     ),
   )
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${gcalTimestamp(start)}/${gcalTimestamp(end)}&details=${details}`

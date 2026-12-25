@@ -3,7 +3,6 @@ import type { BusyPeriod } from '@/lib/gcal'
 import {
   busyIntervalsForDay,
   buildEventBody,
-  buildEventDescription,
   CALENDAR_BOOKING_SCOPE,
   CALENDAR_FREEBUSY_SCOPE,
   CalendarAuthError,
@@ -19,7 +18,9 @@ import {
   requestWriteToken,
   revokeCalendarAccess,
 } from '@/lib/gcal'
-import type { SlotRecommendation } from '@solara/core/scheduler'
+import { buildEventDescription } from '@/lib/event-description'
+import type { PlannedSlot } from '@solara/core/next-slot'
+import { burnFit } from '@solara/core/sun-safety'
 import type { Activity } from '@/lib/types'
 
 // Busy periods are absolute instants (Google returns them with an offset); days are
@@ -111,7 +112,7 @@ const run: Activity = {
   maxUV: 4,
   sunscreen: false,
 }
-const rec: SlotRecommendation = {
+const rec: PlannedSlot = {
   start: 17,
   end: 18,
   earliestStart: 17,
@@ -120,6 +121,8 @@ const rec: SlotRecommendation = {
   peakUV: 5,
   avgUV: 4,
   reason: 'Earliest free spot in your afternoon window',
+  fit: burnFit(run, 5, 'medium'),
+  fitMove: null,
 }
 
 describe('buildEventDescription', () => {
@@ -131,6 +134,23 @@ describe('buildEventDescription', () => {
     expect(d).toContain('Planned for no sunscreen.')
     expect(d).toContain('Forecast-based estimate only.')
     expect(d).toContain('Planned by Solara')
+  })
+
+  // An event is read away from the app, so it must carry the card's warning (item 56).
+  it('says right after the time when the activity is too long there, and where it fits', () => {
+    const tooLong = { ...rec, latestStart: 17, fit: burnFit(run, 5, 'very-fair') }
+    expect(
+      buildEventDescription({ ...tooLong, fitMove: { from: 19, to: 20 } }, run)
+        .split('\n')
+        .slice(0, 3),
+    ).toEqual([
+      'Recommended for 5pm: earliest free spot in your afternoon window.',
+      "Too long even with SPF\u00a050+ (you'd burn in about 50\u00a0min): split it, or move it to 7pm–8pm.",
+      'Planned for no sunscreen.',
+    ])
+    expect(buildEventDescription(tooLong, run)).toContain('split it into shorter sessions.')
+    // An activity that only needs sunscreen gets no such line: the event has its own for that.
+    expect(buildEventDescription(rec, run)).not.toContain('Too long')
   })
 
   it('omits the flexibility line when there is no wiggle room', () => {

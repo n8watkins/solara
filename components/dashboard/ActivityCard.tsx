@@ -3,9 +3,15 @@ import { formatDuration } from '@solara/core/duration'
 import { exposureSummary } from '@/lib/activity-exposure'
 import { NotebookPen, Pencil } from 'lucide-react'
 import type { SafeActivityWindow } from '@/lib/types'
-import type { ActivityDayPlan } from '@solara/core/next-slot'
+import {
+  fitInWindow,
+  slotInWindow,
+  type ActivityDayPlan,
+  type PlannedSlot,
+} from '@solara/core/next-slot'
+import type { TimeFit } from '@solara/core/sun-safety'
 import type { ScheduledActivity, ScheduledSpan } from '@/lib/scheduled'
-import { recommendSlot, type SlotRecommendation } from '@solara/core/scheduler'
+import { recommendSlot } from '@solara/core/scheduler'
 import { effectiveMaxUV } from '@solara/core/recommendation'
 import { PROTECT_FROM_UV } from '@solara/core/protection'
 import {
@@ -23,7 +29,7 @@ import {
   matchTone,
 } from '@/lib/activity-card-view'
 import { formatActivityDuration } from '@/lib/activity-presets'
-import BurnFitLine from './BurnFitLine'
+import BurnFitLine, { TooLongLine } from './BurnFitLine'
 import RecommendedSlot from './RecommendedSlot'
 import ScheduledCardRow from './ScheduledCardRow'
 import WeatherNote from './WeatherNote'
@@ -58,14 +64,18 @@ export default function ActivityCard({
   onOpenScheduled,
   onLog,
   passedNote,
+  passedNext,
 }: {
   plan: ActivityDayPlan
   isToday: boolean
   scheduled: { item: ScheduledActivity; span: ScheduledSpan }[]
-  /** A prefilled Google Calendar link for a span; absent when the tier has no calendar. */
-  calendarHref?: (span: { from: number; to: number }) => string
+  /**
+   * A prefilled Google Calendar link for the activity at the start of a span, with its fit
+   * there; absent when the tier has no calendar.
+   */
+  calendarHref?: (span: { from: number; to: number }, fit: TimeFit) => string
   /** Books a slot as a real event (calendar connected and allowed). */
-  onBook?: (rec: SlotRecommendation) => void
+  onBook?: (rec: PlannedSlot) => void
   onShare: (win: SafeActivityWindow) => void
   onEdit?: () => void
   onOpenScheduled?: (item: ScheduledActivity) => void
@@ -76,6 +86,8 @@ export default function ActivityCard({
   onLog?: (areas: readonly BodyArea[]) => void
   /** What comes next once today's windows have passed (see windowsPassedNote). */
   passedNote?: string
+  /** The slot `passedNote` names, if any. */
+  passedNext?: PlannedSlot
 }) {
   const fmt = useUnits()
   const { activity, bestWindow, windows, slot: rec, pctDaySafe, burnMins, fit, fitMove } = plan
@@ -132,7 +144,7 @@ export default function ActivityCard({
           fit={fit}
           fitMove={fitMove}
           onBook={onBook && (() => onBook(rec))}
-          calendarHref={calendarHref?.({ from: rec.start, to: rec.end })}
+          calendarHref={calendarHref?.({ from: rec.start, to: rec.end }, rec)}
         />
       )}
 
@@ -195,6 +207,7 @@ export default function ActivityCard({
         <div className="flex flex-col gap-1.5">
           <WeatherNote spans={plan.weather} />
           {passedNote && <p className="text-12 leading-[1.45] text-ink-3">{passedNote}</p>}
+          <TooLongLine at={passedNext} />
           {isToday && onLog && (
             <button
               type="button"
@@ -226,7 +239,13 @@ export default function ActivityCard({
                   isBest={!!bestWindow && win.from === bestWindow.from && win.to === bestWindow.to}
                   cloudNote={!!plan.cloudDependent[i]}
                   onShare={() => onShare(win)}
-                  calendarHref={calendarHref?.(win)}
+                  calendarHref={calendarHref?.(
+                    win,
+                    fitInWindow(plan, win, {
+                      from: win.from,
+                      to: win.from + activity.durationMins / 60,
+                    }),
+                  )}
                   onSchedule={
                     onBook &&
                     (() => {
@@ -236,7 +255,7 @@ export default function ActivityCard({
                         activity.durationMins,
                         activity.timePreference ?? 'earliest',
                       )
-                      if (slot) onBook(slot)
+                      if (slot) onBook(slotInWindow(plan, win, slot))
                     })
                   }
                 />

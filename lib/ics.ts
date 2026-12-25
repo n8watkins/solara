@@ -1,5 +1,5 @@
 import { windowEventSummary, windowEventUid } from '@solara/core'
-import type { SlotRecommendation } from '@solara/core/scheduler'
+import type { PlannedSlot } from '@solara/core/next-slot'
 import type { Activity } from './types'
 import { buildEventDescription } from './event-description'
 
@@ -13,11 +13,7 @@ export { buildICS, type IcsEvent } from '@solara/core'
 import type { IcsEvent } from '@solara/core'
 
 /** Map a recommended slot to an ICS event, reusing the calendar event description. */
-export function recToIcsEvent(
-  activity: Activity,
-  dateStr: string,
-  rec: SlotRecommendation,
-): IcsEvent {
+export function recToIcsEvent(activity: Activity, dateStr: string, rec: PlannedSlot): IcsEvent {
   return {
     uid: windowEventUid(dateStr, activity.id, rec.start),
     summary: windowEventSummary(activity),

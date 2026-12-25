@@ -1,5 +1,5 @@
 import { ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react'
-import type { BurnFit } from '@solara/core/sun-safety'
+import type { BurnFit, TimeFit } from '@solara/core/sun-safety'
 import { burnFitText } from '@solara/core/sunscreen'
 import { useUnits } from '@/lib/use-units'
 import { timeRange } from '@/lib/time'
@@ -48,4 +48,20 @@ export default function BurnFitLine({
       </span>
     </p>
   )
+}
+
+/**
+ * That line only when the activity is too long at a time, even with sunscreen: for the
+ * places that name a time without judging it otherwise (Plan ahead, the next slot once
+ * today's have passed, a window in the calendar).
+ */
+export function TooLongLine({
+  at,
+  className,
+}: {
+  at: TimeFit | null | undefined
+  className?: string
+}) {
+  if (at?.fit.verdict !== 'too-long') return null
+  return <BurnFitLine fit={at.fit} move={at.fitMove} className={className} />
 }

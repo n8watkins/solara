@@ -36,7 +36,8 @@ Each planned activity says whether it fits the burn time, and what makes it fit 
   Under UV 3 the card says "Fits without sunscreen"; from UV 3 it gives one instruction instead ("Use SPF 50+ at this UV: without it you'd burn in about 1 h 10 min."), since the guidance above advises sunscreen whatever the duration.
 - **Fits with sunscreen:** it lasts at most two thirds of the burn time with sunscreen, the burn time at the UV divided by 2.5 (`SUNSCREEN_UV_FACTOR`: SPF 30+ as people really apply it, a quarter to half the tested amount, Neale and others, Br J Dermatol 2019;181:907).
   It names the SPF from the rule above (never less than 30), and the reapply interval when the activity lasts longer than it (every 2 h, or every 1 h 20 min for swimming, surfing and paddleboarding).
-- **Too long even with sunscreen:** the card offers to split it, or names the first stretch of the day's windows where it fits with sunscreen at most.
+- **Too long even with sunscreen:** the card offers to split it, or names the first stretch of the day's windows where it fits with sunscreen at most, outside a connected calendar's busy times.
+- **Starting earlier or later:** a slot's "start anytime 6am-8am" covers only the starts at which the activity is not too long; a slot that is too long itself offers no other start.
 - The card's burn time row reads the same UV as the fit (the slot's), so a card never shows two burn times; without a slot or window it reads the activity's UV limit.
 - The verdict does not depend on whether the activity was planned with SPF: an activity planned with sunscreen at a raised UV limit can still be too long.
 - The judgement uses the slot's highest UV, not the dose summed over it, which errs on the side of protection.
@@ -50,6 +51,11 @@ Each planned activity says whether it fits the burn time, and what makes it fit 
 - Each activity card's "Sunscreen" row ("about 5 tsp for face, arms, legs"), when the activity is planned for UV 3 or more or its slot needs sunscreen to fit.
 - Each activity card's fit line, in its recommended slot (or on the card when the slot is on the calendar or there is only a best window): "Fits without sunscreen: you'd burn in about 1 h 10 min." (under UV 3), "Use SPF 30+ at this UV: without it you'd burn in about 1 h 10 min.", "Fits with SPF 50+, reapplied every 2 h: without it you'd burn in about 38 min.", "Too long even with SPF 50+ (you'd burn in about 1 h 35 min): split it, or move it to 5pm-5:45pm."
 - The hero's slot, with the same line, only when it needs sunscreen or is too long.
+- Everywhere else that names a time for an activity, the "Too long even with SPF 50+ ..." line, only when it is too long there:
+  - under the activity's row in "Best day this week", and under the next slot once today's windows have passed (on the card and in the hero);
+  - in a window's sheet in the week calendar, when the activity is too long at any start in the window; the sheet then does not invite a session "anywhere in this range";
+  - in the description of every calendar export: a booked event, the .ics file, the prefilled Google Calendar links and the subscribed feed.
+- A shared plan does not carry it: it goes to other people, whose skin may differ, and it says to recheck the conditions and use sun protection.
 - The daily briefing and the Pro morning alert, after the lowest-UV window, only when its activity needs sunscreen or is too long; and the briefing's advice line.
 - The free daily UV push: "Sunscreen, a hat, sunglasses and shade while the UV is moderate or higher."
 - Settings, Sun profile: the SPF rule for the chosen skin type, what else to wear from UV 3 and 8, and the whole-body amount.

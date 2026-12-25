@@ -180,10 +180,10 @@ describe('with the harness forecast', () => {
     expect(plans[0]?.lanes.map(l => l.act.id)).toEqual(['run', 'hike', 'tennis', 'garden'])
     expect(plans[0]?.lanes[0]?.color).toBe('color-run')
     // Gardening runs on Sun, Mon, Wed and Sat: not on Tuesday.
-    expect(plans[1]?.lanes[3]?.windows).toEqual([])
+    expect(plans[1]?.lanes[3]?.plan).toBeNull()
     // Today's windows never start before now.
     for (const lane of plans[0]?.lanes ?? [])
-      for (const win of lane.windows) expect(win.from).toBeGreaterThanOrEqual(10.5)
+      for (const win of lane.plan?.windows ?? []) expect(win.from).toBeGreaterThanOrEqual(10.5)
   })
 
   it('books a slot inside the window and gives the open item its windows', () => {
@@ -198,12 +198,14 @@ describe('with the harness forecast', () => {
       timeZone: HARNESS_TIMEZONE,
       todayNowHour,
     })
-    const lane = plans[0]?.lanes[0]
-    const win = lane?.windows[0]
-    if (!lane || !win || !days[0]) throw new Error('fixture has a running window today')
-    const slot = windowSlot(lane.act, win, days[0])
+    const plan = plans[0]?.lanes[0]?.plan
+    const win = plan?.windows[0]
+    if (!plan || !win || !days[0]) throw new Error('fixture has a running window today')
+    const slot = windowSlot(plan, win, days[0])
     expect(slot?.start).toBeGreaterThanOrEqual(win.from)
     expect(slot?.end).toBeLessThanOrEqual(win.to)
+    // The slot says whether the activity fits the burn time in it, as the dashboard's does.
+    expect(slot?.fit).toEqual(plan.fit)
 
     const item = {
       eventId: 'e1',
@@ -218,7 +220,7 @@ describe('with the harness forecast', () => {
     })
     expect(detail.dateStr).toBe(HARNESS_DATE)
     expect(detail.activity?.id).toBe('run')
-    expect(detail.windows).toEqual(lane.windows)
+    expect(detail.windows).toEqual(plan.windows)
 
     const orphan = scheduledDetail({ ...item, activityId: 'gone' }, prefs.activities, days, {
       skinType: prefs.skinType,

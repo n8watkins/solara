@@ -185,6 +185,40 @@ describe('planUpcomingSlots', () => {
   })
 })
 
+// ROADMAP item 56: "Best day this week" and the next slot say when the activity is too long.
+describe('the burn-time fit of a planned slot', () => {
+  const long: Activity = { ...run, durationMins: 90 }
+  const forecast = [
+    day('2026-05-29', 'Today', () => 9),
+    day('2026-05-30', 'Tomorrow', h => (h <= 10 ? 4 : h >= 17 ? 1 : 9)),
+  ]
+
+  it('comes with the slot, and where the activity would fit that day', () => {
+    const tooLong = {
+      start: 6,
+      latestStart: 6,
+      fit: { verdict: 'too-long', uv: 4 },
+      fitMove: { from: 17, to: 18.5 },
+    }
+    expect(planUpcomingSlots(forecast, [long], 'very-fair', 10)[0]?.slot).toMatchObject(tooLong)
+    expect(nextSlotAfterToday(forecast, [long], 'very-fair', 10)?.slot).toMatchObject(tooLong)
+    expect(bestUpcomingSlot(forecast, long, 'medium', 10)?.slot).toMatchObject({
+      start: 6,
+      latestStart: 9.5,
+      fit: { verdict: 'sunscreen' },
+      fitMove: null,
+    })
+  })
+
+  it('never moves the activity into the calendar busy time', () => {
+    const busy = { '2026-05-30': [{ start: 17, end: 18.25 }] }
+    expect(planUpcomingSlots(forecast, [long], 'very-fair', 10, busy)[0]?.slot.fitMove).toEqual({
+      from: 18.25,
+      to: 19.75,
+    })
+  })
+})
+
 describe('nextSlotAfterToday', () => {
   const swim: Activity = { ...run, id: 'swim', name: 'Swim', preferredHours: { from: 17, to: 20 } }
   const forecast = [

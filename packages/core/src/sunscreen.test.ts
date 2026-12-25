@@ -15,6 +15,7 @@ import {
   sunscreenAmount,
   sunscreenAmountShort,
   sunscreenAmountText,
+  tooLongText,
 } from './sunscreen'
 
 describe('sunscreenAmount', () => {
@@ -166,6 +167,23 @@ describe('burnFitText', () => {
       'Dura demasiado aun con FPS\u00a050+ (te quemarías en unos 38\u00a0min): divídelo o muévelo a 5–5:45\u00a0p.m.',
       'Suma una camiseta, un sombrero y lentes de sol, y quédate a la sombra cerca del mediodía.',
     ])
+  })
+})
+
+describe('tooLongText', () => {
+  const clock = (hour: number) => `${hour}:00`
+  const at = (uv: number, fitMove: { from: number; to: number } | null = null) => ({
+    fit: burnFit({ id: 'run', durationMins: 45 }, uv, 'fair'),
+    fitMove,
+  })
+
+  it('says so only when the activity is too long, and where it fits when it does', () => {
+    expect(tooLongText(at(2), clock)).toBeNull()
+    expect(tooLongText(at(4), clock)).toBeNull()
+    expect(tooLongText(at(10, { from: 17, to: 18 }), clock)).toBe(
+      "Too long even with SPF\u00a050+ (you'd burn in about 38\u00a0min): split it, or move it to 17:00–18:00.",
+    )
+    expect(tooLongText(at(10), clock)).toBe(burnFitText(at(10).fit))
   })
 })
 

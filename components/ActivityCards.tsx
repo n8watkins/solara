@@ -5,11 +5,11 @@ import { useUnits } from '@/lib/use-units'
 import { useStatusFlash } from '@/hooks/useStatusFlash'
 import { canUseCalendar } from '@solara/core/tiers'
 import type * as ShareCode from '@/lib/share'
-import type { SlotRecommendation } from '@solara/core/scheduler'
-import type { ActivityDayPlan } from '@solara/core/next-slot'
+import type { ActivityDayPlan, PlannedSlot } from '@solara/core/next-slot'
 import type { BodyArea } from '@solara/core/sunscreen'
 import type { UpcomingSlot } from '@solara/core/planner'
 import { windowsPassedNote } from '@/lib/activity-card-view'
+import { tooLongNote } from '@/lib/event-description'
 import type { ScheduledActivity, ScheduledSpan } from '@/lib/scheduled'
 import ActivityCard from './dashboard/ActivityCard'
 import m from '@/messages/activities'
@@ -27,7 +27,7 @@ interface Props {
   location: Location
   dateLabel: string
   /** When provided (calendar connected), books the recommended slot as a real event. */
-  onBookRecommended?: (activity: Activity, rec: SlotRecommendation) => void
+  onBookRecommended?: (activity: Activity, rec: PlannedSlot) => void
   onEditActivity?: (activity: Activity) => void
   /** The activity's scheduled Google Calendar events on this day. */
   scheduledFor?: (activityId: string) => { item: ScheduledActivity; span: ScheduledSpan }[]
@@ -111,6 +111,7 @@ export default function ActivityCards({
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(17.5rem,100%),1fr))] gap-2.5">
         {plans.map(plan => {
           const { activity } = plan
+          const next = plan.elapsed ? nextSlotFor(activity) : null
           return (
             <ActivityCard
               key={activity.id}
@@ -121,7 +122,15 @@ export default function ActivityCards({
               // pop-up blocked and the new tab cannot reach back into this one.
               calendarHref={
                 calendarAllowed
-                  ? span => gcalLink(activity.name, span, activity.durationMins, dateStr, timeZone)
+                  ? (span, fit) =>
+                      gcalLink(
+                        activity.name,
+                        span,
+                        activity.durationMins,
+                        dateStr,
+                        timeZone,
+                        tooLongNote(fit),
+                      )
                   : undefined
               }
               onBook={
@@ -134,10 +143,9 @@ export default function ActivityCards({
               onOpenScheduled={onOpenScheduled}
               onLog={onLogActivity && (areas => onLogActivity(activity, areas))}
               passedNote={
-                plan.elapsed
-                  ? windowsPassedNote(nextSlotFor(activity), laterDaysVisible, fmt.time)
-                  : undefined
+                plan.elapsed ? windowsPassedNote(next, laterDaysVisible, fmt.time) : undefined
               }
+              passedNext={next?.slot}
             />
           )
         })}

@@ -16,10 +16,12 @@ import {
   forecastDates,
   forecastPlannableHours,
   hourlyRows,
+  lowestUVWindow,
   skyHourFields,
   isPlannableHour,
   parseOpenMeteoResponse,
   parsePlanningPreferences,
+  planningFor,
   planningHours,
   runsOn,
   validActivityId,
@@ -27,6 +29,8 @@ import {
   windowEventUid,
 } from '#core'
 import m from '#core/messages/server'
+import { timeFit } from '#core/next-slot'
+import { tooLongText } from '#core/sunscreen'
 
 export interface SunForecastDay {
   dateStr: string
@@ -96,13 +100,14 @@ function clock(hours: number): string {
 /**
  * Build ICS events for each activity's best window on each eligible day. The account's
  * activities are read as the app reads them (packages/core/src/planning.ts): invalid
- * ones are skipped and bad fields fall back to the app's defaults. The words are in the
- * active language: the feed builds them in the account's (inAccountLanguage).
+ * ones are skipped and bad fields fall back to the app's defaults. An event whose activity
+ * is too long for the skin type at its time says so first, as in the app. The words are in
+ * the active language: the feed builds them in the account's (inAccountLanguage).
  */
 export function buildSunEvents(user: unknown, forecast: SunForecastDay[]): IcsEvent[] {
-  const activities = parsePlanningPreferences(user).activities.filter(act =>
-    validActivityId(act.id),
-  )
+  const prefs = parsePlanningPreferences(user)
+  const { skinType } = planningFor(prefs)
+  const activities = prefs.activities.filter(act => validActivityId(act.id))
   const events: IcsEvent[] = []
   for (const day of forecast) {
     for (const act of activities) {
@@ -110,26 +115,27 @@ export function buildSunEvents(user: unknown, forecast: SunForecastDay[]): IcsEv
       // Each hour is judged as in the app: clouds counted once, then shade and surface,
       // and the hours with likely rain or too much heat for the activity skipped.
       const hourly = planningHours(day.hourly, act)
-      const win = bestWindow(
+      const windows = findWindows(
         hourly,
         effectiveMaxUV(act),
         act.durationMins ?? 30,
         act.preferredHours,
         day.daylight,
       )
+      const win = lowestUVWindow(windows)
       if (!win) continue
       const durH = (act.durationMins ?? 30) / 60
       const start = win.from
       const end = Math.min(win.from + durH, win.to)
+      const basis = { hours: hourly, skinType, busy: [] }
+      const tooLong = tooLongText(timeFit(act, basis, { from: start, to: end }, windows), clock)
       events.push({
         uid: windowEventUid(day.dateStr, act.id, start),
         summary: windowEventSummary(act),
-        description: m.feedDescription(
-          clock(win.from),
-          clock(win.to),
-          formatUV(win.avgUV),
-          !!act.sunscreen,
-        ),
+        description: [
+          ...(tooLong ? [tooLong] : []),
+          m.feedDescription(clock(win.from), clock(win.to), formatUV(win.avgUV), !!act.sunscreen),
+        ].join('\n'),
         dateStr: day.dateStr,
         start,
         end,

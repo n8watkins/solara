@@ -25,9 +25,11 @@ import {
   sunSafetyLevel,
   type BurnFit,
   type SpfAdvice,
+  type TimeFit,
 } from './sun-safety'
 import core from './messages/core'
 import m from './messages/sunscreen'
+import { timeRange } from './time-range'
 import { formatUV, uvLabel } from './uv-scale'
 
 /** The parts sunscreen amounts are counted in; `face` takes in the neck and ears. */
@@ -188,4 +190,16 @@ export function burnFitText(fit: BurnFit, moveTo: string | null = null): string 
         ? m.tooLongMove(fit.spf, burn(fit.protectedMins), moveTo)
         : m.tooLongSplit(fit.spf, burn(fit.protectedMins))
   }
+}
+
+/**
+ * That sentence when the activity is too long at a time even with sunscreen, else null: what
+ * a calendar event says about its time, wherever it goes.
+ */
+export function tooLongText(
+  { fit, fitMove }: TimeFit,
+  formatTime: (hour: number) => string,
+): string | null {
+  if (fit.verdict !== 'too-long') return null
+  return burnFitText(fit, fitMove && timeRange(formatTime(fitMove.from), formatTime(fitMove.to)))
 }

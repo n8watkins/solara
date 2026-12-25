@@ -41,10 +41,10 @@ interface FreeSlot {
  * Subtract busy intervals from a [winFrom, winTo) window, returning the free
  * sub-intervals. Handles overlapping/unsorted busy blocks via a sweep.
  */
-function subtractBusy(
+export function subtractBusy(
   winFrom: number,
   winTo: number,
-  busy: BusyInterval[],
+  busy: readonly BusyInterval[],
 ): Array<[number, number]> {
   const clipped = busy
     .map(b => [Math.max(b.start, winFrom), Math.min(b.end, winTo)] as [number, number])

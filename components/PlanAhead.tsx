@@ -3,11 +3,13 @@ import { CalendarPlus, Download, Lock } from 'lucide-react'
 import type { DayWeather, Activity, SkinType } from '@/lib/types'
 import type { UpcomingSlot } from '@solara/core/planner'
 import { planUpcomingSlots } from '@solara/core/planner'
-import type { BusyInterval, SlotRecommendation } from '@solara/core/scheduler'
+import type { PlannedSlot } from '@solara/core/next-slot'
+import type { BusyInterval } from '@solara/core/scheduler'
 import { formatUV, uvBand, uvLabel } from '@/lib/weather'
 import type * as IcsCode from '@/lib/ics'
 import { useUnits } from '@/lib/use-units'
 import { timeRange } from '@/lib/time'
+import { TooLongLine } from './dashboard/BurnFitLine'
 import { UV_BG } from './dashboard/uv-classes'
 import { windowLabelText } from '@solara/core/recommendation'
 import m from '@/messages/activities'
@@ -24,7 +26,7 @@ interface Props {
   upgradeCopy: string | null
   onUpgrade?: () => void
   /** When provided (calendar connected), books the slot on its specific day. */
-  onBook?: (activity: Activity, rec: SlotRecommendation, dateStr: string) => void
+  onBook?: (activity: Activity, rec: PlannedSlot, dateStr: string) => void
   /** Offers the .ics download (calendar export, on Free and Pro). */
   canExport?: boolean
 }
@@ -59,7 +61,7 @@ export default function PlanAhead({
     // after the page loads, components/deferred.tsx).
     let ics: typeof IcsCode
     try {
-      ics = await withMessages(['calendar'], () => import('@/lib/ics'))
+      ics = await withMessages(['calendar', 'sunscreen'], () => import('@/lib/ics'))
     } catch (error) {
       console.error('Could not load the calendar export:', error)
       return
@@ -96,10 +98,11 @@ export default function PlanAhead({
             data-date={dateStr}
             data-start={slot.start}
             data-end={slot.end}
-            className="flex items-center gap-3 tight:flex-wrap rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5"
           >
             <span className="shrink-0 text-20">{activity.icon}</span>
-            <div className="min-w-0 flex-1 tight:basis-[7rem]">
+            {/* Wide enough for the time: on a phone the Book button moves to the next line. */}
+            <div className="min-w-0 flex-1 basis-[5.5rem] tight:basis-[7rem]">
               <p className="truncate text-13 font-semibold text-ink">{activity.name}</p>
               {/* On a narrow phone the line breaks after the dot, never inside the times. */}
               <p className="mt-0.5 text-12 text-ink-3" data-testid="plan-ahead-when">
@@ -122,6 +125,8 @@ export default function PlanAhead({
                 {m.avgUv(formatUV(slot.avgUV))}
               </span>
             </div>
+            {/* Read before the Book button, shown on a line of its own below the row. */}
+            <TooLongLine at={slot} className="order-last basis-full" />
             {onBook && (
               <button
                 className="btn shrink-0 px-2.5 py-1.5 text-11"

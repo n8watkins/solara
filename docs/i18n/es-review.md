@@ -23,7 +23,8 @@ Activity cards, the hero slot and the activity editor
 | `exposureSummary` | {1} · {2} of forecast UV | {1} · {2} del UV pronosticado |  |
 | `shareText` | Let's do {1} {2} from {3} to {4} in {5}. Solara estimates this as a lower-UV {6} planning window. Peak UV {7}. Recheck current conditions and use sun protection. | Plan para {2}: {1} de {3} a {4} en {5}. Solara lo estima como un horario de {6} con UV más bajo. UV máximo {7}. Vuelve a revisar las condiciones y protégete del sol. |  |
 | `sunscreenNotMedical` | General guidance, not medical advice. | Orientación general, no consejo médico. |  |
-| `calendarDetails` | Estimated lower-UV window for {1}. Forecast UV stays at or below the planning limit of {2} from {3} to {4} assuming SPF 30+. Schedule your {6} session in this range. Recheck conditions and use sun protection; this is not medical advice. | Horario estimado de UV más bajo para {1}. El UV pronosticado se mantiene en el límite de {2} que planificaste o por debajo, de {3} a {4}, suponiendo FPS 30+. Programa tu sesión de {6} dentro de este rango. Vuelve a revisar las condiciones y protégete del sol; esto no es consejo médico. |  |
+| `calendarDetails` | Estimated lower-UV window for {1}. Forecast UV stays at or below the planning limit of {2} from {3} to {4} assuming SPF 30+. {6} Recheck conditions and use sun protection; this is not medical advice. | Horario estimado de UV más bajo para {1}. El UV pronosticado se mantiene en el límite de {2} que planificaste o por debajo, de {3} a {4}, suponiendo FPS 30+. {6} Vuelve a revisar las condiciones y protégete del sol; esto no es consejo médico. |  |
+| `calendarSession` | Schedule your {1} session in this range. | Programa tu sesión de {1} dentro de este rango. |  |
 
 ## app
 
@@ -320,7 +321,7 @@ Sunscreen coaching: the timer, activity cards, Settings; the reapply reminder pu
 | `tooLongMove` | Too long even with SPF {1}+ (you'd burn in about {2}): split it, or move it to {3}. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo o muévelo a {3}. |  |
 | `tooLongSplit` | Too long even with SPF {1}+ (you'd burn in about {2}): split it into shorter sessions. | Dura demasiado aun con FPS {1}+ (te quemarías en unos {2}): divídelo en sesiones más cortas. |  |
 
-184 messages to review.
+185 messages to review.
 
 ## Legal pages
 

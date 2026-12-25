@@ -3,8 +3,8 @@ import type { BodyArea } from '@solara/core/sunscreen'
 import { useState } from 'react'
 import type { Activity, UserPreferences, WeatherResponse } from '@/lib/types'
 import type { DashboardAccess } from '@/lib/dashboard-view'
-import type { ActivityDayPlan } from '@solara/core/next-slot'
-import type { BusyInterval, SlotRecommendation } from '@solara/core/scheduler'
+import type { ActivityDayPlan, PlannedSlot } from '@solara/core/next-slot'
+import type { BusyInterval } from '@solara/core/scheduler'
 import type { ScheduledActivity } from '@/lib/scheduled-view'
 import { isCalendarConfigured } from '@/lib/gcal-view'
 import { canAddActivity, canUseCalendar, TIER_LIMITS } from '@solara/core/tiers'
@@ -63,7 +63,7 @@ export default function ActivitiesSection({
   busyByDate: Record<string, BusyInterval[]>
   calendar: ReturnType<typeof useCalendarBusy>
   /** Books a slot on Google Calendar; absent when scheduling is unavailable. */
-  onBook?: (activity: Activity, rec: SlotRecommendation, dateStr: string) => void
+  onBook?: (activity: Activity, rec: PlannedSlot, dateStr: string) => void
   scheduledItems: ScheduledActivity[]
   onOpenScheduled: (item: ScheduledActivity) => void
   onUpgrade: () => void

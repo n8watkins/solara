@@ -26,7 +26,7 @@ import {
   uvReadout,
 } from '@/lib/dashboard-view'
 import { briefingView } from '@/lib/briefing-view'
-import type { SlotRecommendation } from '@solara/core/scheduler'
+import type { PlannedSlot } from '@solara/core/next-slot'
 import { useScheduled } from '@/lib/scheduled-context'
 import {
   ActivityPlanGate,
@@ -219,7 +219,7 @@ function DashboardView({
     if (scheduledEnabled) refreshScheduled()
   }, [scheduledEnabled])
 
-  async function bookSlotOn(activity: Activity, rec: SlotRecommendation, dateStr: string) {
+  async function bookSlotOn(activity: Activity, rec: PlannedSlot, dateStr: string) {
     // Shown until the result replaces it; the minute is only a safety net.
     status.flash(m.addingToCalendar, 60_000)
     // For a future day the "peak" context belongs to that day, not today's reading.
@@ -230,7 +230,7 @@ function DashboardView({
         dateStr,
         slot: rec,
         description: (
-          await withMessages(['calendar'], () => import('@/lib/event-description'))
+          await withMessages(['calendar', 'sunscreen'], () => import('@/lib/event-description'))
         ).buildEventDescription(rec, activity, peak),
         timeZone: weather.timezone,
       })

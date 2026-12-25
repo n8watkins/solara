@@ -96,9 +96,9 @@ function deferred<P extends object>(
 }
 
 // Code that runs only after a click, fetched with the rest so the click needs no download.
-loaders.add(() => withMessages(['calendar'], () => import('@/lib/gcal')))
+loaders.add(() => import('@/lib/gcal'))
 loaders.add(() => withMessages(['activities'], () => import('@/lib/share')))
-loaders.add(() => withMessages(['calendar'], () => import('@/lib/ics')))
+loaders.add(() => withMessages(['calendar', 'sunscreen'], () => import('@/lib/ics')))
 
 export const PreferencesModal = deferred(() =>
   withMessages(
@@ -126,7 +126,7 @@ export const ScheduledSheet = deferred(() =>
   withMessages(['calendar', 'setup'], () => import('./ScheduledSheet')),
 )
 export const CalendarView = deferred(() =>
-  withMessages(['activities', 'calendar', 'setup'], () => import('./CalendarView')),
+  withMessages(['activities', 'calendar', 'setup', 'sunscreen'], () => import('./CalendarView')),
 )
 export const CalendarFeed = deferred(() =>
   withMessages(['calendar'], () => import('./CalendarFeed')),
@@ -343,9 +343,7 @@ export const MorningSummaryNotice = deferred(
   { preloaded: false },
 )
 /** A signed-in account's scheduled activities; until it arrives, the screens show none. */
-export const AccountScheduled = deferred(() =>
-  withMessages(['calendar'], () => import('./scheduled/AccountScheduled')),
-)
+export const AccountScheduled = deferred(() => import('./scheduled/AccountScheduled'))
 /** Imported .ics events with the UV during each (signed-in accounts only). */
 export const EventsSection = deferred(() =>
   withMessages(

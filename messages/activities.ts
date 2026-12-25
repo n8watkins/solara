@@ -144,7 +144,9 @@ export default defineMessages('activities', {
     from: string,
     to: string,
     spf: boolean,
-    duration: string,
+    /** calendarSession, or that the activity is too long (sunscreen.tooLongMove, tooLongSplit). */
+    session: string,
   ) =>
-    `Estimated lower-UV window for ${activity}. Forecast UV stays at or below the planning limit of ${limit} from ${from} to ${to}${spf ? ' assuming SPF 30+.' : '.'} Schedule your ${duration} session in this range. Recheck conditions and use sun protection; this is not medical advice.`,
+    `Estimated lower-UV window for ${activity}. Forecast UV stays at or below the planning limit of ${limit} from ${from} to ${to}${spf ? ' assuming SPF 30+.' : '.'} ${session} Recheck conditions and use sun protection; this is not medical advice.`,
+  calendarSession: (duration: string) => `Schedule your ${duration} session in this range.`,
 })

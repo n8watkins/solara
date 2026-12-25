@@ -15,9 +15,14 @@ import {
   type CloudEffect,
   type ForecastConfidence,
 } from '@solara/core'
-import { planActivityDay } from '@solara/core/next-slot'
+import {
+  planActivityDay,
+  slotInWindow,
+  type ActivityDayPlan,
+  type PlannedSlot,
+} from '@solara/core/next-slot'
 import { activityRunsOnDate } from './recommendation'
-import { recommendSlot, type SlotRecommendation } from '@solara/core/scheduler'
+import { recommendSlot } from '@solara/core/scheduler'
 import { scheduledOn, type ScheduledActivity, type ScheduledSpan } from './scheduled'
 import { formatDate, zonedNow } from './time'
 import { uvBand } from './calendar-layout'
@@ -183,7 +188,8 @@ export interface CalendarLane {
   act: Activity
   color: string
   scheduled: { item: ScheduledActivity; span: ScheduledSpan }[]
-  windows: SafeActivityWindow[]
+  /** The activity's plan for the day, whose windows the lane shows; null when it does not run. */
+  plan: ActivityDayPlan | null
 }
 
 export interface CalendarDayPlan {
@@ -218,30 +224,25 @@ export function planCalendarDays(
       act,
       color: colorFor(act),
       scheduled: scheduledOn(scheduledItems, act.id, day.dateStr, timeZone),
-      windows: activityRunsOnDate(act, day.dateStr)
+      plan: activityRunsOnDate(act, day.dateStr)
         ? planActivityDay(day.hourly, act, skinType, {
             nowHour: day.isToday ? todayNowHour : -1,
             daylight: day.daylight,
-          }).windows
-        : [],
+          })
+        : null,
     })),
   }))
 }
 
-/** The slot inside a window that "Add to Google Calendar" books. */
+/** The slot inside one of the plan's windows that "Add to Google Calendar" books. */
 export function windowSlot(
-  act: Activity,
+  plan: ActivityDayPlan,
   win: SafeActivityWindow,
   day: Pick<DayWeather, 'hourly'>,
-): SlotRecommendation | null {
-  return recommendSlot(
-    [win],
-    [],
-    act.durationMins,
-    act.timePreference ?? 'earliest',
-    -1,
-    day.hourly,
-  )
+): PlannedSlot | null {
+  const { durationMins, timePreference = 'earliest' } = plan.activity
+  const slot = recommendSlot([win], [], durationMins, timePreference, -1, day.hourly)
+  return slot && slotInWindow(plan, win, slot)
 }
 
 export interface ScheduledDetail {

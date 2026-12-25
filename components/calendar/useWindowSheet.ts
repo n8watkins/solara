@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { ActivityDayPlan } from '@solara/core/next-slot'
 import type { CalendarDay } from '@/lib/calendar-grid'
 import type { Activity, SafeActivityWindow } from '@/lib/types'
 
@@ -8,6 +9,8 @@ export interface WindowSelection {
   act: Activity
   win: SafeActivityWindow
   day: CalendarDay
+  /** The activity's plan for that day, which the window is one of. */
+  plan: ActivityDayPlan
   /** Identifies the chip: `date:activity:index`. */
   key: string
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import type { IcsEvent } from '@/lib/ics'
 import { buildICS, recToIcsEvent } from '@/lib/ics'
-import type { SlotRecommendation } from '@solara/core/scheduler'
+import type { PlannedSlot } from '@solara/core/next-slot'
+import { burnFit } from '@solara/core/sun-safety'
 import type { Activity } from '@/lib/types'
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -84,16 +85,6 @@ describe('buildICS', () => {
 })
 
 describe('recToIcsEvent', () => {
-  const rec: SlotRecommendation = {
-    start: 17,
-    end: 18,
-    earliestStart: 17,
-    latestStart: 19,
-    windowLabel: 'Evening',
-    peakUV: 3,
-    avgUV: 2,
-    reason: 'Earliest free spot in your evening window',
-  }
   const activity: Activity = {
     id: 'run',
     name: 'Running',
@@ -102,13 +93,34 @@ describe('recToIcsEvent', () => {
     maxUV: 4,
     sunscreen: false,
   }
+  const rec: PlannedSlot = {
+    start: 17,
+    end: 18,
+    earliestStart: 17,
+    latestStart: 19,
+    windowLabel: 'Evening',
+    peakUV: 3,
+    avgUV: 2,
+    reason: 'Earliest free spot in your evening window',
+    fit: burnFit(activity, 3, 'medium'),
+    fitMove: null,
+  }
 
   it('builds a stable uid and reuses the calendar description', () => {
     const e = recToIcsEvent(activity, '2026-05-30', rec)
     expect(e.uid).toBe('2026-05-30-run-1020@solara') // 17 * 60
     expect(e.summary).toBe('🏃 Running: lower-UV window')
     expect(e.description).toContain('Flexible')
+    expect(e.description).not.toContain('Too long')
     expect(e.start).toBe(17)
+  })
+
+  it('writes into the file that the activity is too long at its time', () => {
+    const tooLong = { ...rec, fit: burnFit(activity, 3, 'very-fair') }
+    const file = buildICS([recToIcsEvent(activity, '2026-05-30', tooLong)]).replace(/\r\n /g, '')
+    expect(file).toContain(
+      "window.\\nToo long even with SPF\u00a050+ (you'd burn in about 1\u00a0h 23\u00a0min): split it",
+    )
   })
 })
 

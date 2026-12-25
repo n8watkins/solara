@@ -1,10 +1,10 @@
 // The plan across the forecast horizon: the best upcoming window and slot per activity,
 // and the next slot after today. Pure; the web app re-exports it from lib/planner.ts.
 import type { DayWeather, SafeActivityWindow } from './forecast-days'
-import { planActivityDay } from './next-slot'
+import { planActivityDay, type PlannedSlot } from './next-slot'
 import type { Activity } from './prefs'
 import { lowestUVWindow, runsOn, type SkinType } from './recommendation'
-import type { BusyInterval, SlotRecommendation } from './scheduler'
+import type { BusyInterval } from './scheduler'
 import { getActivityWindow } from './weather'
 
 export interface UpcomingWindow {
@@ -74,7 +74,8 @@ export interface UpcomingSlot {
   dateStr: string
   label: string
   dayOffset: number
-  slot: SlotRecommendation
+  /** With its burn-time fit, which every place that names the slot says when it is too long. */
+  slot: PlannedSlot
 }
 
 /**

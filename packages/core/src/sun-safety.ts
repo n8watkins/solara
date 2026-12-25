@@ -87,6 +87,17 @@ export interface BurnFit {
   reapplyMins: number | null
 }
 
+/** Whether an activity fits at one time of a day, and where it would (next-slot.ts timeFit). */
+export interface TimeFit {
+  /** Judged at the highest UV of that time. */
+  fit: BurnFit
+  /**
+   * When `fit` is 'too-long': the first stretch of the day's windows, clear of the
+   * calendar's busy times, where the activity fits with sunscreen at most; else null.
+   */
+  fitMove: { from: number; to: number } | null
+}
+
 /**
  * How much of a burn time an activity may use and still count as fitting it: two thirds.
  * Burn times are rough estimates (skin within a type varies, the forecast UV can be off

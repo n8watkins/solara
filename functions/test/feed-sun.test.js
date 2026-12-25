@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 // The tests run against the compiled output in lib/ (npm test builds it first).
 const { buildSunEvents, parseSunForecast } = require('../lib/feed/sun')
 const core = require('../core/index.js')
+const { inAccountLanguage } = require('../core/server-language.js')
 
 describe('calendar feed windows', () => {
   // UV under 4 until 9am, then high all day.
@@ -154,6 +155,41 @@ describe('calendar feed windows', () => {
     // Swimming goes ahead in the rain.
     const [swimming] = buildSunEvents({ activities: [{ ...walk, id: 'swim' }] }, [day])
     assert.equal(swimming.start, 6)
+  })
+
+  test('say first when the activity is too long at its time, as the app does (item 56)', () => {
+    // UV 3 until 10am: 2 hours there are too long for fair skin even with sunscreen.
+    const day = {
+      dateStr: '2026-06-15',
+      hourly: [6, 7, 8, 9, 10].map(hour => ({ hour, uv: hour < 10 ? 3 : 9 })),
+    }
+    const long = { ...walk, durationMins: 120 }
+    const describe = (user, days = [day]) =>
+      buildSunEvents({ activities: [long], ...user }, days)[0].description
+    assert.match(
+      describe({ skinType: 'fair' }),
+      /^Too long even with SPF\u00a050\+ \(you'd burn in about 2\u00a0h 5\u00a0min\): split it into shorter sessions\.\nEstimated lower-UV window 6:00–10:00 /,
+    )
+    assert.match(describe({ skinType: 'medium' }), /^Estimated lower-UV window 6:00–10:00 /)
+    // A group plans for its most sensitive person.
+    const group = {
+      skinType: 'medium',
+      groupMode: true,
+      profiles: [
+        { id: 'a', name: 'A', skinType: 'medium' },
+        { id: 'b', name: 'B', skinType: 'fair' },
+      ],
+    }
+    assert.match(describe(group), /^Too long even with SPF/)
+    // Where it fits that day, in the feed's own clock: 8:00 to 10:00 at UV 1.
+    const easing = {
+      dateStr: '2026-06-15',
+      hourly: [6, 7, 8, 9, 10].map(hour => ({ hour, uv: hour < 8 ? 3 : 1 })),
+    }
+    assert.match(describe({ skinType: 'fair' }, [easing]), /split it, or move it to 8:00–10:00\.\n/)
+    // In the account's language, like the rest of the event.
+    const spanish = inAccountLanguage({ language: 'es' }, () => describe({ skinType: 'fair' }))
+    assert.match(spanish, /^Dura demasiado aun con FPS\u00a050\+ .*\nHorario estimado/)
   })
 
   test('read the chance of rain and the feels-like temperature from the forecast', () => {

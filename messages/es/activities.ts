@@ -131,8 +131,9 @@ export default {
     `Plan para ${day}: ${activity} de ${from} a ${to} en ${place}. Solara lo estima como un horario de ${duration} con UV más bajo.${peakUv ? ` UV máximo ${peakUv}.` : ''} Vuelve a revisar las condiciones y protégete del sol.`,
   sharedLocation: 'Lugar compartido',
   sunscreenNotMedical: 'Orientación general, no consejo médico.',
-  calendarDetails: (activity, limit, from, to, spf, duration) =>
-    `Horario estimado de UV más bajo para ${activity}. El UV pronosticado se mantiene en el límite de ${limit} que planificaste o por debajo, de ${from} a ${to}${spf ? ', suponiendo FPS 30+.' : '.'} Programa tu sesión de ${duration} dentro de este rango. Vuelve a revisar las condiciones y protégete del sol; esto no es consejo médico.`,
+  calendarDetails: (activity, limit, from, to, spf, session) =>
+    `${punto(`Horario estimado de UV más bajo para ${activity}. El UV pronosticado se mantiene en el límite de ${limit} que planificaste o por debajo, de ${from} a ${to}${spf ? ', suponiendo FPS 30+' : ''}`)} ${session} Vuelve a revisar las condiciones y protégete del sol; esto no es consejo médico.`,
+  calendarSession: duration => `Programa tu sesión de ${duration} dentro de este rango.`,
 } satisfies Translation<typeof activities>
 
 export const needsReview: (keyof typeof activities)[] = [
@@ -144,4 +145,5 @@ export const needsReview: (keyof typeof activities)[] = [
   'shareText',
   'sunscreenNotMedical',
   'calendarDetails',
+  'calendarSession',
 ]

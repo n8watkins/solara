@@ -83,9 +83,9 @@ export default function CalendarDayColumn({
         className="absolute inset-x-0 inset-y-(--axis-pad) grid gap-x-(--lane-gap) overflow-hidden px-(--lane-gap)"
         style={{ gridTemplateColumns: `repeat(${Math.max(1, lanes.length)}, minmax(0, 1fr))` }}
       >
-        {lanes.map(({ act, color, windows, scheduled }) => (
+        {lanes.map(({ act, color, plan, scheduled }) => (
           <div key={act.id} className="relative min-w-0">
-            {windows.map((win, wi) => {
+            {plan?.windows.map((win, wi) => {
               const block = windowBlock(win.from, win.to, axis)
               if (!block) return null
               const key = `${day.dateStr}:${act.id}:${wi}`
@@ -103,7 +103,7 @@ export default function CalendarDayColumn({
                   variant={variant}
                   fmt={fmt}
                   startsNow={day.isToday && win.from === todayNowHour}
-                  onToggle={() => onToggleWindow({ act, win, day, key })}
+                  onToggle={() => onToggleWindow({ act, win, day, plan, key })}
                 />
               )
             })}

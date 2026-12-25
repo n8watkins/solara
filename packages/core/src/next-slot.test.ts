@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   actionableWindows,
+  fitInWindow,
   lowestUVWindow,
   needsClouds,
   nowHourOf,
   planActivityDay,
+  slotInWindow,
   soonestPlan,
 } from './next-slot'
 import type { HourlyForecast, SafeActivityWindow } from './forecast-days'
 import type { Activity } from './prefs'
+import { recommendSlot } from './scheduler'
 
 /** A 6am-8pm day: low UV in the morning and evening, high at midday. */
 function day(uvByHour: (h: number) => number = h => (h <= 10 || h >= 17 ? 2 : 9)) {
@@ -197,6 +200,102 @@ describe('planActivityDay and the burn-time fit', () => {
     )
     expect(passed.fit).toBeNull()
     expect(passed.fitMove).toBeNull()
+  })
+
+  // For very fair skin, an hour is too long at UV 4 even with sunscreen and fits at UV 2 with
+  // it. The windows are 6-11am, too long from 9, and 5-8pm, too long until 6.
+  const mixed = day(h => (h <= 8 ? 2 : h <= 10 ? 4 : h < 17 ? 9 : h === 17 ? 4 : 1))
+  const planMixed = (change: Partial<Activity> = {}, busy: { start: number; end: number }[] = []) =>
+    planActivityDay(mixed, { ...run, ...change }, 'very-fair', { busy })
+
+  it('gives the slot its fit, for wherever the slot goes', () => {
+    const plan = planMixed({ timePreference: 'sunniest' })
+    expect(plan.slot).toMatchObject({ start: 9, end: 10, fit: { verdict: 'too-long', uv: 4 } })
+    expect(plan.slot).toMatchObject({ fit: plan.fit, fitMove: { from: 6, to: 7 } })
+    expect(planMixed().slot).toMatchObject({ start: 6, fit: { verdict: 'sunscreen' } })
+    expect(planMixed().slot?.fitMove).toBeNull()
+  })
+
+  it('offers only the starts at which the activity is not too long', () => {
+    // Free until 11am, but an hour that touches 9am is too long: start by 8.
+    expect(planMixed().slot).toMatchObject({ start: 6, earliestStart: 6, latestStart: 8 })
+    // Free from 5pm, but too long until 6.
+    expect(planMixed({ timePreference: 'latest' }).slot).toMatchObject({
+      start: 19,
+      earliestStart: 18,
+      latestStart: 19,
+    })
+    // Too long at its own start: no other start is offered beside it.
+    expect(planMixed({ timePreference: 'sunniest' }).slot).toMatchObject({
+      start: 9,
+      earliestStart: 9,
+      latestStart: 9,
+    })
+    // Skin that is fine at UV 4 keeps the whole window.
+    expect(planActivityDay(mixed, run, 'medium').slot).toMatchObject({
+      earliestStart: 6,
+      latestStart: 10,
+    })
+  })
+
+  it('offers one start, not a range, when the time that fits is exactly as long as the activity', () => {
+    // 6:20am plus 40 minutes, and too long from 7am on.
+    const early = planActivityDay(
+      day(h => (h === 6 ? 1 : 5)),
+      { ...run, durationMins: 40, maxUV: 6 },
+      'very-fair',
+      { nowHour: 6 + 20 / 60 },
+    )
+    expect(early.slot).toMatchObject({ fit: { verdict: 'fits' } })
+    expect(early.slot?.latestStart).toBe(early.slot?.earliestStart)
+    // A gap in the calendar from 5am to 9:05am, for 4 h 5 min: 9:05 - 4:05 is a hair after 5.
+    const gap = planActivityDay(
+      [5, 6, 7, 8, 9, 10].map(hour => ({ hour, uv: 0, tempC: 21, condition: 'Clear' })),
+      { ...run, durationMins: 245 },
+      'medium',
+      { busy: [{ start: 9 + 5 / 60, end: 24 }] },
+    )
+    expect(gap.slot?.start).toBe(5)
+    expect(gap.slot?.latestStart).toBe(gap.slot?.earliestStart)
+  })
+
+  it('moves a too-long activity only to time the calendar has free', () => {
+    const sunniest = { timePreference: 'sunniest' } as const
+    expect(planMixed(sunniest, [{ start: 6, end: 8 }]).fitMove).toEqual({ from: 8, to: 9 })
+    expect(planMixed(sunniest, [{ start: 6, end: 9 }]).fitMove).toEqual({ from: 18, to: 19 })
+    expect(
+      planMixed(sunniest, [
+        { start: 6, end: 9 },
+        { start: 18.5, end: 24 },
+      ]).fitMove,
+    ).toBeNull()
+  })
+
+  it('judges a window the person picks: its start, a slot in it, or all of it', () => {
+    const plan = planMixed()
+    const [morning, evening] = plan.windows
+    if (!morning || !evening) throw new Error('two windows expected')
+    expect(fitInWindow(plan, morning, { from: 6, to: 7 })).toMatchObject({
+      fit: { verdict: 'sunscreen', uv: 2 },
+      fitMove: null,
+    })
+    // Anywhere in it: too long as soon as one start is. Where it fits is told in that window
+    // first, then in the day's others.
+    expect(fitInWindow(plan, morning)).toMatchObject({
+      fit: { verdict: 'too-long', uv: 4 },
+      fitMove: { from: 6, to: 7 },
+    })
+    expect(fitInWindow(plan, evening).fitMove).toEqual({ from: 18, to: 19 })
+    expect(fitInWindow(plan, { ...evening, to: 18 }).fitMove).toEqual({ from: 6, to: 7 })
+
+    const slot = recommendSlot([evening], [], run.durationMins)
+    expect(slot && slotInWindow(plan, evening, slot)).toMatchObject({
+      start: 17,
+      earliestStart: 17,
+      latestStart: 17,
+      fit: { verdict: 'too-long' },
+      fitMove: { from: 18, to: 19 },
+    })
   })
 })
 

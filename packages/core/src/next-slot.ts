@@ -16,10 +16,17 @@ import { planningHours, planningUV } from './planning-hours'
 import type { Activity } from './prefs'
 import { effectiveMaxUV, lowestUVWindow, summarizeWindow, type SkinType } from './recommendation'
 import type { Daylight } from './sun-times'
-import { bestFitIn, burnFit, peakUVIn, type BurnFit, type FitHour } from './sun-safety'
+import {
+  bestFitIn,
+  burnFit,
+  peakUVIn,
+  type FitActivity,
+  type FitHour,
+  type TimeFit,
+} from './sun-safety'
 import { getActivityWindow } from './weather'
 import type { BusyInterval, SlotRecommendation } from './scheduler'
-import { recommendSlot } from './scheduler'
+import { recommendSlot, subtractBusy } from './scheduler'
 import { weatherIn, weatherLimits, weatherSpans, type WeatherSpan } from './weather-fit'
 
 // In zoned-time.ts, so the web dashboard has it without this module, which it loads
@@ -49,6 +56,26 @@ export function actionableWindows(
 /** Lowest-average-UV window, ties broken toward the longer one, then the earlier one. */
 export { lowestUVWindow }
 
+/**
+ * A recommended slot and whether the activity fits the burn time in it, so wherever the
+ * slot goes (Plan ahead, the hero, a calendar event) it can say when it is too long. Its
+ * range of starts leaves out those at which the activity would be too long.
+ */
+export interface PlannedSlot extends SlotRecommendation, TimeFit {}
+
+/** A stretch of a day, in fractional hours. */
+interface Span {
+  from: number
+  to: number
+}
+
+/** What a day's times are judged by: the hours as the activity plans them, for whom and around what. */
+export interface FitBasis {
+  hours: readonly FitHour[]
+  skinType: SkinType
+  busy: readonly BusyInterval[]
+}
+
 export interface ActivityDayPlan {
   activity: Activity
   /** Actionable windows for the day, in time order. */
@@ -56,7 +83,7 @@ export interface ActivityDayPlan {
   /** The lowest-UV actionable window, or null. */
   bestWindow: SafeActivityWindow | null
   /** The recommended slot (honoring time preference and calendar), or null. */
-  slot: SlotRecommendation | null
+  slot: PlannedSlot | null
   /** True when the recommended slot starts now (today only). */
   startsNow: boolean
   /** True when the day had matching windows but all of them have already passed. */
@@ -71,16 +98,13 @@ export interface ActivityDayPlan {
   /** Burn estimate at the activity's planning UV limit. */
   burnMins: number | null
   /**
-   * Whether the activity fits the burn time (sun-safety.ts burnFit, ROADMAP item 56): in
-   * its recommended slot, or where the UV is lowest in its best window when it has no
-   * slot. Null without either.
+   * Whether the activity fits the burn time (TimeFit): in its recommended slot, or where
+   * the UV is lowest in its best window when it has no slot. Null without either.
    */
-  fit: BurnFit | null
-  /**
-   * When `fit` is 'too-long': the first stretch of the day's windows where it fits, with
-   * sunscreen at most, other than the slot itself; else null.
-   */
-  fitMove: { from: number; to: number } | null
+  fit: TimeFit['fit'] | null
+  fitMove: TimeFit['fitMove']
+  /** What `fit` is judged by, for a time the plan did not pick itself (fitInWindow). */
+  basis: FitBasis
   /**
    * For each of `windows`: it holds only if the forecast clouds do (the activity
    * accounts for cloud cover and a clear sky would put an hour over its limit).
@@ -147,7 +171,8 @@ export function planActivityDay(
     daylight,
   )
   const windows = actionableWindows(allWindows, hourly, activity.durationMins, nowHour)
-  const slot = recommendSlot(
+  const basis: FitBasis = { hours: planningHours(hourly, activity), skinType, busy }
+  const recommended = recommendSlot(
     windows,
     busy,
     activity.durationMins,
@@ -155,14 +180,11 @@ export function planActivityDay(
     -1,
     hourly,
   )
+  const slot = recommended && plannedSlot(activity, basis, recommended, windows)
   const weather = weatherEffect(hourly, activity, skinType, slot, { nowHour, busy, daylight })
   const bestWindow = lowestUVWindow(windows)
-  const planned = planningHours(hourly, activity)
-  const fit = slot
-    ? burnFit(activity, peakUVIn(planned, slot.start, slot.end), skinType)
-    : bestWindow
-      ? (bestFitIn(planned, bestWindow, activity, skinType)?.fit ?? null)
-      : null
+  const lowest = !slot && bestWindow ? bestFitIn(basis.hours, bestWindow, activity, skinType) : null
+  const judged = slot ?? (lowest && timeFit(activity, basis, lowest, windows))
   const elapsed =
     nowHour >= 0 &&
     windows.length === 0 &&
@@ -177,31 +199,108 @@ export function planActivityDay(
     hoursInDark: hoursInDark(activity, daylight),
     pctDaySafe,
     burnMins,
-    fit,
-    fitMove:
-      fit?.verdict === 'too-long' ? fitMove(planned, windows, activity, skinType, slot) : null,
+    fit: judged?.fit ?? null,
+    fitMove: judged?.fitMove ?? null,
+    basis,
     cloudDependent: windows.map(w => needsClouds(w, hourly, activity)),
     ...weather,
   }
 }
 
 /**
- * The first stretch of `windows` (in time order) where an activity too long for its slot
- * fits, with sunscreen at most: in each window, where its UV is lowest (bestFitIn).
+ * Whether the activity fits the burn time over `span` (sun-safety.ts burnFit, ROADMAP item
+ * 56) and, when it is too long, the first stretch of the day's `windows` where it fits.
  */
-function fitMove(
-  planned: readonly FitHour[],
-  windows: readonly SafeActivityWindow[],
-  activity: Activity,
-  skinType: SkinType,
-  slot: SlotRecommendation | null,
-): { from: number; to: number } | null {
+export function timeFit(
+  activity: FitActivity,
+  basis: FitBasis,
+  span: Span,
+  windows: readonly Span[],
+): TimeFit {
+  const fit = burnFit(activity, peakUVIn(basis.hours, span.from, span.to), basis.skinType)
+  return {
+    fit,
+    fitMove: fit.verdict === 'too-long' ? fittingStretch(activity, basis, windows) : null,
+  }
+}
+
+/**
+ * The first free stretch of `windows`, in their order, where the activity fits with
+ * sunscreen at most: in each, where its UV is lowest (bestFitIn).
+ */
+function fittingStretch(
+  activity: FitActivity,
+  { hours, skinType, busy }: FitBasis,
+  windows: readonly Span[],
+): Span | null {
   for (const win of windows) {
-    const placed = bestFitIn(planned, win, activity, skinType)
-    if (placed && placed.fit.verdict !== 'too-long' && placed.from !== slot?.start)
-      return { from: placed.from, to: placed.to }
+    for (const [from, to] of subtractBusy(win.from, win.to, busy)) {
+      const placed = bestFitIn(hours, { from, to }, activity, skinType)
+      if (placed && placed.fit.verdict !== 'too-long') return { from: placed.from, to: placed.to }
+    }
   }
   return null
+}
+
+function plannedSlot(
+  activity: Activity,
+  basis: FitBasis,
+  slot: SlotRecommendation,
+  windows: readonly SafeActivityWindow[],
+): PlannedSlot {
+  return {
+    ...slot,
+    ...startsThatFit(activity, basis, slot),
+    ...timeFit(activity, basis, { from: slot.start, to: slot.end }, windows),
+  }
+}
+
+/**
+ * The slot's range of starts, cut at the nearest hours whose UV would make the activity too
+ * long: "start anytime 6am-8am" rather than up to the end of the window. Only the slot's own
+ * start when the activity is too long there.
+ */
+function startsThatFit(
+  activity: Activity,
+  { hours, skinType }: FitBasis,
+  slot: SlotRecommendation,
+): Pick<SlotRecommendation, 'earliestStart' | 'latestStart'> {
+  let { earliestStart, latestStart } = slot
+  for (const h of hours) {
+    const uv = peakUVIn([h], h.hour, h.hour + 1)
+    if (burnFit(activity, uv, skinType).verdict !== 'too-long') continue
+    if (h.hour + 1 <= slot.start) earliestStart = Math.max(earliestStart, h.hour + 1)
+    else if (h.hour >= slot.end) {
+      latestStart = Math.min(latestStart, slot.start + (h.hour - slot.end))
+    } else return { earliestStart: slot.start, latestStart: slot.start }
+  }
+  // Less than a minute apart is one start (rounding, in a gap exactly as long as the activity).
+  return latestStart - earliestStart < 1 / 60
+    ? { earliestStart: slot.start, latestStart: slot.start }
+    : { earliestStart, latestStart }
+}
+
+/**
+ * The fit over `span` of one of the plan's windows, by default all of it, for a window the
+ * person picks instead of the plan's slot. It is judged at the span's highest UV, so a whole
+ * window is too long as soon as one start in it is; where the activity does fit is looked
+ * for in that window first.
+ */
+export function fitInWindow(
+  { activity, basis, windows }: ActivityDayPlan,
+  win: SafeActivityWindow,
+  span: Span = win,
+): TimeFit {
+  return timeFit(activity, basis, span, [win, ...windows])
+}
+
+/** A slot recommended in one of the plan's windows (see fitInWindow), with its fit. */
+export function slotInWindow(
+  { activity, basis, windows }: ActivityDayPlan,
+  win: SafeActivityWindow,
+  slot: SlotRecommendation,
+): PlannedSlot {
+  return plannedSlot(activity, basis, slot, [win, ...windows])
 }
 
 /** What the weather took from a day's plan: compared with the plan on UV alone. */

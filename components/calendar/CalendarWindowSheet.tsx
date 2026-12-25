@@ -2,16 +2,18 @@
 import { timeRange } from '@/lib/time'
 import { CalendarPlus, Cloud, Gauge, Lock, Share2 } from 'lucide-react'
 import { cloudNote, confidenceNote, formatUV } from '@solara/core'
+import { fitInWindow } from '@solara/core/next-slot'
 import { useState, type Ref } from 'react'
 import { gcalWindowLink } from '@/lib/calendar'
 import { durationText, windowSlot } from '@/lib/calendar-grid'
-import { buildEventDescription } from '@/lib/gcal'
+import { buildEventDescription, tooLongNote } from '@/lib/event-description'
 import { useScheduled } from '@/lib/scheduled-context'
 import { buildActivityShareText, buildActivityShareUrl, shareOrCopy } from '@/lib/share'
 import { useUnits } from '@/lib/use-units'
 import type { UserPreferences } from '@/lib/types'
 import type { StatusFlash } from '@/hooks/useStatusFlash'
 import BottomSheet, { SheetActions, SheetClose, sheetAction } from '../BottomSheet'
+import { TooLongLine } from '../dashboard/BurnFitLine'
 import type { WindowSelection } from './useWindowSheet'
 import m from '@/messages/calendar'
 import dash from '@/messages/dashboard'
@@ -23,7 +25,7 @@ import activityText from '@/messages/activities'
  */
 export default function CalendarWindowSheet({
   ref,
-  selection: { act, win, day },
+  selection: { act, win, day, plan },
   color,
   location,
   timeZone,
@@ -49,10 +51,14 @@ export default function CalendarWindowSheet({
   const fmt = useUnits()
   const scheduled = useScheduled()
   const [adding, setAdding] = useState(false)
+  // The sheet offers the whole window, so it speaks up when the activity is too long
+  // anywhere in it, and then does not invite scheduling it anywhere.
+  const windowFit = fitInWindow(plan, win)
+  const tooLong = tooLongNote(windowFit)
 
   /** Adds the window's recommended slot to Google Calendar; it then shows as Scheduled. */
   async function schedule() {
-    const slot = windowSlot(act, win, day)
+    const slot = windowSlot(plan, win, day)
     if (!slot) return
     setAdding(true)
     try {
@@ -123,9 +129,17 @@ export default function CalendarWindowSheet({
       </div>
       <p className="mt-3 text-13 leading-[1.5] text-ink-2">
         {m.sheetPeakStart} <strong className="text-ink">{formatUV(win.peakUV)}</strong>
-        {m.sheetScheduleStart}{' '}
-        <strong className="text-ink">{durationText(act.durationMins)}</strong> {m.sheetScheduleEnd}
+        {tooLong ? (
+          '.'
+        ) : (
+          <>
+            {m.sheetScheduleStart}{' '}
+            <strong className="text-ink">{durationText(act.durationMins)}</strong>{' '}
+            {m.sheetScheduleEnd}
+          </>
+        )}
       </p>
+      <TooLongLine at={windowFit} className="mt-2" />
       <ForecastNotes
         cloud={
           day.cloud
@@ -153,7 +167,7 @@ export default function CalendarWindowSheet({
         ) : canUseCalendar ? (
           <a
             className={`${sheetAction} btn-primary col-span-full`}
-            href={gcalWindowLink(act, win, day.dateStr, timeZone)}
+            href={gcalWindowLink(act, win, day.dateStr, timeZone, tooLong)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => status.flash(m.openedGoogle)}
