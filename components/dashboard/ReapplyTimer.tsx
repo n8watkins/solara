@@ -29,7 +29,7 @@ import {
 } from '@/lib/reapply-reminder'
 import type { TierLevel } from '@/lib/types'
 import { useUnits } from '@/lib/use-units'
-import type { SkyHour } from '@solara/core/forecast-quality'
+import type { GuideHour } from '@/lib/sunscreen-guide'
 import type { SkinType } from '@solara/core/recommendation'
 import ReapplyTimerIdle from './ReapplyTimerIdle'
 import SunscreenGuide from './SunscreenGuide'
@@ -98,7 +98,7 @@ export interface ReapplyTimerProps {
   uid?: string | null
   tier?: TierLevel
   /** Today's forecast hours and the plan's skin type, for the SPF advice. */
-  today?: readonly SkyHour[]
+  today?: readonly GuideHour[]
   skinType?: SkinType
 }
 

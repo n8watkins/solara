@@ -98,7 +98,8 @@ describe('time and day formatting', () => {
   })
 
   it('builds a Google Calendar link for a lower-UV window', () => {
-    const link = new URL(gcalLink('Walk', { from: 7, to: 9 }, 30, '2026-06-16', 'Europe/London'))
+    const window = { from: 7, to: 9 }
+    const link = new URL(gcalLink('Walk', window, 30, '2026-06-16', 'Europe/London', 'Advice.'))
     expect(link.searchParams.get('text')).toBe('Walk: lower-UV window')
     // 7:00 British Summer Time is 06:00 UTC.
     expect(link.searchParams.get('dates')).toBe('20260616T060000Z/20260616T063000Z')

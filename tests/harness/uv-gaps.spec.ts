@@ -68,9 +68,9 @@ for (const view of ['dashboard', 'calendar'] as const) {
   })
 }
 
-// This fixture has no clear-sky UV either (ROADMAP item 62): the guide used to call the cloudy
-// forecast's own 2.3 the most that UV reaches "even under a clear sky".
-test('uv gaps: the sunscreen guide does not speak for a clear sky it knows nothing of', async ({
+// Midday is missing here, and so is the clear sky's UV (ROADMAP item 62). The guide used to say
+// "Even under a clear sky, UV peaks at 2.3 (Low) today: most people need no sunscreen".
+test('uv gaps: the sunscreen guide does not call a day low that it knows half of', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-light', 'words only')
@@ -82,6 +82,7 @@ test('uv gaps: the sunscreen guide does not speak for a clear sky it knows nothi
 
   await page.goto('/harness/?screen=dashboard&fixture=uv-gaps')
   await guide.getByText('How much sunscreen?').click()
-  await expect(guide).toContainText('UV peaks at 2.3 (Low) today')
-  await expect(guide).not.toContainText('clear sky')
+  await expect(guide).toContainText(/use SPF [35]0\+ broad spectrum whenever UV is 3 or more/i)
+  await expect(guide).toContainText('From UV 3, also wear a shirt, a hat and sunglasses')
+  await expect(guide).not.toContainText(/clear sky|no sunscreen|\(Low\)/)
 })
