@@ -12,8 +12,8 @@ import m from '@/messages/dashboard'
 // at either end (where it sits before sunrise and after sunset).
 const SLOT =
   'flex flex-[1_0_42px] min-w-[42px] flex-col items-center justify-center gap-[3px] py-3 px-0 rounded-[10px] snap-center first:snap-start last:snap-end'
-/** The current hour's ring, outside the bar. */
-const NOW_RING = 'shadow-[0_0_0_2px_var(--bg-card),0_0_0_3.5px_var(--text)]'
+/** The current hour's ring, outside the bar. Forced colors drop it: a line under its text there. */
+const NOW_RING = 'shadow-[0_0_0_2px_var(--bg-card),0_0_0_3.5px_var(--text)] forced-colors:underline'
 
 /**
  * An hour with UV data: a pressable bar in its band's color. The current hour's bar

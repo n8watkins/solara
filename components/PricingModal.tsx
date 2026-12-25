@@ -103,7 +103,8 @@ function PriceCardBody({ period, price, per, badge }: PlanOption) {
   )
 }
 
-const CARD = 'metric-card flex flex-col gap-1 px-3.5 py-3'
+/** `relative`: its hidden radio is placed in the card, so focus on it scrolls to the card. */
+const CARD = 'metric-card relative flex flex-col gap-1 px-3.5 py-3'
 
 /** One way to pay for Pro, as a card; a choice between the two once checkout is open. */
 function PriceCard({

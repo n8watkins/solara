@@ -98,7 +98,7 @@ export default function PlanAhead({
             data-date={dateStr}
             data-start={slot.start}
             data-end={slot.end}
-            className="flex items-center gap-3 rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5"
+            className="flex items-center gap-3 rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5 max-[359px]:flex-wrap"
           >
             <span className="shrink-0 text-[20px]">{activity.icon}</span>
             <div className="min-w-0 flex-1">
@@ -126,7 +126,7 @@ export default function PlanAhead({
             </div>
             {onBook && (
               <button
-                className="btn shrink-0 px-2.5 py-1.5 text-[11px]"
+                className="btn shrink-0 justify-center px-2.5 py-1.5 text-[11px] max-[359px]:basis-full"
                 onClick={() => onBook(activity, slot, dateStr)}
               >
                 <CalendarPlus size={14} /> {m.book}

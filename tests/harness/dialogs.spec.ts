@@ -163,7 +163,10 @@ test('pricing with checkout open: a keyboard choice between monthly and yearly',
   ).toBeVisible()
   await expect(dialog.getByRole('textbox', { name: 'Email for early access' })).toHaveCount(0)
 
+  // Read down to the end first: the focused card comes back into view.
+  await dialog.getByRole('table').getByRole('row').last().scrollIntoViewIfNeeded()
   await monthly.focus()
+  await expect(plans.locator('label', { hasText: 'Monthly' })).toBeInViewport({ ratio: 0.99 })
   await press(page, 'ArrowRight')
   await expect(yearly).toBeChecked()
   await expect(yearly).toBeFocused()

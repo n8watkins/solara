@@ -18,10 +18,11 @@ export const chipTime = `${chipLine} text-[10.5px] font-medium tabular-nums`
 
 /**
  * Shared by window chips and scheduled blocks: hover brightening, a focus ring, and an edge in
- * forced colors, which drop their fill (thick while its details are open).
+ * forced colors, which drop their fill. While its details are open, a block has the frame of a
+ * chosen control there (`calendar-block`, app/globals.css).
  */
 export const chipBase =
-  'absolute inset-x-0 m-0 flex flex-col overflow-hidden forced-colors:border forced-colors:aria-expanded:border-[3px] forced-colors:aria-expanded:border-[Highlight] transition-[filter,box-shadow] duration-[120ms] hover:brightness-112 focus-visible:outline-2'
+  'calendar-block absolute inset-x-0 m-0 flex flex-col overflow-hidden forced-colors:border transition-[filter,box-shadow] duration-[120ms] hover:brightness-112 focus-visible:outline-2'
 
 /**
  * A lower-UV window in its activity's lane. A window that holds a scheduled

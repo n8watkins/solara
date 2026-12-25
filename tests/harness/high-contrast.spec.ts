@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { HARNESS_DATE, startClock } from './clock'
-import { buildUser, HARNESS_MARKER } from './fixtures'
+import { buildRawForecast, buildUser, HARNESS_MARKER } from './fixtures'
 import { vitaminDLogKey } from '@/lib/vitamin-d-owner'
 
 // Forced colors (Windows high contrast) replace fills, border colors and shadows, which is how
@@ -31,20 +31,29 @@ const marked = (control: Locator) =>
     return mark.content !== 'none' && parseFloat(mark.borderBottomWidth) >= 3
   })
 
-/** Does `act` and checks that `control` keeps its size (bold text may add half a pixel). */
-async function keepsSize(control: Locator, act: () => Promise<void>) {
-  const before = (await control.boundingBox())!
+/** The size of a control and where its text starts in it. */
+const layout = (control: Locator) =>
+  control.evaluate(el => {
+    const box = el.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const text = range.getBoundingClientRect()
+    return [box.width, box.height, text.x - box.x, text.y - box.y]
+  })
+
+/** Does `act` and checks that `control` and its text stay (bold text may take half a pixel). */
+async function keepsLayout(control: Locator, act: () => Promise<void>) {
+  const before = await layout(control)
   await act()
-  const after = (await control.boundingBox())!
-  expect(Math.abs(after.width - before.width)).toBeLessThan(1)
-  expect(Math.abs(after.height - before.height)).toBeLessThan(1)
+  const after = await layout(control)
+  for (const [i, value] of after.entries()) expect(Math.abs(value - before[i]!)).toBeLessThan(1)
 }
 
 /** Choosing `control` marks it, and unmarks `rival` (the one chosen until then), if any. */
 async function expectChoiceShows(control: Locator, rival?: Locator) {
   expect(await marked(control)).toBe(false)
   if (rival) expect(await marked(rival)).toBe(true)
-  await keepsSize(control, async () => {
+  await keepsLayout(control, async () => {
     await control.click()
     await expect.poll(() => marked(control)).toBe(true)
   })
@@ -80,6 +89,33 @@ test('the day, the hour and the timer’s mode show', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await expectChoiceShows(page.getByRole('button', { name: 'Swimming or sweating' }))
+
+  const moreDays = page.getByRole('button', { name: 'More days', exact: true })
+  const listed = (name: string) => page.getByRole('dialog').getByRole('button', { name })
+  await moreDays.click()
+  await expect(listed('Today')).toHaveAttribute('aria-current', 'true')
+  expect(await marked(listed('Today'))).toBe(true)
+  expect(await marked(listed('Tomorrow'))).toBe(false)
+  await listed('Tomorrow').click()
+  await moreDays.click()
+  expect(await marked(listed('Tomorrow'))).toBe(true)
+  expect(await marked(listed('Today'))).toBe(false)
+})
+
+test('the current hour shows once its reading is too old to say "Now"', async ({ page }) => {
+  let online = true
+  await page.route('https://api.open-meteo.com/**', route =>
+    online ? route.fulfill({ json: buildRawForecast() }) : route.abort(),
+  )
+  await open(page, 'screen=dashboard&data=live')
+  const hour = (h: number) => page.locator(`button[data-hour="${h}"]`)
+  await expect(hour(10)).toContainText('Now')
+  online = false
+  await page.clock.fastForward('02:15:00')
+  await expect(hour(12)).toContainText('current hour')
+  const line = (h: number) => hour(h).evaluate(el => getComputedStyle(el).textDecorationLine)
+  expect(await line(12)).toBe('underline')
+  expect(await line(13)).toBe('none')
 })
 
 test('the skin in the sun of a vitamin D session shows, and so do the chart’s bars', async ({
@@ -138,7 +174,7 @@ test('a preset category that starts expanded is on, not chosen', async ({ page }
   const water = page.getByRole('switch', { name: /Water sports/ })
   await expect(water).toBeChecked()
   expect(await marked(water)).toBe(false)
-  await keepsSize(water, async () => {
+  await keepsLayout(water, async () => {
     await water.click()
     await expect(water).not.toBeChecked()
   })
@@ -158,11 +194,12 @@ test('the open view and the calendar’s windows show', async ({ page }) => {
       return borderTopStyle === 'solid' ? borderTopWidth : 'none'
     })
   const chip = page.getByTestId('calendar-chip').first()
+  const scheduled = page.getByTestId('calendar-scheduled').first()
   expect(await edge(chip)).toBe('1px')
-  expect(await edge(page.getByTestId('calendar-scheduled').first())).toBe('1px')
-  await chip.click()
-  await expect(chip).toHaveAttribute('aria-expanded', 'true')
-  expect(await edge(chip)).toBe('3px')
+  expect(await edge(scheduled)).toBe('1px')
+  await expectChoiceShows(scheduled)
+  await page.keyboard.press('Escape')
+  await expectChoiceShows(chip)
   expect(await color(page.getByTestId('calendar-now'), 'backgroundColor')).not.toBe(background)
 
   await expectChoiceShows(
