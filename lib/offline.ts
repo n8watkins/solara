@@ -26,8 +26,8 @@ export function useOnline(): boolean {
 }
 
 /**
- * When a forecast was fetched, as the "updated at" stamp says it: "9:41am" today,
- * "yesterday, 9:41pm", or "Oct 23, 9:41pm", in the forecast location's zone (`now`).
+ * When a forecast was fetched, as the notices say it after "updated": "at 9:41am" today,
+ * "yesterday at 9:41pm", or "on Oct 23 at 9:41pm", in the forecast location's zone (`now`).
  * `time` formats fractional hours in the display units (lib/units.ts).
  */
 export function forecastStamp(
@@ -37,7 +37,7 @@ export function forecastStamp(
 ): string {
   const at = zonedNow(now.timeZone, fetchedAt)
   const clock = time(at.hour + at.minute / 60)
-  if (at.date === now.date) return clock
+  if (at.date === now.date) return core.atTime(clock)
   if (at.date === addDays(now.date, -1)) return core.yesterdayAt(clock)
   return core.dateAt(formatDate(at.date, { month: 'short', day: 'numeric' }), clock)
 }

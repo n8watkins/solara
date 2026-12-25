@@ -18,10 +18,10 @@ export default defineMessages('app', {
   viewDashboardHeading: 'UV dashboard',
   viewCalendar: 'Calendar',
   viewCalendarHeading: 'Activity calendar',
+  /** `stamp` carries its own words (lib/offline.ts): "at 9:41am", "yesterday at 9:41pm". */
   forecastStale: (stamp: string) =>
-    `Showing the forecast updated at ${stamp}. A newer one will load by itself.`,
-  offlineWithForecast: (stamp: string) =>
-    `You're offline. Showing the forecast updated at ${stamp}.`,
+    `Showing the forecast updated ${stamp}. A newer one will load by itself.`,
+  offlineWithForecast: (stamp: string) => `You're offline. Showing the forecast updated ${stamp}.`,
   offlineNoForecast: "You're offline. The forecast will load when you're back online.",
   offlineReadOnly: " You can make changes once you're back online.",
   accountLoadErrorTitle: 'Your account could not load',

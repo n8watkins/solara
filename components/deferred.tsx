@@ -26,6 +26,7 @@ import { installEnvironment, installPromptKind } from '@/lib/install-prompt'
 import { recoverFromStaleBuild } from '@/lib/stale-build'
 import { vitaminDLogEnabled } from '@/lib/vitamin-d-switch'
 import { AccountLoading } from './AccountStatus'
+import Skeleton from './Skeleton'
 import ReapplyTimerIdle from './dashboard/ReapplyTimerIdle'
 import type * as ActivityPlanModule from './dashboard/activity-plan'
 import type { ReapplyTimerProps } from './dashboard/ReapplyTimer'
@@ -163,9 +164,13 @@ export const TravelBanner = deferred(
   null,
   { preloaded: false },
 )
-/** The dashboard's empty state when no forecast has loaded and the last request failed. */
-export const ForecastUnavailable = deferred(() =>
-  withMessages(['setup', 'sunscreen'], () => import('./ForecastUnavailable')),
+/**
+ * The dashboard's empty state when no forecast has loaded and the last request failed, or
+ * the browser is offline; the loading state stays while it loads itself.
+ */
+export const ForecastUnavailable = deferred(
+  () => withMessages(['setup', 'sunscreen'], () => import('./ForecastUnavailable')),
+  Skeleton,
 )
 
 /**

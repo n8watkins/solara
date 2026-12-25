@@ -17,9 +17,9 @@ export default {
   viewCalendar: 'Calendario',
   viewCalendarHeading: 'Calendario de actividades',
   forecastStale: stamp =>
-    `Se muestra el pronóstico actualizado a ${stamp}. Uno más reciente se cargará solo.`,
+    `${punto(`Se muestra el pronóstico actualizado ${stamp}`)} Uno más reciente se cargará solo.`,
   offlineWithForecast: stamp =>
-    punto(`Estás sin conexión. Se muestra el pronóstico actualizado a ${stamp}`),
+    punto(`Estás sin conexión. Se muestra el pronóstico actualizado ${stamp}`),
   offlineNoForecast: 'Estás sin conexión. El pronóstico se cargará cuando vuelvas a conectarte.',
   offlineReadOnly: ' Podrás hacer cambios cuando vuelvas a conectarte.',
   accountLoadErrorTitle: 'No se pudo cargar tu cuenta',

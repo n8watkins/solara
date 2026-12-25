@@ -27,6 +27,7 @@ import { useTravelPrompt } from '@/lib/use-travel-prompt'
 import { screenAfterOnboarding } from '@/lib/account-screen'
 import { useAccount } from '@/lib/use-account'
 import { useCheckoutReturn } from '@/lib/use-checkout-return'
+import { useOnline } from '@/lib/offline'
 import { createForecastStore, ForecastStoreProvider, useWeather } from '@/lib/use-forecast'
 import { resolveUnits, unitFormatters } from '@/lib/units'
 import { UnitsContext } from '@/lib/use-units'
@@ -222,6 +223,11 @@ function SignedInApp() {
     refresh: refreshWeather,
   } = useWeather(screen === 'dashboard' ? shownPrefs?.location : null)
   const units = unitFormatters(resolveUnits(prefs))
+  // Offline nothing is requested, and ForecastNotice says so: neither a failure of the
+  // service nor a loading screen shows, only what to do without a forecast.
+  const online = useOnline()
+  const forecastError = online ? error : null
+  const noForecast = !weather && (!!error || (weatherLoading && !online))
 
   function handlePrefsUpdate(updated: UserPreferences) {
     setPrefs(updated)
@@ -397,13 +403,13 @@ function SignedInApp() {
                 </AppNotice>
               )}
               {/* Without any forecast the dashboard says so in its own place (below). */}
-              {error && weather && (
+              {forecastError && weather && (
                 <AppNotice
                   tone="error"
                   icon="⚠️"
                   action={{ label: t.retry, onClick: refreshWeather }}
                 >
-                  {error}
+                  {forecastError}
                 </AppNotice>
               )}
               {syncError && (
@@ -421,12 +427,12 @@ function SignedInApp() {
                 </AppNotice>
               )}
               {/* No forecast at all: the same empty state for the dashboard and the calendar. */}
-              {error && !weather && (
-                <ForecastUnavailable message={error} onRetry={refreshWeather} />
+              {noForecast && (
+                <ForecastUnavailable message={forecastError} onRetry={refreshWeather} />
               )}
               {effectiveView === 'dashboard' && (
                 <>
-                  {weatherLoading && <Skeleton />}
+                  {weatherLoading && !noForecast && <Skeleton />}
                   {weather && (
                     <ErrorBoundary label={t.errorDashboard} onReset={refreshWeather}>
                       <Dashboard
@@ -443,7 +449,7 @@ function SignedInApp() {
                   )}
                 </>
               )}
-              {effectiveView === 'calendar' && (weather || weatherLoading) && (
+              {effectiveView === 'calendar' && (weather || (weatherLoading && !noForecast)) && (
                 <div className="card">
                   {weather ? (
                     <ErrorBoundary label={t.errorCalendar} onReset={refreshWeather}>
