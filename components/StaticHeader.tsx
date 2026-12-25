@@ -33,11 +33,11 @@ export default function StaticHeader({
         <SolaraMark size={24} />
         <span className="max-[22.4375rem]:sr-only">Solara</span>
       </a>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 tight:gap-2">
         <LanguageLink path={path} locale={locale} />
         <a
           href={action.href}
-          className="btn px-4 py-2 text-14 font-semibold whitespace-nowrap no-underline"
+          className="btn px-4 py-2 tight:px-2.5 text-14 font-semibold whitespace-nowrap no-underline"
         >
           {action.label}
         </a>
