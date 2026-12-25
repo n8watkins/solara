@@ -2,6 +2,7 @@
 import { CalendarDays, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { focusLost } from '@/lib/focus'
 import m from '@/messages/app'
 
 export type AppView = 'dashboard' | 'calendar'
@@ -28,8 +29,8 @@ interface Props {
   view: AppView
   /** Shows the Dashboard / Calendar tabs. Omit to hide them. */
   onViewChange?: (view: AppView) => void
-  /** On arrival, starts at the top with focus on the page's heading, when the screen before it held the focus. */
-  focusHeading?: boolean
+  /** Setup or sign-in came before, not a reload, which keeps its place on the page. */
+  arrived?: boolean
   children: ReactNode
   /** Rendered after the main column, outside it (dev panels, modals). */
   after?: ReactNode
@@ -44,20 +45,25 @@ export default function AppShell({
   header,
   view,
   onViewChange,
-  focusHeading = false,
+  arrived = false,
   children,
   after,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const opened = useRef(arrived ? null : view)
   useEffect(() => {
-    if (!focusHeading) return
-    // The page keeps the scroll of the screen before it; the day's answer is at the top.
+    if (opened.current === view) return
+    opened.current = view
+    // A view opens at its top, not where the screen before it was left, and the focus goes
+    // to its heading when the button that led here went away with its screen.
     window.scrollTo(0, 0)
-    headingRef.current?.focus({ preventScroll: true })
-  }, [focusHeading])
+    if (focusLost()) headingRef.current?.focus({ preventScroll: true })
+  }, [view])
   return (
     <div className="min-h-screen bg-surface">
-      <div className="sticky top-0 z-40">
+      {/* Always in view, so focus on its controls must not scroll the page to make the room that
+          html's scroll-padding-top (app/globals.css) keeps above everything else. */}
+      <div className="sticky top-0 z-40 **:-scroll-mt-[112px]">
         {header}
         {onViewChange && (
           <div className="border-b-[0.5px] border-line-strong bg-surface-card">
@@ -69,7 +75,9 @@ export default function AppShell({
                   aria-current={view === id ? 'page' : undefined}
                   className={clsx(
                     'flex items-center gap-1.5 border-b-2 px-4 py-[11px] text-[13px] font-medium capitalize transition-colors duration-150',
-                    view === id ? 'border-accent text-accent' : 'border-transparent text-ink-3',
+                    view === id
+                      ? 'border-accent text-accent forced-colors:border-[Highlight]'
+                      : 'border-transparent text-ink-3 forced-colors:border-[Canvas]',
                   )}
                 >
                   <Icon size={15} />

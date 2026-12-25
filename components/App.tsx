@@ -88,8 +88,8 @@ function signInRequestedByUrl(): boolean {
 function SignedInApp() {
   const [signInRequested] = useState(signInRequestedByUrl)
   const [view, setView] = useState<AppView>('dashboard')
-  // A guest has just finished setup, whose last button held the focus.
-  const [fromSetup, setFromSetup] = useState(false)
+  // The dashboard follows setup or a sign-in, whose button held the focus and went away.
+  const [arrived, setArrived] = useState(false)
   const [selectedDay, setSelectedDay] = useState<DayWeather | null>(null)
   const [tierOverride, setTierOverride] = useState<TierLevel | null>(null)
   const [syncError, setSyncError] = useState<SyncError | null>(null)
@@ -243,6 +243,7 @@ function SignedInApp() {
     // must never see (or save over its plan with) guest data. The reload uses the
     // document that sign-in's transaction returned instead of reading it again (see
     // loadAccountPrefs).
+    setArrived(true)
     setScreen(screenAfterOnboarding)
     reload(account)
   }
@@ -251,7 +252,7 @@ function SignedInApp() {
     saveGuestPrefs(answers)
     void loadGuestPrefs().then(guest => {
       setPrefs(guest ?? answers)
-      setFromSetup(true)
+      setArrived(true)
       setScreen('dashboard')
     })
   }
@@ -267,7 +268,12 @@ function SignedInApp() {
   if (screen === 'signin') {
     return (
       <SignedInContext value={handleSignedIn}>
-        <SignInScreen onContinueAsGuest={continueAsGuest} />
+        <SignInScreen
+          onContinueAsGuest={() => {
+            setArrived(true)
+            continueAsGuest()
+          }}
+        />
       </SignedInContext>
     )
   }
@@ -344,7 +350,7 @@ function SignedInApp() {
                 />
               }
               view={effectiveView}
-              focusHeading={fromSetup}
+              arrived={arrived}
               onViewChange={displayTier !== 'anonymous' ? setView : undefined}
               after={isDev && <DevPanel currentTier={displayTier} onOverride={setTierOverride} />}
             >

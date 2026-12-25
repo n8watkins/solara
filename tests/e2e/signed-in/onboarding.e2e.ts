@@ -32,6 +32,19 @@ test('a new account is created from the setup answers', async ({ page, emulators
   await expect(page.getByText('Now · olive skin, no SPF')).toBeVisible()
 })
 
+test('finishing setup with an account opens the dashboard at its top, on its heading', async ({
+  page,
+  emulators,
+}) => {
+  const account = await emulators.createAccount('Ines Vidal')
+  // Short enough that the last step's button is only reached by scrolling.
+  await page.setViewportSize({ width: 390, height: 500 })
+  await signIn(page, account)
+  await expect(uvStrip(page)).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'UV dashboard' })).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
 test('a returning account signing in from setup sees its saved plan', async ({
   page,
   emulators,
