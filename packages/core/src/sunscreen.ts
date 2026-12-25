@@ -119,19 +119,25 @@ export { spfAdvice, type SpfAdvice, type SpfReason } from './sun-safety'
 
 /**
  * The advice in a sentence, for a day whose UV peaks at `uv`: "SPF 50+ broad spectrum:
- * under a clear sky, UV can reach 9.1 (Very high) today." Durations and UV values in the app's one style.
+ * under a clear sky, UV can reach 9.1 (Very high) today." The clear sky is named only when
+ * `uv` is judged by it (`clearSky`). Durations and UV values in the app's one style.
  */
-export function spfAdviceText(advice: SpfAdvice, uv: number, skin: SkinType): string {
+export function spfAdviceText(
+  advice: SpfAdvice,
+  uv: number,
+  skin: SkinType,
+  clearSky: boolean,
+): string {
   const reading = `${formatUV(uv)} (${uvLabel(uv)})`
   switch (advice.reason) {
     case 'low-uv':
-      return m.spfLowUv(reading, PROTECT_FROM_UV)
+      return m.spfLowUv(reading, PROTECT_FROM_UV, clearSky)
     case 'very-high-uv':
-      return m.spfVeryHigh(reading)
+      return m.spfVeryHigh(reading, clearSky)
     case 'fair-skin':
-      return m.spfFairSkin(reading, FITZPATRICK_TYPES[skin])
+      return m.spfFairSkin(reading, FITZPATRICK_TYPES[skin], clearSky)
     case 'standard':
-      return m.spfStandard(reading)
+      return m.spfStandard(reading, clearSky)
   }
 }
 

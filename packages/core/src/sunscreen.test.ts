@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ACTIVITY_CATEGORIES } from './tiers'
+import type { SkinType } from './recommendation'
 import { burnFit } from './sun-safety'
 import {
   BODY_AREAS,
@@ -91,17 +92,32 @@ describe('spfAdvice', () => {
   })
 
   it('says why in one sentence', () => {
-    expect(spfAdviceText(spfAdvice(1.8, 'fair'), 1.8, 'fair')).toBe(
+    expect(spfAdviceText(spfAdvice(1.8, 'fair'), 1.8, 'fair', true)).toBe(
       'Even under a clear sky, UV peaks at 1.8 (Low) today: most people need no sunscreen below UV 3.',
     )
-    expect(spfAdviceText(spfAdvice(6.2, 'medium'), 6.2, 'medium')).toBe(
+    expect(spfAdviceText(spfAdvice(6.2, 'medium'), 6.2, 'medium', true)).toBe(
       'SPF 30+ broad spectrum: under a clear sky, UV can reach 6.2 (High) today.',
     )
-    expect(spfAdviceText(spfAdvice(9.1, 'dark'), 9.1, 'dark')).toBe(
+    expect(spfAdviceText(spfAdvice(9.1, 'dark'), 9.1, 'dark', true)).toBe(
       'SPF 50+ broad spectrum: under a clear sky, UV can reach 9.1 (Very high) today.',
     )
-    expect(spfAdviceText(spfAdvice(4, 'fair'), 4, 'fair')).toBe(
+    expect(spfAdviceText(spfAdvice(4, 'fair'), 4, 'fair', true)).toBe(
       'SPF 50+ broad spectrum: under a clear sky, UV can reach 4.0 (Moderate) today, and type II skin burns easily.',
+    )
+  })
+
+  it('names the clear sky only when the reading is judged by it', () => {
+    const forecast = (uv: number, skin: SkinType) =>
+      spfAdviceText(spfAdvice(uv, skin), uv, skin, false)
+    expect(forecast(1.8, 'fair')).toBe(
+      'UV peaks at 1.8 (Low) today: most people need no sunscreen below UV 3.',
+    )
+    expect(forecast(6.2, 'medium')).toBe('SPF 30+ broad spectrum: UV can reach 6.2 (High) today.')
+    expect(forecast(9.1, 'dark')).toBe(
+      'SPF 50+ broad spectrum: UV can reach 9.1 (Very high) today.',
+    )
+    expect(forecast(4, 'fair')).toBe(
+      'SPF 50+ broad spectrum: UV can reach 4.0 (Moderate) today, and type II skin burns easily.',
     )
   })
 

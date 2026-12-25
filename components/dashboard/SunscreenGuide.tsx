@@ -15,10 +15,17 @@ import type { SkyHour } from '@solara/core/forecast-quality'
 import m from '@/messages/dashboard'
 import app from '@/messages/app'
 
-/** The day's peak UV as protection advice judges it (the clear sky), or null without hours. */
-function peakProtectionUV(hours: readonly SkyHour[]): number | null {
+/**
+ * The day's peak UV as protection advice judges it, and whether that is the clear sky's (not
+ * every forecast has it for each hour), or null without hours.
+ */
+function protectionPeak(hours: readonly SkyHour[]): { uv: number; clearSky: boolean } | null {
   const values = hours.map(protectionUV).filter(Number.isFinite)
-  return values.length ? Math.max(...values) : null
+  if (!values.length) return null
+  return {
+    uv: Math.max(...values),
+    clearSky: hours.every(hour => typeof hour.clearSkyUV === 'number'),
+  }
 }
 
 /**
@@ -37,11 +44,13 @@ export default function SunscreenGuide({
   /** On the due card's accent tint, where the plain accent is too faint for small text. */
   onTint?: boolean
 }) {
-  const peak = today && skinType ? peakProtectionUV(today) : null
+  const peak = today && skinType ? protectionPeak(today) : null
   const lines = [
-    peak !== null && skinType ? spfAdviceText(spfAdvice(peak, skinType), peak, skinType) : null,
+    peak && skinType
+      ? spfAdviceText(spfAdvice(peak.uv, skinType), peak.uv, skinType, peak.clearSky)
+      : null,
     // A shirt, a hat and sunglasses from UV 3, shade too from 8; nothing on a low day.
-    peak !== null ? sunGearText(peak) : null,
+    peak ? sunGearText(peak.uv) : null,
     teaspoonRule(),
     `${sunscreenAmountText(sunscreenAmount(BODY_AREAS))}.`,
     reapplyRule(),

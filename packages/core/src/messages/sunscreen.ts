@@ -23,15 +23,16 @@ export default defineMessages('sunscreen', {
   /** Joins the parts on a card's row: "face, arms, legs". */
   amountShortList: (areas: string[]) => areas.join(', '),
   teaspoonRule: `About 1 teaspoon (5${NBSP}mL) for each part: face, neck and ears; each arm; each leg; the front of your body; the back of your body.`,
-  spfLowUv: (reading: string, from: number) =>
-    `Even under a clear sky, UV peaks at ${reading} today: most people need no sunscreen below UV ${from}.`,
-  // The reading is the clear sky's, which can be above the forecast peak shown elsewhere.
-  spfVeryHigh: (reading: string) =>
-    `SPF 50+ broad spectrum: under a clear sky, UV can reach ${reading} today.`,
-  spfFairSkin: (reading: string, type: string) =>
-    `SPF 50+ broad spectrum: under a clear sky, UV can reach ${reading} today, and type ${type} skin burns easily.`,
-  spfStandard: (reading: string) =>
-    `SPF 30+ broad spectrum: under a clear sky, UV can reach ${reading} today.`,
+  // The reading is the clear sky's where the forecast has it, which can be above the peak
+  // shown elsewhere, so the sentence says so; without it the reading is the forecast's own.
+  spfLowUv: (reading: string, from: number, clearSky: boolean) =>
+    `${clearSky ? 'Even under a clear sky, ' : ''}UV peaks at ${reading} today: most people need no sunscreen below UV ${from}.`,
+  spfVeryHigh: (reading: string, clearSky: boolean) =>
+    `SPF 50+ broad spectrum: ${clearSky ? 'under a clear sky, ' : ''}UV can reach ${reading} today.`,
+  spfFairSkin: (reading: string, type: string, clearSky: boolean) =>
+    `SPF 50+ broad spectrum: ${clearSky ? 'under a clear sky, ' : ''}UV can reach ${reading} today, and type ${type} skin burns easily.`,
+  spfStandard: (reading: string, clearSky: boolean) =>
+    `SPF 30+ broad spectrum: ${clearSky ? 'under a clear sky, ' : ''}UV can reach ${reading} today.`,
   spfRuleFair: (type: string, from: number) =>
     `With type ${type} skin, use SPF 50+ broad spectrum whenever UV is ${from} or more.`,
   spfRule: (from: number, shadeFrom: number) =>
