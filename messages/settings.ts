@@ -153,4 +153,5 @@ export default defineMessages('settings', {
   notifFinalizing: 'Notification setup is still being finalized. Try again shortly.',
   notifEnableFailed: 'Could not enable notifications',
   notifDisableFailed: 'Could not disable notifications',
+  morningSummaryReady: 'Your latest local-morning planning summary is ready.',
 })

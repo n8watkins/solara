@@ -11,7 +11,6 @@ import {
   type StoredSessionUser,
 } from './firebase'
 import { GUEST_KEY, loadGuestPrefs } from './guest'
-import { saveLocalPrefs } from './local-prefs'
 import { useForecastStore } from './use-forecast'
 import {
   accountLoadError,
@@ -38,9 +37,14 @@ type SignedInLoad =
 const SIGNED_IN_PARTS_WAIT_MS = 3000
 
 /**
- * Loads the signed-in account (loadAccountPrefs in lib/session.ts). The account code,
- * and the notifications code it uses, loads only for someone signed in; a failure to
- * load it is a failed account load.
+ * The account code, and the notifications code it uses, loads only for someone signed in.
+ * What only they need belongs there, not in this file, which every guest downloads.
+ */
+const accountCode = () => withMessages(['settings', 'setup'], () => import('./session'))
+
+/**
+ * Loads the signed-in account (loadAccountPrefs in lib/session.ts). A failure to load the
+ * account code is a failed account load.
  */
 async function loadSignedInAccount(
   uid: string,
@@ -48,7 +52,7 @@ async function loadSignedInAccount(
 ): Promise<SignedInLoad> {
   let code: typeof AccountCode | null = null
   try {
-    code = await withMessages(['settings', 'setup'], () => import('./session'))
+    code = await accountCode()
     return { ...(await code.loadAccountPrefs(uid, known)), code }
   } catch (error) {
     return {
@@ -202,7 +206,7 @@ export function useAccount({
         settle()
         if (previousUid && session) {
           // Unless this was a sign-out: a deleted account's data goes from here too.
-          withMessages(['settings', 'setup'], () => import('./session'))
+          accountCode()
             .then(code => code.clearIfDeleted(previousUid, session))
             .catch(error => console.error('Could not check the ended session:', error))
         }
@@ -269,24 +273,9 @@ export function useAccount({
       const loaded = startSync(code, u.uid, result.prefs).prefs
       setPrefs(loaded)
       setScreen('dashboard')
-      // This browser's copy, for the next start (lib/cached-account.ts).
-      saveLocalPrefs({ ...loaded, uid: u.uid })
-      // On Automatic, the account keeps the language this device resolves, so its pushes
-      // are written in it; only when it changes, so the last device to open the app wins.
-      // (lib/device-language.ts, in the signed-in account code).
-      void code.syncDeviceLanguage(u.uid, loaded, deviceLanguage => {
+      code.accountOpened(u.uid, loaded, deviceLanguage => {
         if (!isStale()) setPrefs(p => p && { ...p, deviceLanguage })
       })
-      if (loaded.tier === 'paid') {
-        withMessages(['settings'], () => import('./notifications'))
-          .then(async notifications => {
-            await notifications.migrateLegacyNotificationToken(u.uid)
-            if (notifications.notificationsEnabledLocally(u.uid)) {
-              await notifications.enableNotifications(u.uid)
-            }
-          })
-          .catch(err => console.error('Notification refresh failed:', err))
-      }
     }
 
     function handleAuth(u: User | null) {
@@ -400,18 +389,15 @@ export function useAccount({
   })
   useEffect(() => {
     if (!guestShown) return
-    const onStorage = ({ key }: StorageEvent) => {
-      if (key === GUEST_KEY || key === null) void followGuestPlan()
+    const onChange = ({ key, persisted }: Partial<StorageEvent & PageTransitionEvent>) => {
+      // `persisted`: a page the browser kept while it was away from it heard nothing.
+      if (persisted || key === GUEST_KEY || key === null) void followGuestPlan()
     }
-    // A page the browser kept while it was away from it heard nothing.
-    const onShow = ({ persisted }: PageTransitionEvent) => {
-      if (persisted) void followGuestPlan()
-    }
-    window.addEventListener('storage', onStorage)
-    window.addEventListener('pageshow', onShow)
+    window.addEventListener('storage', onChange)
+    window.addEventListener('pageshow', onChange)
     return () => {
-      window.removeEventListener('storage', onStorage)
-      window.removeEventListener('pageshow', onShow)
+      window.removeEventListener('storage', onChange)
+      window.removeEventListener('pageshow', onChange)
     }
   }, [guestShown])
 

@@ -189,7 +189,14 @@ test('a deletion Google did not confirm deletes nothing', async ({ page, emulato
  * until the page loads again, in the new version.
  */
 async function deployNow(page: Page) {
-  await page.waitForLoadState('networkidle')
+  // Once no more code is arriving. Not 'networkidle': Firebase may keep a request open.
+  await page.waitForFunction(() => {
+    const code = performance
+      .getEntriesByType('resource')
+      .filter(entry => entry.name.includes('/_next/static/'))
+    const last = Math.max(...code.map(entry => (entry as PerformanceResourceTiming).responseEnd))
+    return document.readyState === 'complete' && performance.now() - last > 1000
+  })
   const loaded = new Set(
     await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name)),
   )

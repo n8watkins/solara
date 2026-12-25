@@ -55,7 +55,6 @@ export default defineMessages('app', {
   titleAccount: 'Account Data Controls | Solara',
   titleShare: 'Shared Activity Window | Solara',
   titleNotFound: 'Page not found | Solara',
-  morningSummaryReady: 'Your latest local-morning planning summary is ready.',
   retry: 'Retry',
   reload: 'Reload',
   retrySync: 'Retry sync',

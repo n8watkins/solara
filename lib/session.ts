@@ -6,7 +6,14 @@
 import { clearTravel, readTravel, travelOwner } from './travel-place'
 import { loadedFirebase } from './firebase'
 import { clearWeatherCache } from './cache'
-import { clearLocalNotificationState, disableNotifications } from './notifications'
+import { syncDeviceLanguage } from './device-language'
+import {
+  clearLocalNotificationState,
+  disableNotifications,
+  enableNotifications,
+  migrateLegacyNotificationToken,
+  notificationsEnabledLocally,
+} from './notifications'
 import { clearGuestData, loadGuestPrefs } from './guest'
 import {
   clearReplacedGuestPlan,
@@ -16,7 +23,7 @@ import {
 } from './guest-replaced'
 import { createAccountPrefs, loadFirestorePrefs } from './account-prefs'
 import { accountDeleted } from './deleted-account'
-import { clearLocalPrefs } from './local-prefs'
+import { clearLocalPrefs, saveLocalPrefs } from './local-prefs'
 import { clearPendingChanges, pendingChanges } from './pending-changes'
 import { loadLocalPrefs } from './prefs'
 import { ACCOUNT_OWNER_KEY } from './app-routes'
@@ -24,9 +31,7 @@ import { adoptGuestVitaminDLog, clearVitaminDLog } from './vitamin-d-owner'
 import type { UserPreferences } from './types'
 import m from '@/messages/settings'
 
-// Part of the signed-in account code: the device's language on an account on Automatic.
-export { syncDeviceLanguage } from './device-language'
-// And what saves its changes and picks up other devices'.
+// Part of the signed-in account code: what saves its changes and picks up other devices'.
 export { startAccountSync } from './account-sync'
 
 /** Sign-out stopped because this device could not be unsubscribed from notifications. */
@@ -101,6 +106,30 @@ export async function clearIfDeleted(uid: string, refreshToken: string): Promise
   if (readOwner() !== uid || !(await accountDeleted(refreshToken))) return
   // Someone else may have signed in while the server was asked.
   if (readOwner() === uid) await clearGoneAccount(uid)
+}
+
+/**
+ * What follows an account's load, once its plan shows: this browser's copy for the next
+ * start (lib/cached-account.ts), the language of its pushes, and this device's
+ * notifications. `savedLanguage` hears the device language if the account got a new one.
+ */
+export function accountOpened(
+  uid: string,
+  prefs: UserPreferences,
+  savedLanguage: (deviceLanguage: UserPreferences['deviceLanguage']) => void,
+): void {
+  saveLocalPrefs({ ...prefs, uid })
+  // On Automatic, the account keeps the language this device resolves, so its pushes are
+  // written in it; only when it changes, so the last device to open the app wins.
+  void syncDeviceLanguage(uid, prefs, savedLanguage)
+  if (prefs.tier === 'paid') {
+    refreshNotifications(uid).catch(err => console.error('Notification refresh failed:', err))
+  }
+}
+
+async function refreshNotifications(uid: string): Promise<void> {
+  await migrateLegacyNotificationToken(uid)
+  if (notificationsEnabledLocally(uid)) await enableNotifications(uid)
 }
 
 /** Said over the account's dashboard while the account itself cannot be read. */

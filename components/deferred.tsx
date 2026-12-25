@@ -332,6 +332,12 @@ export const ProfileSwitcher = deferred(() =>
 export const GuestPlanNotice = deferred(() =>
   withMessages(['setup'], () => import('./GuestPlanNotice')),
 )
+/** Only for someone signed in, so it is not fetched with the rest. */
+export const MorningSummaryNotice = deferred(
+  () => withMessages(['settings'], () => import('./MorningSummaryNotice')),
+  null,
+  { preloaded: false },
+)
 /** A signed-in account's scheduled activities; until it arrives, the screens show none. */
 export const AccountScheduled = deferred(() =>
   withMessages(['calendar'], () => import('./scheduled/AccountScheduled')),
