@@ -132,7 +132,7 @@ export default function CityPageView({ slug, locale }: { slug: string; locale: L
               </span>
               <div className="mt-1 flex h-[132px] w-full items-end justify-center">
                 <div
-                  className="w-full max-w-[34px] rounded-t-[6px]"
+                  className="w-full max-w-[34px] rounded-t-[6px] forced-colors:bg-[CanvasText]!"
                   style={{
                     height: `${Math.max(4, (Math.min(m.peak, CHART_MAX) / CHART_MAX) * 100)}%`,
                     background: uvBandColor(m.band),

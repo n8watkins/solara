@@ -64,7 +64,7 @@ export default defineMessages('settings', {
   restore: 'Restore',
   presetCategories: 'Preset categories',
   expandAll: 'Expand all',
-  pressedCategories: 'Pressed categories start expanded in the Add activity picker.',
+  categoriesOn: 'Categories that are on start expanded in the Add activity picker.',
   dailyUv: 'Daily UV',
   sections: 'Settings sections',
   tabSun: 'Sun profile',

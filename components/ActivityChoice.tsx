@@ -22,7 +22,8 @@ export function ChoiceButton({ pressed, onClick, compact, title, children }: Cho
       title={title}
       className={clsx(
         'flex-1 rounded-[10px] px-2.5 font-[650] text-ink',
-        compact ? 'py-2 text-[12px]' : 'py-[9px] text-[13px]',
+        // "Pavement" needs the whole width of its button on a 320 px phone.
+        compact ? 'py-2 text-[12px] max-[359px]:px-px' : 'py-[9px] text-[13px]',
         pressed
           ? 'border-[1.5px] border-accent bg-accent-soft'
           : 'border-[0.5px] border-line-strong bg-surface-card',

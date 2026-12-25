@@ -36,7 +36,7 @@ export default function WeekChart({ totals, today }: { totals: DayTotal[]; today
             </span>
             <div className="flex h-16 w-full max-w-7 items-end rounded-md bg-surface-metric">
               <div
-                className={`w-full rounded-md ${total.date === today ? 'bg-accent' : 'bg-brand/60'}`}
+                className={`w-full rounded-md forced-colors:bg-[CanvasText] ${total.date === today ? 'bg-accent' : 'bg-brand/60'}`}
                 style={{ height: `${total.iu > 0 ? Math.max(4, (total.iu / scale) * 100) : 0}%` }}
               />
             </div>

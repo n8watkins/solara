@@ -22,14 +22,18 @@ export default function CalendarLegend({
       <div className="flex flex-wrap gap-x-3 gap-y-1.5">
         {activities.map(a => (
           <span key={a.id} className="flex items-center gap-1.5 text-[12px] text-ink-2">
-            <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: colorFor(a) }} />
+            <span
+              className="size-2.5 shrink-0 rounded-[3px] forced-colors:hidden"
+              style={{ background: colorFor(a) }}
+            />
             {a.icon} {a.name}
           </span>
         ))}
       </div>
       <div className="ml-auto flex flex-wrap gap-x-2.5 gap-y-1.5">
+        {/* Forced colors drop the grid's UV colors, so their key would explain nothing. */}
         {UV_BANDS.filter(b => b.label).map(b => (
-          <span key={b.label} className={uvKey}>
+          <span key={b.label} className={`${uvKey} forced-colors:hidden`}>
             <span className={uvSwatch} style={{ background: `rgba(${b.rgb},0.45)` }} />
             {m.legendBand(uvBandLabel(b.band))}
           </span>

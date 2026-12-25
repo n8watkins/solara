@@ -81,7 +81,7 @@ export default function ActivitySuggestionSettings({ prefs, onChange }: Props) {
         }
       >
         <p className="sr-only" id={hintId}>
-          {m.pressedCategories}
+          {m.categoriesOn}
         </p>
         <div
           role="group"
@@ -95,7 +95,8 @@ export default function ActivitySuggestionSettings({ prefs, onChange }: Props) {
               <button
                 key={category.name}
                 type="button"
-                aria-pressed={!isCollapsed}
+                role="switch"
+                aria-checked={!isCollapsed}
                 onClick={() => setCollapsed(toggleInList(collapsed, category.name))}
                 className={`${ROW} text-left text-ink`}
               >

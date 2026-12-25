@@ -69,7 +69,7 @@ test("a city page's link opens setup on that city", async ({ page }) => {
   await expect(page).toHaveURL(/\/app\/$/)
   // Setup skips the search: the UV preview for Tokyo shows straight away.
   await expect(page.getByText('UV index right now in')).toBeVisible()
-  await expect(page.getByText('Tokyo', { exact: true })).toBeVisible()
+  await expect(page.getByText('Tokyo, Japan', { exact: true })).toBeVisible()
   await expect(page.getByText('6.4', { exact: true })).toBeVisible()
 })
 
@@ -87,6 +87,15 @@ test('a city page follows an OS theme change while open', async ({ page }) => {
   await expect(root).toHaveClass(/\bdark\b/)
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(root).not.toHaveClass(/\bdark\b/)
+})
+
+test('forced colors still draw the bars of a city page', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto('/uv/los-angeles/')
+  const bars = page.getByTestId('city-chart').locator('[style*="height"]')
+  await expect(bars).toHaveCount(12)
+  const fill = (el: Element) => getComputedStyle(el).backgroundColor
+  expect(await bars.first().evaluate(fill)).not.toBe(await page.locator('body').evaluate(fill))
 })
 
 test('a city page carries structured data that its CSP allows', async ({ page }) => {

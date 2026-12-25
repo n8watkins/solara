@@ -143,10 +143,10 @@ export default function CalendarDayColumn({
         <div
           aria-hidden="true"
           data-testid="calendar-now"
-          className="pointer-events-none absolute inset-x-0 z-3 h-0.5 bg-accent"
+          className="pointer-events-none absolute inset-x-0 z-3 h-0.5 bg-accent forced-colors:bg-[Highlight]"
           style={{ top: now.lineTop }}
         >
-          <div className="absolute -top-[3px] left-0 size-2 rounded-full bg-accent" />
+          <div className="absolute -top-[3px] left-0 size-2 rounded-full bg-accent forced-colors:bg-[Highlight]" />
         </div>
       )}
     </div>

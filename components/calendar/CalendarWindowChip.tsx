@@ -16,9 +16,12 @@ export const chipTitle = `${chipLine} text-[11px]`
 /** A time line under the chip title. */
 export const chipTime = `${chipLine} text-[10.5px] font-medium tabular-nums`
 
-/** Shared by window chips and scheduled blocks: hover brightening and a focus ring. */
+/**
+ * Shared by window chips and scheduled blocks: hover brightening, a focus ring, and an edge in
+ * forced colors, which drop their fill (thick while its details are open).
+ */
 export const chipBase =
-  'absolute inset-x-0 m-0 flex flex-col overflow-hidden border-none transition-[filter,box-shadow] duration-[120ms] hover:brightness-112 focus-visible:outline-2'
+  'absolute inset-x-0 m-0 flex flex-col overflow-hidden forced-colors:border forced-colors:aria-expanded:border-[3px] forced-colors:aria-expanded:border-[Highlight] transition-[filter,box-shadow] duration-[120ms] hover:brightness-112 focus-visible:outline-2'
 
 /**
  * A lower-UV window in its activity's lane. A window that holds a scheduled

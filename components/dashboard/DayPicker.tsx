@@ -15,7 +15,8 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
   return (
     <button
       onClick={onClick}
-      className={`flex shrink-0 cursor-pointer items-center gap-[5px] rounded-[10px] border-0 px-3.5 py-2 text-[13px] max-[359px]:px-2 font-semibold transition-colors duration-[120ms] ${
+      aria-current={active ? 'true' : undefined}
+      className={`flex shrink-0 cursor-pointer items-center gap-[5px] rounded-[10px] border-0 forced-colors:border px-3.5 py-2 text-[13px] max-[359px]:px-2 font-semibold transition-colors duration-[120ms] ${
         active ? 'bg-accent text-accent-on' : 'bg-surface-metric text-ink'
       }`}
     >

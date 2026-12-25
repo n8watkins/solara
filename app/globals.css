@@ -532,19 +532,35 @@
       animation-duration: 0.001ms !important;
     }
   }
-}
 
-/* Forced colors (Windows high contrast) replace fills and drop shadows, which is how a
-   chosen option, day or hour shows. A thick Highlight border stands in; outside the
-   layers, so it wins over the border utilities. */
-@media (forced-colors: active) {
-  [aria-pressed='true'],
-  .segmented-option:has(input:checked) {
-    border: 4px solid Highlight;
-  }
-  [role='option'][aria-selected='true'],
-  [role='tab'][aria-selected='true'] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
+  /* Forced colors (Windows high contrast) replace the fills, borders and shadows that show
+     what is chosen. A frame stands in, or a bar under a tab, whose label can fill it. Both are
+     drawn over the control, so it keeps its size and its outline is free for keyboard focus. */
+  @media (forced-colors: active) {
+    :where(
+      [aria-pressed='true'],
+      [aria-current='true'],
+      [aria-selected='true'],
+      .segmented-option:has(input:checked),
+      label:has(> .sr-only:checked)
+    ) {
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 3px solid Highlight;
+        border-radius: inherit;
+        pointer-events: none;
+      }
+    }
+    [role='tab'][aria-selected='true']::after {
+      border-width: 0 0 4px;
+      border-radius: 0;
+    }
+    /* Text in a drawing keeps its own color, over a page that lost its own. */
+    svg :is(text, tspan) {
+      fill: CanvasText;
+    }
   }
 }

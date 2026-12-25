@@ -68,8 +68,8 @@ export default {
   restore: 'Restaurar',
   presetCategories: 'Categorías de sugerencias',
   expandAll: 'Expandir todas',
-  pressedCategories:
-    'Las categorías marcadas empiezan expandidas en el selector para agregar actividades.',
+  categoriesOn:
+    'Las categorías activadas empiezan expandidas en el selector para agregar actividades.',
   dailyUv: 'UV diario',
   sections: 'Secciones de la configuración',
   tabSun: 'Sol y piel',
