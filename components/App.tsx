@@ -90,7 +90,7 @@ function signInRequestedByUrl(): boolean {
 function SignedInApp() {
   const [signInRequested] = useState(signInRequestedByUrl)
   const [view, setView] = useState<AppView>('dashboard')
-  // The dashboard follows setup or a sign-in, whose button held the focus and went away.
+  // The dashboard follows setup or the sign-in screen, whose button held the focus.
   const [arrived, setArrived] = useState(false)
   const [selectedDay, setSelectedDay] = useState<DayWeather | null>(null)
   const [tierOverride, setTierOverride] = useState<TierLevel | null>(null)
@@ -223,7 +223,8 @@ function SignedInApp() {
     // must never see (or save over its plan with) guest data. The reload uses the
     // document that sign-in's transaction returned instead of reading it again (see
     // loadAccountPrefs).
-    setArrived(true)
+    // Setup and the sign-in screen give way to the dashboard; one already open keeps its place.
+    setArrived(screen !== 'dashboard' || !prefs?.location)
     setScreen(screenAfterOnboarding)
     reload(account)
   }
