@@ -335,7 +335,7 @@ function SignedInApp() {
                     setView('dashboard')
                     setSelectedDay(null)
                   }}
-                  currentUV={weather?.current.uv}
+                  currentUV={weather?.current?.uv}
                 />
               }
               view={effectiveView}
@@ -360,11 +360,12 @@ function SignedInApp() {
                   }}
                 />
               )}
-              {/* A failed refresh has its own notice below, which also says the forecast is old. */}
               <ForecastNotice
                 weather={weather}
                 updatedAt={weatherUpdatedAt}
-                stale={weatherStale && !error}
+                stale={weatherStale}
+                error={error}
+                onRetry={refreshWeather}
                 readOnly={!!pending}
               />
               {user && <MorningSummaryNotice key={user.uid} />}
@@ -374,16 +375,6 @@ function SignedInApp() {
               {billingNotice && (
                 <AppNotice tone="info" role="status">
                   {billingNotice}
-                </AppNotice>
-              )}
-              {/* Without any forecast the dashboard says so in its own place (below). */}
-              {error && weather && (
-                <AppNotice
-                  tone="error"
-                  icon="⚠️"
-                  action={{ label: t.retry, onClick: refreshWeather }}
-                >
-                  {error}
                 </AppNotice>
               )}
               {syncError && (
@@ -400,9 +391,10 @@ function SignedInApp() {
                   {syncError.message}
                 </AppNotice>
               )}
-              {/* No forecast at all: the same empty state for the dashboard and the calendar. */}
-              {error && !weather && (
-                <ForecastUnavailable message={error} onRetry={refreshWeather} />
+              {/* No forecast for today and none loading: the same empty state for the
+                  dashboard and the calendar. */}
+              {!weather && !weatherLoading && (
+                <ForecastUnavailable error={error} onRetry={refreshWeather} />
               )}
               {effectiveView === 'dashboard' && (
                 <>

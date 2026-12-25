@@ -24,7 +24,7 @@ export default function UVCard({
   nowHour,
   focused,
   sunDown,
-  daysAhead,
+  leadDays,
   onSelectHour,
   showSunPath,
   cloudToldAbove = false,
@@ -38,8 +38,8 @@ export default function UVCard({
   focused: HourlyForecast | null
   /** Today before sunrise or after sunset; null in daylight and on other days. */
   sunDown: SunDown | null
-  /** How far ahead the shown day is (0 = today), for the forecast confidence. */
-  daysAhead: number
+  /** How far ahead the shown day was forecast (DayWeather.leadDays), for the confidence. */
+  leadDays: number
   onSelectHour: (h: HourlyForecast) => void
   showSunPath: boolean
   /** The briefing above already says what the clouds take off this day: say it once. */
@@ -53,7 +53,7 @@ export default function UVCard({
       ? (headCond && weatherConditionText(headCond)) || null
       : m.rainChance(headRain)
   const cloud = cloudToldAbove ? null : cloudEffect(hourly)
-  const confidence = forecastConfidence(daysAhead)
+  const confidence = forecastConfidence(leadDays)
   return (
     <div className="card">
       <div className="mb-3 text-[16px] font-[650] text-ink">
@@ -76,7 +76,9 @@ export default function UVCard({
               parts={[
                 sunDown.uvReturns
                   ? m.uvReturnsAbout(dayHourText(sunDown.uvReturns, fmt.hour))
-                  : m.uvValue(formatUV(headUV)),
+                  : headUV === null
+                    ? null
+                    : m.uvValue(formatUV(headUV)),
                 headTemp === undefined ? null : fmt.temp(headTemp),
                 conditions,
               ]}
@@ -86,18 +88,18 @@ export default function UVCard({
           <>
             <div className="flex min-h-10 items-baseline gap-2.5">
               <span
-                className={`shrink-0 text-[40px] leading-none font-bold ${UV_NUMBER_TEXT[uvNumberTone(headUV)]}`}
+                className={`shrink-0 text-[40px] leading-none font-bold ${UV_NUMBER_TEXT[uvNumberTone(headUV ?? 0)]}`}
               >
-                {formatUV(headUV)}
+                {headUV === null ? '--' : formatUV(headUV)}
               </span>
               <span className="min-w-0 text-[14px] leading-[1.2] font-semibold text-ink-2">
-                {uvLabel(headUV)}
+                {headUV === null ? m.noData : uvLabel(headUV)}
                 <span className="font-medium text-ink-3">{headSuffix}</span>
               </span>
             </div>
             <DetailLine
               parts={[
-                headTemp === undefined ? '--' : fmt.temp(headTemp),
+                headTemp === undefined ? null : fmt.temp(headTemp),
                 conditions,
                 headBurn ? m.burnAbout(formatDuration(headBurn)) : null,
               ]}
@@ -111,7 +113,7 @@ export default function UVCard({
       <UVTimeline
         hourly={hourly}
         currentHour={currentHour}
-        nowUV={currentHour >= 0 ? readout.currentUV : undefined}
+        nowUV={readout.liveUV}
         focused={focused}
         onSelectHour={onSelectHour}
         restAtStart={sunDown?.phase === 'after-sunset'}

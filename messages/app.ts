@@ -19,9 +19,8 @@ export default defineMessages('app', {
   viewCalendar: 'Calendar',
   viewCalendarHeading: 'Activity calendar',
   forecastStale: (stamp: string) =>
-    `Showing the forecast updated at ${stamp}. A newer one will load by itself.`,
-  offlineWithForecast: (stamp: string) =>
-    `You're offline. Showing the forecast updated at ${stamp}.`,
+    `Showing the forecast from ${stamp}. A newer one will load by itself.`,
+  offlineWithForecast: (stamp: string) => `You're offline. Showing the forecast from ${stamp}.`,
   offlineNoForecast: "You're offline. The forecast will load when you're back online.",
   offlineReadOnly: " You can make changes once you're back online.",
   accountLoadErrorTitle: 'Your account could not load',
@@ -54,7 +53,6 @@ export default defineMessages('app', {
   // Page titles, in the page's language once its translations arrive (lib/i18n.ts).
   titleAccount: 'Account Data Controls | Solara',
   titleShare: 'Shared Activity Window | Solara',
-  titleNotFound: 'Page not found | Solara',
   retry: 'Retry',
   reload: 'Reload',
   retrySync: 'Retry sync',

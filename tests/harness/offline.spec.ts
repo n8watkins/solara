@@ -14,12 +14,12 @@ const SCREENS = [
   {
     name: 'offline-guest',
     query: 'tier=guest',
-    text: "You're offline. Showing the forecast updated at 9:15am.",
+    text: "You're offline. Showing the forecast from 9:15am.",
   },
   {
     name: 'offline-signed-in',
     query: 'tier=paid',
-    text: "You're offline. Showing the forecast updated at 9:15am.",
+    text: "You're offline. Showing the forecast from 9:15am.",
   },
   {
     name: 'offline-no-forecast',
