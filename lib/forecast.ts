@@ -58,7 +58,7 @@ interface Row extends core.HourValues {
  */
 function rowsOf(raw: OpenMeteoResponse, clock: core.ForecastClock): Row[] {
   const { hourly } = raw
-  const valuesOf = core.hourlyValues(hourly)
+  const valuesOf = core.hourlyValues(hourly, raw.utc_offset_seconds)
   const seen = new Set<string>()
   const rows: Row[] = []
   hourly.time.forEach((time, index) => {
@@ -71,7 +71,7 @@ function rowsOf(raw: OpenMeteoResponse, clock: core.ForecastClock): Row[] {
     rows.push({
       date: at.date,
       hour: at.hour,
-      ...valuesOf(index),
+      ...valuesOf(index, at.minute),
       tempC: roundCelsius(hourly.temperature_2m?.[index]),
       cloudCover: cloud == null ? null : Math.round(cloud),
       feelsC: roundCelsius(hourly.apparent_temperature?.[index]),

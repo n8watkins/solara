@@ -21,8 +21,9 @@ const HOUR = 3_600_000
 /**
  * A forecast as Open-Meteo answers it when fetched on `fetchDay`: `days` days of hourly
  * labels written with `offsetSeconds`, starting at that offset's midnight of `fetchDay`,
- * and, as the mean of the hour before each label, a UV of `peak - |hours from solar noon|` (never below 0), solar noon in the
- * hour from `noonUtcHour` every day.
+ * and, as the mean of the UTC hour before each label, a UV of `peak - |hours from solar
+ * noon|` (never below 0), solar noon in the hour from `noonUtcHour` every day. That hour is
+ * looked up with the offset cut to whole hours, as Open-Meteo does (hourlyValues).
  */
 function forecastFetchedOn({
   fetchDay,
@@ -43,13 +44,13 @@ function forecastFetchedOn({
   longitude?: number
   peak?: number
 }): OpenMeteoPayload {
-  const start = Date.parse(`${fetchDay}T00:00:00Z`) - offsetSeconds * 1000
+  const start = Date.parse(`${fetchDay}T00:00:00Z`)
+  const wholeHours = Math.trunc(offsetSeconds / 3600)
   const time: string[] = []
   const uv: number[] = []
   for (let i = 0; i < days * 24; i++) {
-    const instant = start + i * HOUR
-    const label = new Date(instant + offsetSeconds * 1000).toISOString().slice(0, 16)
-    const utcHour = new Date(instant - HOUR).getUTCHours()
+    const label = new Date(start + i * HOUR).toISOString().slice(0, 16)
+    const utcHour = new Date(start + (i - wholeHours - 1) * HOUR).getUTCHours()
     const fromNoon = Math.min(Math.abs(utcHour - noonUtcHour), 24 - Math.abs(utcHour - noonUtcHour))
     time.push(label)
     uv.push(Math.max(0, peak - fromNoon))
@@ -174,18 +175,40 @@ describe('forecast hours across a daylight saving change (REVIEW10 VERIFY10 N1)'
     })
     const { utc_offset_seconds: _offset, ...withoutOffset } = raw
     expect(peakHours(withoutOffset)['2026-03-09']).toBe(12)
-    expect(
-      forecastClock({ timezone: 'Not/AZone', utc_offset_seconds: 0 })('2026-03-09T12:00'),
-    ).toEqual({
-      date: '2026-03-09',
-      hour: 12,
-    })
+    const asWritten = forecastClock({ timezone: 'Not/AZone', utc_offset_seconds: 0 })
+    expect(asWritten('2026-03-09T12:00')).toEqual({ date: '2026-03-09', hour: 12, minute: 0 })
+    expect(asWritten('2026-03-09T12:30')).toEqual({ date: '2026-03-09', hour: 12, minute: 30 })
   })
+
+  // Lord Howe Island moves its clock by 30 minutes, from +10:30 to +11. Solar noon is in the
+  // hour from 01:00 UTC: from 11:30am before the change and from 12pm after it.
+  it.each([
+    ['spring forward', '2026-10-01', 10.5, '2026-10-03', '2026-10-05'],
+    ['fall back', '2026-04-02', 11, '2026-04-06', '2026-04-04'],
+  ])(
+    'reads whole hours across a half-hour change (Lord Howe Island, %s)',
+    (_, fetchDay, offset, standard, daylightSaving) => {
+      const raw = forecastFetchedOn({
+        fetchDay,
+        days: 7,
+        offsetSeconds: offset * 3600,
+        timezone: 'Australia/Lord_Howe',
+        noonUtcHour: 1,
+      })
+      const uvAround12 = (date: string) =>
+        hourlyRows(parseOpenMeteoResponse(raw))
+          .filter(row => row.date === date && row.hour >= 10 && row.hour <= 13)
+          .map(row => row.uv)
+      // Half of each of 7, 8 and 7, and a little more at the top of the day (hourlyValues).
+      expect(uvAround12(standard)).toEqual([6.5, 7.6, 7.6, 6.5])
+      expect(uvAround12(daylightSaving)).toEqual([6, 7, 8, 7])
+    },
+  )
 
   it('keeps whole-hour zones that are not on a whole-hour offset (Kathmandu, +5:45)', () => {
     const clock = forecastClock({ timezone: 'Asia/Kathmandu', utc_offset_seconds: 20_700 })
-    expect(clock('2026-06-15T14:00')).toEqual({ date: '2026-06-15', hour: 14 })
-    expect(clock('2026-06-15T00:00')).toEqual({ date: '2026-06-15', hour: 0 })
+    expect(clock('2026-06-15T14:00')).toEqual({ date: '2026-06-15', hour: 14, minute: 0 })
+    expect(clock('2026-06-15T00:00')).toEqual({ date: '2026-06-15', hour: 0, minute: 0 })
     expect(clock('garbage')).toBeNull()
   })
 })
