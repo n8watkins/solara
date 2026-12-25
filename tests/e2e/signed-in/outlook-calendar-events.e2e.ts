@@ -13,6 +13,14 @@ function outlookPanel(page: Page) {
   return page.getByTestId('outlook-calendar-events')
 }
 
+/**
+ * Waits for a sign-in popup to close. The redirect page closes itself, often before the
+ * test gets here, and a close that has already happened sends no further event.
+ */
+async function popupClosed(popup: Page) {
+  if (!popup.isClosed()) await popup.waitForEvent('close')
+}
+
 /** Content-Security-Policy violations, collected from the first script on. */
 async function watchCsp(page: Page) {
   await page.addInitScript(() => {
@@ -140,7 +148,7 @@ test('show events from Outlook, choose calendars, refresh and disconnect', async
   const popup = await popupPromise
   const redirect = await redirectPromise
   expect(redirect.headers()['cross-origin-opener-policy']).toBe('same-origin-allow-popups')
-  if (!popup.isClosed()) await popup.waitForEvent('close')
+  await popupClosed(popup)
   await expect(page.getByTestId('outlook-calendar-status')).toHaveText(
     'Showing 2 upcoming events from Outlook.',
   )
@@ -227,7 +235,7 @@ test('show events from Outlook, choose calendars, refresh and disconnect', async
   await expect(outlook.getByText('Your main calendar and Hiking club')).toBeVisible()
   const again = page.waitForEvent('popup')
   await outlook.getByRole('button', { name: 'Refresh' }).click()
-  await (await again).waitForEvent('close')
+  await popupClosed(await again)
   await expect(page.getByTestId('outlook-calendar-status')).toHaveText(
     'Showing 2 upcoming events from Outlook.',
   )
@@ -304,14 +312,14 @@ test('a cancelled sign-in is not an error, and an organization’s refusal says 
   microsoft.outcome = 'cancel'
   let popup = page.waitForEvent('popup')
   await show.click()
-  await (await popup).waitForEvent('close')
+  await popupClosed(await popup)
   await expect(show).toBeEnabled()
   await expect(page.getByTestId('outlook-calendar-status')).toHaveCount(0)
 
   microsoft.outcome = 'admin'
   popup = page.waitForEvent('popup')
   await show.click()
-  await (await popup).waitForEvent('close')
+  await popupClosed(await popup)
   // Linked calendars are on in this build, so the message points to them.
   await expect(page.getByTestId('outlook-calendar-status')).toHaveText(
     'Your organization needs to approve Solara before it can read your work calendar. Ask your IT team, or link the calendar under Linked calendars instead.',
