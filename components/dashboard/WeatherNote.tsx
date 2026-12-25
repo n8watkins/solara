@@ -26,7 +26,7 @@ export default function WeatherNote({
           <li
             key={`${span.kind}-${span.from}`}
             data-kind={span.kind}
-            className="flex items-start gap-1.5 text-[12px] leading-[1.4] text-ink-2"
+            className="flex items-start gap-1.5 text-12 leading-[1.4] text-ink-2"
           >
             <Icon size={14} aria-hidden className="mt-px shrink-0 text-ink-3" />
             <span className="min-w-0">{weatherText(span, fmt.time, fmt.temp)}</span>

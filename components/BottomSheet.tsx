@@ -30,7 +30,7 @@ export default function BottomSheet({
       aria-labelledby={labelledBy}
       tabIndex={-1}
       data-testid={testId}
-      className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-60 mx-auto max-w-[520px] rounded-2xl border-[0.5px] border-line-strong bg-surface-card p-4 shadow-[0_12px_40px_rgba(0,0,0,0.22)] outline-none"
+      className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-60 mx-auto max-h-[calc(100dvh-24px)] max-w-[32.5rem] overflow-y-auto overscroll-contain rounded-2xl border-[0.5px] border-line-strong bg-surface-card p-4 shadow-[0_12px_40px_rgba(0,0,0,0.22)] outline-none"
     >
       {children}
     </div>
@@ -42,7 +42,7 @@ export function SheetClose({ onClose, disabled }: { onClose: () => void; disable
   return (
     <button
       type="button"
-      className="btn btn-ghost min-h-8 min-w-8 px-2 py-1 text-[14px]"
+      className="btn btn-ghost min-h-8 min-w-8 px-2 py-1 text-14"
       aria-label={m.close}
       onClick={onClose}
       disabled={disabled}

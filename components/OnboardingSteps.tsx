@@ -20,16 +20,16 @@ import { SkinTypeQuiz } from './deferred'
 import m from '@/messages/setup'
 import app from '@/messages/app'
 
-const PRIMARY = 'btn btn-primary w-full justify-center p-[13px] text-[14px] font-semibold'
-const HEADING = 'text-[20px] leading-tight font-[650] text-ink outline-none'
-const LEAD = 'text-[14px] leading-normal text-ink-2'
+const PRIMARY = 'btn btn-primary w-full justify-center p-[13px] text-14 font-semibold'
+const HEADING = 'text-20 leading-tight font-[650] text-ink outline-none'
+const LEAD = 'text-14 leading-normal text-ink-2'
 
 function BackButton({ onBack }: { onBack?: () => void }) {
   if (!onBack) return null
   return (
     <button
       type="button"
-      className="btn btn-ghost mt-2 w-full justify-center text-[13px] text-ink-3"
+      className="btn btn-ghost mt-2 w-full justify-center text-13 text-ink-3"
       onClick={onBack}
     >
       <ArrowLeft size={15} /> {m.back}
@@ -70,7 +70,7 @@ export function LocationStep({
         {m.whereAreYou}
       </h1>
       <p className={clsx(LEAD, 'mb-5')}>{m.whereLead}</p>
-      <label htmlFor="onboarding-city" className="text-[13px] font-semibold text-ink">
+      <label htmlFor="onboarding-city" className="text-13 font-semibold text-ink">
         {m.cityOrLocation}
       </label>
       <div className="mt-1.5">
@@ -85,11 +85,11 @@ export function LocationStep({
         />
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-[12px] leading-normal text-danger">
+        <p role="alert" className="mt-2 text-12 leading-normal text-danger">
           {error}
         </p>
       )}
-      <div className="my-4 flex items-center gap-3 text-[12px] text-ink-3" aria-hidden="true">
+      <div className="my-4 flex items-center gap-3 text-12 text-ink-3" aria-hidden="true">
         <span className="h-px flex-1 bg-line-strong" />
         {m.or}
         <span className="h-px flex-1 bg-line-strong" />
@@ -129,25 +129,23 @@ export function UVPreviewStep({
     <>
       <div className="flex flex-col items-center pt-2 pb-1 text-center">
         <h1 tabIndex={-1} className="outline-none">
-          <span className="mb-0.5 block text-[13px] font-normal text-ink-3">
-            {m.uvIndexRightNowIn}
-          </span>
-          <span className="mb-3.5 block text-[16px] font-[650] text-ink">{city}</span>
+          <span className="mb-0.5 block text-13 font-normal text-ink-3">{m.uvIndexRightNowIn}</span>
+          <span className="mb-3.5 block text-16 font-[650] text-ink">{city}</span>
         </h1>
         {sunDown ? (
           // After dark (or before sunrise) a giant "0.0 Low" says nothing useful.
           <>
             <Moon size={44} strokeWidth={1.75} className="mb-2.5 text-ink-3" />
-            <p className="mb-2 text-[30px] leading-none font-[750] text-ink">{m.sunIsDown}</p>
-            <p className="mb-[18px] text-[14px] text-ink-3">{m.uvRightNow(formatUV(uv))}</p>
+            <p className="mb-2 text-30 leading-none font-[750] text-ink">{m.sunIsDown}</p>
+            <p className="mb-[18px] text-14 text-ink-3">{m.uvRightNow(formatUV(uv))}</p>
           </>
         ) : (
           <>
-            <p className="mb-2.5 text-[68px] leading-none font-[750] text-ink">{formatUV(uv)}</p>
+            <p className="mb-2.5 text-[4.25rem] leading-none font-[750] text-ink">{formatUV(uv)}</p>
             {/* The band in the app's one UV palette, as on the dashboard. */}
             <p
               className={clsx(
-                'mb-[18px] inline-block rounded-[20px] px-3.5 py-1 text-[14px] font-medium text-uv-ink',
+                'mb-[18px] inline-block rounded-[20px] px-3.5 py-1 text-14 font-medium text-uv-ink',
                 UV_FILL[uvBand(uv)],
               )}
             >
@@ -155,7 +153,7 @@ export function UVPreviewStep({
             </p>
           </>
         )}
-        <p className="max-w-[320px] text-[14px] leading-[1.55] text-ink-2">
+        <p className="max-w-[20rem] text-14 leading-[1.55] text-ink-2">
           {sunDown ? m.nextSunDown : m.nextSkin}
         </p>
       </div>
@@ -194,7 +192,7 @@ export function SkinStep({
         {m.yourSkinType}
       </h1>
       <p className={LEAD}>{m.skinLead}</p>
-      <p className="mt-1.5 mb-4 text-[12px] leading-normal text-ink-3" data-testid="skin-burn-note">
+      <p className="mt-1.5 mb-4 text-12 leading-normal text-ink-3" data-testid="skin-burn-note">
         {setupBurnNote(burnUV)}
       </p>
       <div ref={optionsRef} className="flex flex-col gap-[7px]">
@@ -208,20 +206,23 @@ export function SkinStep({
               // The selected ring is a shadow on top of the hairline border, so
               // choosing an option never shifts the text.
               className={clsx(
-                'flex items-center justify-between rounded-[10px] border-[0.5px] px-[13px] py-2.5 text-left',
+                'flex items-center justify-between rounded-[10px] border-[0.5px] px-[13px] py-2.5 text-left tight:flex-wrap tight:justify-start',
                 selected
                   ? 'border-accent bg-brand/8 shadow-[0_0_0_1px_var(--accent)]'
                   : 'border-line-strong bg-surface-card',
               )}
             >
               <SkinSwatch skin={o.value} size={26} />
-              <div className="ml-3 min-w-0 flex-1">
-                <p className="text-[14px] font-semibold text-ink">
+              <div className="ml-3 min-w-0 flex-1 tight:basis-[5rem]">
+                <p className="text-14 font-semibold text-ink">
                   {o.label} <span className="font-normal text-ink-3">· {o.fitzpatrick}</span>
                 </p>
-                <p className="text-[12px] text-ink-3">{o.desc}</p>
+                <p className="text-12 text-ink-3">{o.desc}</p>
               </div>
-              <span className="ml-3 text-[12px] whitespace-nowrap text-ink-3" aria-hidden="true">
+              <span
+                className="ml-3 text-12 whitespace-nowrap text-ink-3 tight:ml-[38px]"
+                aria-hidden="true"
+              >
                 ~{formatDuration(setupBurnMinutes(o.value, burnUV.uv))}
               </span>
               <span className="sr-only">
@@ -233,12 +234,12 @@ export function SkinStep({
       </div>
       <button
         type="button"
-        className="btn btn-ghost mt-2.5 w-full justify-center text-[13px] text-accent"
+        className="btn btn-ghost mt-2.5 w-full justify-center text-13 text-accent"
         onClick={() => setQuizOpen(true)}
       >
         {m.answer5}
       </button>
-      <p className="mt-1.5 text-[12px] leading-normal text-ink-3" data-testid="skin-not-medical">
+      <p className="mt-1.5 text-12 leading-normal text-ink-3" data-testid="skin-not-medical">
         {m.skinNotMedical} {app.healthQualifier}
       </p>
       {quizOpen && (
@@ -250,7 +251,7 @@ export function SkinStep({
           }}
         />
       )}
-      {last && <p className="mt-1.5 text-[0.75rem] leading-normal text-ink-3">{m.planSavedHere}</p>}
+      {last && <p className="mt-1.5 text-12 leading-normal text-ink-3">{m.planSavedHere}</p>}
       {value ? (
         <button className={clsx(PRIMARY, 'mt-3')} onClick={onContinue}>
           {last ? m.seeTodaysPlan : m.continue} <ArrowRight size={16} />
@@ -260,7 +261,7 @@ export function SkinStep({
         <button
           type="button"
           aria-disabled="true"
-          className="btn mt-3 w-full justify-center p-[0.8125rem] text-[0.875rem] font-semibold text-ink-2 opacity-100"
+          className="btn mt-3 w-full justify-center p-[0.8125rem] text-14 font-semibold text-ink-2 opacity-100"
           onClick={() => optionsRef.current?.querySelector('button')?.focus()}
         >
           {m.chooseSkinFirst}
@@ -316,12 +317,12 @@ export function FinishStep({
           <h1 tabIndex={-1} className={clsx(HEADING, 'mb-2')}>
             {m.finishSettingUp}
           </h1>
-          <p className={clsx(LEAD, 'max-w-[320px]')}>
+          <p className={clsx(LEAD, 'max-w-[20rem]')}>
             {user.email ? m.savesSetupEmail(user.email) : m.savesSetup}
           </p>
         </div>
         {error && (
-          <p role="alert" className="mt-3 text-center text-[12px] text-danger">
+          <p role="alert" className="mt-3 text-center text-12 text-danger">
             {error}
           </p>
         )}
@@ -349,7 +350,7 @@ export function FinishStep({
         <h1 tabIndex={-1} className={clsx(HEADING, 'mb-2')}>
           {m.allSet}
         </h1>
-        <p className={clsx(LEAD, 'max-w-[330px]')}>
+        <p className={clsx(LEAD, 'max-w-[20.625rem]')}>
           {forecastKnown ? m.allSetLead : m.allSetLeadNoForecast}
         </p>
       </div>
@@ -358,7 +359,7 @@ export function FinishStep({
       </button>
       {firebaseEnabled && (
         <div className="mt-4 border-t-[0.5px] border-line-strong pt-4">
-          <p className="mb-2.5 text-center text-[13px] leading-normal text-ink-2">
+          <p className="mb-2.5 text-center text-13 leading-normal text-ink-2">
             {m.orSignInFree(TIER_LIMITS.free.activities)}
           </p>
           <GoogleSignInButton

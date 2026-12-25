@@ -34,7 +34,7 @@ export default function SkinTypeQuiz({ onUse, onClose }: Props) {
       onClose={onClose}
       footer={
         <div className="flex flex-col gap-3">
-          <div role="status" aria-live="polite" className="text-[13px] leading-[1.5] text-ink-2">
+          <div role="status" aria-live="polite" className="text-13 leading-[1.5] text-ink-2">
             {suggested ? (
               <div className="flex items-center gap-2.5">
                 <SkinSwatch skin={suggested} size={24} />
@@ -50,14 +50,14 @@ export default function SkinTypeQuiz({ onUse, onClose }: Props) {
               <p>{m.answeredOf(answered, SKIN_QUIZ.length)}</p>
             )}
           </div>
-          <p className="text-[12px] leading-[1.5] text-ink-3">{m.quizDisclaimer}</p>
+          <p className="text-12 leading-[1.5] text-ink-3">{m.quizDisclaimer}</p>
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn text-[13px]" onClick={onClose}>
+            <button type="button" className="btn text-13" onClick={onClose}>
               {m.cancel}
             </button>
             <button
               type="button"
-              className="btn btn-primary text-[13px]"
+              className="btn btn-primary text-13"
               disabled={!suggested}
               onClick={() => suggested && onUse(suggested)}
             >
@@ -70,7 +70,7 @@ export default function SkinTypeQuiz({ onUse, onClose }: Props) {
       <div className="flex flex-col gap-5">
         {SKIN_QUIZ.map((q, index) => (
           <fieldset key={q.id} className="m-0 min-w-0 border-0 p-0">
-            <legend className="mb-2 p-0 text-[14px] font-semibold text-ink">
+            <legend className="mb-2 p-0 text-14 font-semibold text-ink">
               <span className="text-ink-3">{index + 1}.</span> {q.question}
             </legend>
             <div className="flex flex-col gap-1.5">
@@ -80,7 +80,7 @@ export default function SkinTypeQuiz({ onUse, onClose }: Props) {
                   <label
                     key={answer}
                     className={clsx(
-                      'flex cursor-pointer items-center gap-2.5 rounded-[10px] border-[0.5px] px-3 py-2 text-[13px] text-ink',
+                      'flex cursor-pointer items-center gap-2.5 rounded-[10px] border-[0.5px] px-3 py-2 text-13 text-ink',
                       checked
                         ? 'border-accent bg-brand/8 shadow-[0_0_0_1px_var(--accent)]'
                         : 'border-line-strong bg-surface-card',

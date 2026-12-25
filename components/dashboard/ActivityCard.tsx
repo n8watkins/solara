@@ -36,12 +36,12 @@ const MATCH_BAR = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-da
 function Stat({ label, val, tone }: { label: string; val: string; tone?: 'success' | 'danger' }) {
   const color = tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : 'text-ink'
   return (
-    <div className="flex justify-between gap-3 text-[12px]">
+    <div className="flex justify-between gap-x-3 text-12 tight:flex-wrap">
       {/* The label keeps up to half the row, so a short one ("Protector solar") stays on one
           line and a long one ("Tiempo hasta quemarte con UV 4") wraps rather than pushing its
           value past the card's edge at 320 px; the value wraps in the rest. */}
-      <span className="max-w-[50%] shrink-0 text-ink-3">{label}</span>
-      <span className={`min-w-0 text-right font-medium ${color}`}>{val}</span>
+      <span className="max-w-[50%] shrink-0 text-ink-3 tight:max-w-full">{label}</span>
+      <span className={`min-w-0 text-right font-medium tight:text-left ${color}`}>{val}</span>
     </div>
   )
 }
@@ -100,13 +100,13 @@ export default function ActivityCard({
       data-testid="activity-card"
       data-activity={activity.id}
     >
-      <div className="flex items-center gap-2">
-        <span className="text-[18px]">{activity.icon}</span>
-        <span className="min-w-0 truncate text-[13px] font-medium text-ink">{activity.name}</span>
+      <div className="flex items-center gap-2 tight:flex-wrap">
+        <span className="text-18">{activity.icon}</span>
+        <span className="min-w-0 truncate text-13 font-medium text-ink">{activity.name}</span>
         <span className={`badge badge-${badge.status} shrink-0`}>{badge.label}</span>
         {onEdit && (
           <button
-            className="btn btn-ghost ml-auto shrink-0 px-2 py-1 text-[13px]"
+            className="btn btn-ghost ml-auto shrink-0 px-2 py-1 text-13"
             onClick={onEdit}
             aria-label={m.editNamed(activity.name)}
             title={m.editActivity}
@@ -186,7 +186,7 @@ export default function ActivityCard({
             style={{ width: `${pctDaySafe}%` }}
           />
         </div>
-        <p className="mt-1 text-[11px] text-ink-3">{m.daylightFit(pctDaySafe)}</p>
+        <p className="mt-1 text-11 text-ink-3">{m.daylightFit(pctDaySafe)}</p>
       </div>
 
       {plan.elapsed ? (
@@ -194,11 +194,11 @@ export default function ActivityCard({
         // rain or heat that took what was left of today.
         <div className="flex flex-col gap-1.5">
           <WeatherNote spans={plan.weather} />
-          {passedNote && <p className="text-[12px] leading-[1.45] text-ink-3">{passedNote}</p>}
+          {passedNote && <p className="text-12 leading-[1.45] text-ink-3">{passedNote}</p>}
           {isToday && onLog && (
             <button
               type="button"
-              className="btn self-start px-2.5 py-1 text-[12px]"
+              className="btn self-start px-2.5 py-1 text-12"
               aria-haspopup="dialog"
               aria-label={m.logItNamed(activity.name)}
               data-testid="vitd-log-it"
@@ -211,7 +211,7 @@ export default function ActivityCard({
         </div>
       ) : (
         <div className="flex flex-col gap-[7px]">
-          <p className="text-[11px] font-bold tracking-[0.055em] text-ink-3 uppercase">
+          <p className="text-11 font-bold tracking-[0.055em] text-ink-3 uppercase">
             {isToday ? m.windowsLeftToday : m.windowsEstimated}
           </p>
           {windows.length > 0 ? (
@@ -245,14 +245,14 @@ export default function ActivityCard({
           ) : plan.weather.length > 0 ? (
             <>
               <WeatherNote spans={plan.weather} />
-              <p className="text-[12px] leading-[1.45] text-ink-3">
+              <p className="text-12 leading-[1.45] text-ink-3">
                 {(plan.weather.some(s => s.kind === 'rain') ? m.noWindowRain : m.noWindowHeat)(
                   isToday,
                 )}
               </p>
             </>
           ) : (
-            <p className="text-[12px] leading-[1.45] text-ink-3">{m.noWindowMatches(isToday)}</p>
+            <p className="text-12 leading-[1.45] text-ink-3">{m.noWindowMatches(isToday)}</p>
           )}
         </div>
       )}

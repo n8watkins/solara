@@ -104,11 +104,11 @@ export default function ActivityCards({
   return (
     <div>
       {confirm.message && (
-        <p role="status" className="mb-3 text-right text-[12px] text-accent">
+        <p role="status" className="mb-3 text-right text-12 text-accent">
           {confirm.message}
         </p>
       )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2.5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(17.5rem,100%),1fr))] gap-2.5">
         {plans.map(plan => {
           const { activity } = plan
           return (

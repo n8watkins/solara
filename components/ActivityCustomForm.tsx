@@ -41,7 +41,7 @@ export default function ActivityCustomForm({ disabled, onAdd }: Props) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
-        className="btn btn-primary w-full justify-center rounded-xl p-2.5 text-[14px]"
+        className="btn btn-primary w-full justify-center rounded-xl p-2.5 text-14"
         disabled={disabled}
       >
         {open ? m.cancel : m.createCustom}
@@ -57,11 +57,11 @@ export default function ActivityCustomForm({ disabled, onAdd }: Props) {
               value={name}
               onChange={e => setName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && add()}
-              className="min-w-0 flex-1 text-[14px]"
+              className="min-w-0 flex-1 text-14"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <label htmlFor={durationId} className="shrink-0 text-[13px] text-ink-2">
+            <label htmlFor={durationId} className="shrink-0 text-13 text-ink-2">
               {m.duration}
             </label>
             <input
@@ -71,9 +71,9 @@ export default function ActivityCustomForm({ disabled, onAdd }: Props) {
               step="5"
               value={mins}
               onChange={e => setMins(clampDuration(parseInt(e.target.value)))}
-              className="w-20 text-[13px]"
+              className="w-[5rem] text-13"
             />
-            <span className="text-[13px] text-ink-3">{m.min}</span>
+            <span className="text-13 text-ink-3">{m.min}</span>
           </div>
           <span id={spfLabelId} className="sr-only">
             {m.sunProtection}

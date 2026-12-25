@@ -30,7 +30,7 @@ interface HoursProps {
 export function PreferredHoursSection({ id, enabled, from, to, onChange }: HoursProps) {
   const fmt = useUnits()
   const hours = normalizedHours(from, to)
-  const field = 'flex flex-col gap-[5px] text-[12px] text-ink-3'
+  const field = 'flex flex-col gap-[5px] text-12 text-ink-3'
   return (
     <ActivityEditSection
       id={id}
@@ -53,7 +53,7 @@ export function PreferredHoursSection({ id, enabled, from, to, onChange }: Hours
             <select
               value={hours.from}
               onChange={e => onChange({ preferredFrom: Number(e.target.value) })}
-              className="text-[13px]"
+              className="text-13"
             >
               {Array.from({ length: 24 }, (_, h) => (
                 <option key={h} value={h}>
@@ -67,7 +67,7 @@ export function PreferredHoursSection({ id, enabled, from, to, onChange }: Hours
             <select
               value={hours.to}
               onChange={e => onChange({ preferredTo: Number(e.target.value) })}
-              className="text-[13px]"
+              className="text-13"
             >
               {Array.from({ length: 24 }, (_, i) => i + 1).map(h => (
                 <option key={h} value={h}>
@@ -101,7 +101,12 @@ export function PreferredTimeSection({
 }) {
   return (
     <ActivityEditSection id={id} title={m.preferredTime} description={m.preferredTimeHint}>
-      <div role="group" aria-labelledby={id} aria-describedby={`${id}-desc`} className="flex gap-2">
+      <div
+        role="group"
+        aria-labelledby={id}
+        aria-describedby={`${id}-desc`}
+        className="flex gap-2 tight:flex-wrap"
+      >
         {TIME_OPTIONS.map(o => (
           <ChoiceButton
             key={o.value}
@@ -146,7 +151,7 @@ export function DaysSection({
               aria-label={name}
               title={name}
               className={clsx(
-                'flex-1 rounded-[10px] py-[9px] text-[13px] font-bold',
+                'flex-1 rounded-[10px] py-[9px] text-13 font-bold',
                 on
                   ? 'border-[1.5px] border-accent bg-accent-soft text-accent'
                   : 'border-[0.5px] border-line-strong bg-surface-card text-ink-3',
@@ -162,13 +167,13 @@ export function DaysSection({
           <button
             key={p.label}
             type="button"
-            className="btn px-[9px] py-[5px] text-[12px]"
+            className="btn px-[9px] py-[5px] text-12"
             onClick={() => onChange([...p.days])}
           >
             {p.label}
           </button>
         ))}
-        <span className="ml-auto self-center text-[12px] text-ink-3">{daysSummary(days)}</span>
+        <span className="ml-auto self-center text-12 text-ink-3">{daysSummary(days)}</span>
       </div>
     </ActivityEditSection>
   )

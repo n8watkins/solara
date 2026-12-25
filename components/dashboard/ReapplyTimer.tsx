@@ -275,12 +275,12 @@ export default function ReapplyTimer({
           className="min-w-0 flex-1"
           role={due ? 'alert' : undefined}
         >
-          <h2 id={titleId} className="text-[13px] leading-[1.2] font-bold text-ink">
+          <h2 id={titleId} className="text-13 leading-[1.2] font-bold text-ink">
             {due
               ? reapplyReminderMessage('standard').title
               : m.reapplyAt(units.time(clockHours(dueAt(timer))))}
           </h2>
-          <p className="mt-0.5 text-[12px] leading-[1.35] text-ink-2">
+          <p className="mt-0.5 text-12 leading-[1.35] text-ink-2">
             {due
               ? m.lastPutOn(units.time(clockHours(timer.appliedAt)))
               : m.inDuration(formatDuration(minutesLeft(timer, now)), intervalText(timer))}
@@ -307,9 +307,9 @@ export default function ReapplyTimer({
           {m.stop}
         </button>
       </div>
-      {!due && note && <p className="text-[11px] leading-[1.35] text-ink-3">{note}</p>}
+      {!due && note && <p className="text-11 leading-[1.35] text-ink-3">{note}</p>}
       {!due && pushState === 'no-devices' && (
-        <p className="text-[11px] leading-[1.35] text-ink-3">
+        <p className="text-11 leading-[1.35] text-ink-3">
           {m.toGetItClosed}{' '}
           {openSettings ? (
             <button

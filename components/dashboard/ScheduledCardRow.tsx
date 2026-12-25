@@ -5,7 +5,7 @@ import ScheduledPill from '../scheduled/ScheduledPill'
 import { timeRange } from '@/lib/time'
 import m from '@/messages/activities'
 
-const ACTION = 'btn px-[9px] py-[5px] text-[11px] no-underline'
+const ACTION = 'btn px-[9px] py-[5px] text-11 no-underline'
 
 /** A scheduled Google Calendar event on an activity card: open it or manage it. */
 export default function ScheduledCardRow({
@@ -30,7 +30,7 @@ export default function ScheduledCardRow({
     >
       <div className="flex-[1_0_auto]">
         <ScheduledPill />
-        <span className="mt-0.5 block text-[14px] font-[750] whitespace-nowrap text-ink tabular-nums">
+        <span className="mt-0.5 block text-14 font-[750] whitespace-nowrap text-ink tabular-nums">
           {range}
         </span>
       </div>

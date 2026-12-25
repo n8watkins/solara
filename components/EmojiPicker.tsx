@@ -7,8 +7,8 @@ import { loadMessages } from '@/lib/i18n'
 import { nearestInAdjacentRow, nextIndex } from '@/lib/roving-focus'
 import m from '@/messages/editor'
 
-/** Eight equal columns that fill the picker's width. */
-const GRID = 'grid grid-cols-8 gap-0.5'
+/** Equal columns that fill the picker's width: eight, or four of enlarged emojis on a phone. */
+const GRID = 'grid grid-cols-8 gap-0.5 tight:grid-cols-4'
 
 interface Props {
   id?: string
@@ -129,7 +129,7 @@ export default function EmojiPicker({ id, value, onChange, onClose }: Props) {
         const next = event.relatedTarget as Node | null
         if (!ref.current?.contains(next) && !opener?.contains(next)) onClose()
       }}
-      className="absolute top-[110%] left-0 z-[100] flex max-h-[300px] w-[296px] flex-col overflow-hidden rounded-[14px] border-[0.5px] border-line-strong bg-surface-card shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
+      className="absolute top-[110%] left-0 z-[100] flex max-h-[max(300px,min(18.75rem,60dvh))] w-[18.5rem] tight:w-[calc(100vw-96px)] flex-col overflow-hidden rounded-[14px] border-[0.5px] border-line-strong bg-surface-card shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
     >
       <div className="border-b-[0.5px] border-line-strong px-2.5 py-2">
         <input
@@ -139,7 +139,7 @@ export default function EmojiPicker({ id, value, onChange, onClose }: Props) {
           placeholder={m.searchEmojisPlaceholder}
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="w-full px-2.5 py-1.5 text-[13px]"
+          className="w-full px-2.5 py-1.5 text-13"
         />
       </div>
       <div
@@ -150,7 +150,7 @@ export default function EmojiPicker({ id, value, onChange, onClose }: Props) {
         {/* Always mounted, so screen readers announce when a search finds nothing. */}
         <div role="status" className="contents">
           {filtered?.length === 0 && (
-            <p className="py-1 text-[13px] text-ink-3">{m.noIconsMatch(search.trim())}</p>
+            <p className="py-1 text-13 text-ink-3">{m.noIconsMatch(search.trim())}</p>
           )}
         </div>
         {filtered ? (
@@ -160,7 +160,7 @@ export default function EmojiPicker({ id, value, onChange, onClose }: Props) {
         ) : (
           EMOJI_GROUPS.map(g => (
             <div key={g.name} className="mb-2.5">
-              <p aria-hidden="true" className="mb-1 text-[11px] font-medium text-ink-3">
+              <p aria-hidden="true" className="mb-1 text-11 font-medium text-ink-3">
                 {g.icon} {g.label}
               </p>
               <div role="group" aria-label={g.label} className={GRID}>
@@ -192,7 +192,7 @@ function EmojiBtn({
       aria-pressed={selected}
       tabIndex={tabIndex}
       className={clsx(
-        'flex h-8 items-center justify-center rounded-md text-[18px] transition-colors duration-100 hover:bg-surface-metric',
+        'flex h-[2rem] items-center justify-center rounded-md text-18 transition-colors duration-100 hover:bg-surface-metric',
         selected && 'border-[1.5px] border-accent bg-accent-soft',
       )}
     >

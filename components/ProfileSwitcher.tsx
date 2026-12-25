@@ -103,7 +103,8 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
   return (
     <div
       ref={ref}
-      className="relative inline-block"
+      // With enlarged text on a phone the panel spans the header's row instead.
+      className="relative inline-block tight:static"
       onKeyDown={event => {
         if (event.key === 'Escape' && open) {
           event.preventDefault()
@@ -127,12 +128,12 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
         aria-label={triggerLabel}
         onClick={() => setOpen(o => !o)}
         title={m.switchProfile}
-        className="flex items-center gap-[5px] rounded-full border-[0.5px] border-line-strong bg-surface-metric py-1 pr-[9px] pl-[7px] text-[12px] whitespace-nowrap text-ink-2"
+        className="flex items-center gap-[5px] rounded-full border-[0.5px] border-line-strong bg-surface-metric py-1 pr-[9px] pl-[7px] text-12 whitespace-nowrap text-ink-2"
       >
         {planning.group ? (
           <Users aria-hidden="true" size={14} strokeWidth={2.25} className="text-ink-2" />
         ) : (
-          <span aria-hidden="true" className="text-[13px]">
+          <span aria-hidden="true" className="text-13">
             {active.icon ?? '🧑'}
           </span>
         )}
@@ -146,11 +147,11 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
           id={panelId}
           role="dialog"
           aria-labelledby={titleId}
-          className="absolute top-[calc(100%+6px)] right-0 z-100 w-72 max-w-[calc(100vw-32px)] rounded-[14px] border-[0.5px] border-line-strong bg-surface-card p-3 shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
+          className="absolute top-[calc(100%+6px)] right-0 z-100 w-[18rem] max-w-[calc(100vw-32px)] tight:inset-x-0 tight:w-auto rounded-[14px] border-[0.5px] border-line-strong bg-surface-card p-3 shadow-[0_8px_24px_rgba(0,0,0,0.15)]"
         >
           <h2
             id={titleId}
-            className="mb-2 text-[12px] font-semibold tracking-[0.06em] text-ink uppercase"
+            className="mb-2 text-12 font-semibold tracking-[0.06em] text-ink uppercase"
           >
             {m.profiles}
           </h2>
@@ -170,7 +171,7 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
           ) : (
             <>
               {grouped && canGroup && (
-                <p className="mb-2 text-[12px] leading-[1.45] text-ink-3">{m.tickWho}</p>
+                <p className="mb-2 text-12 leading-[1.45] text-ink-3">{m.tickWho}</p>
               )}
               <div className="mb-2 flex flex-col gap-[3px]">
                 {list.map(p => {
@@ -193,7 +194,7 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
                           <span
                             aria-hidden="true"
                             className={clsx(
-                              'flex size-4 shrink-0 items-center justify-center rounded-[4px] border text-[11px] leading-none font-bold',
+                              'flex size-[1rem] shrink-0 items-center justify-center rounded-[4px] border text-11 leading-none font-bold',
                               isMember
                                 ? 'border-accent bg-accent text-(--on-accent)'
                                 : 'border-line-strong bg-surface-card',
@@ -201,12 +202,12 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
                           >
                             {isMember && '✓'}
                           </span>
-                          <span aria-hidden="true" className="text-[16px]">
+                          <span aria-hidden="true" className="text-16">
                             {p.icon ?? '🧑'}
                           </span>
                           <ProfileText profile={p} />
                           {leads && (
-                            <span className="text-[11px] font-bold whitespace-nowrap text-accent">
+                            <span className="text-11 font-bold whitespace-nowrap text-accent">
                               {m.mostSensitive}
                             </span>
                           )}
@@ -221,12 +222,12 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
                             isActive ? 'border-accent-border bg-accent-soft' : 'border-transparent',
                           )}
                         >
-                          <span aria-hidden="true" className="text-[16px]">
+                          <span aria-hidden="true" className="text-16">
                             {p.icon ?? '🧑'}
                           </span>
                           <ProfileText profile={p} />
                           {isActive && (
-                            <span aria-hidden="true" className="text-[11px] font-bold text-accent">
+                            <span aria-hidden="true" className="text-11 font-bold text-accent">
                               {m.active}
                             </span>
                           )}
@@ -237,7 +238,7 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
                           type="button"
                           onClick={() => setEditing(p)}
                           aria-label={m.editNamed(p.name)}
-                          className="min-h-7 min-w-7 rounded-[7px] p-1 text-[13px] text-ink-3"
+                          className="min-h-7 min-w-7 rounded-[7px] p-1 text-13 text-ink-3"
                         >
                           <Pencil size={14} />
                         </button>
@@ -250,23 +251,23 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
               {canAdd && (
                 <button
                   type="button"
-                  className="btn w-full justify-center text-[13px]"
+                  className="btn w-full justify-center text-13"
                   onClick={() => setEditing(newProfileDraft(prefs))}
                 >
                   {m.addPerson}
                 </button>
               )}
               {family && !canAdd && (
-                <p className="text-[12px] leading-[1.45] text-ink-3">{m.limitReached(limit)}</p>
+                <p className="text-12 leading-[1.45] text-ink-3">{m.limitReached(limit)}</p>
               )}
 
               {canGroup && (
                 <div className="mt-3 flex items-center justify-between gap-3 border-t-[0.5px] border-line-strong pt-3">
                   <div className="min-w-0">
-                    <p id={`${id}-group`} className="text-[13px] font-semibold text-ink">
+                    <p id={`${id}-group`} className="text-13 font-semibold text-ink">
                       {m.planForGroup}
                     </p>
-                    <p id={groupHintId} className="mt-0.5 text-[11px] leading-[1.4] text-ink-3">
+                    <p id={groupHintId} className="mt-0.5 text-11 leading-[1.4] text-ink-3">
                       {m.groupHint}
                     </p>
                   </div>
@@ -277,14 +278,14 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
                     aria-labelledby={`${id}-group ${id}-group-toggle`}
                     aria-describedby={groupHintId}
                     onClick={() => onApply({ groupMode: !grouped })}
-                    className="btn shrink-0 text-[12px] whitespace-nowrap"
+                    className="btn shrink-0 text-12 whitespace-nowrap"
                   >
                     {grouped ? m.onChecked : m.off}
                   </button>
                 </div>
               )}
               {family && saved.length < 2 && (
-                <p className="mt-2.5 text-[11px] leading-[1.45] text-ink-3">{m.addSomeone}</p>
+                <p className="mt-2.5 text-11 leading-[1.45] text-ink-3">{m.addSomeone}</p>
               )}
 
               {!family && !isStoreBuild() && <FamilyOffer onSeePro={() => setShowPricing(true)} />}
@@ -319,8 +320,8 @@ export default function ProfileSwitcher({ prefs, tier, user, onApply }: Props) {
 function ProfileText({ profile }: { profile: Profile }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className="block text-[13px] font-semibold text-ink">{profile.name}</span>
-      <span className="block text-[11px] text-ink-3">
+      <span className="block text-13 font-semibold text-ink">{profile.name}</span>
+      <span className="block text-11 text-ink-3">
         {m.skinOf(SKIN_TYPE_LABELS[profile.skinType])}
       </span>
     </span>
@@ -335,12 +336,12 @@ function FamilyOffer({ onSeePro }: { onSeePro: () => void }) {
   const waitlist = !isCheckoutConfigured()
   return (
     <div className="mt-1 rounded-[10px] border-[0.5px] border-brand/30 bg-[linear-gradient(180deg,rgba(249,115,22,0.09),rgba(249,115,22,0.03))] px-3 py-2.5">
-      <p className="text-[13px] font-semibold text-ink">{m.familyComesWithPro}</p>
-      <p className="mt-1 text-[12px] leading-[1.45] text-ink-2">
+      <p className="text-13 font-semibold text-ink">{m.familyComesWithPro}</p>
+      <p className="mt-1 text-12 leading-[1.45] text-ink-2">
         {m.familyOffer(TIER_LIMITS.paid.profiles)}
         {waitlist && m.notOnSale}
       </p>
-      <button type="button" className="btn mt-2 text-[12px]" onClick={onSeePro}>
+      <button type="button" className="btn mt-2 text-12" onClick={onSeePro}>
         {waitlist ? m.joinWaitlist : m.seePro}
       </button>
     </div>

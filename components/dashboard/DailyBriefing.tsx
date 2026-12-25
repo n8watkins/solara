@@ -86,7 +86,7 @@ export default function DailyBriefing({
     <button
       type="button"
       onClick={() => void share()}
-      className="-mr-1.5 flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-accent"
+      className="-mr-1.5 flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 text-13 font-semibold text-accent"
     >
       <Share2 size={15} aria-hidden />
       {m.share}
@@ -102,7 +102,7 @@ export default function DailyBriefing({
       data-day={briefing.date}
     >
       {!folded && (
-        <div className="flex min-h-8 items-center justify-between gap-2">
+        <div className="flex min-h-8 items-center justify-between gap-2 tight:flex-wrap">
           <h2 id="briefing-heading" className="section-label">
             {heading}
           </h2>
@@ -111,11 +111,11 @@ export default function DailyBriefing({
       )}
       {locked ? (
         <div className="mt-1">
-          <p className="text-[14px] leading-[1.45] text-ink-2">{m.briefingLocked}</p>
+          <p className="text-14 leading-[1.45] text-ink-2">{m.briefingLocked}</p>
           <button
             type="button"
             onClick={onSignIn}
-            className="mt-1 -ml-1 flex min-h-8 items-center rounded-lg px-1 text-left text-[13px] font-semibold text-accent"
+            className="mt-1 -ml-1 flex min-h-8 items-center rounded-lg px-1 text-left text-13 font-semibold text-accent"
           >
             {m.signInToPlanTomorrow}
           </button>
@@ -127,7 +127,7 @@ export default function DailyBriefing({
               <li
                 key={id}
                 data-line={id}
-                className="flex items-start gap-2.5 text-[14px] leading-[1.4] text-ink-2"
+                className="flex items-start gap-2.5 max-[11rem]:flex-col max-[11rem]:gap-0.5 text-14 leading-[1.4] text-ink-2"
               >
                 <Icon
                   size={17}
@@ -153,7 +153,7 @@ export default function DailyBriefing({
       )}
       {folded && shareButton && <div className="mt-1.5 -ml-1.5 flex">{shareButton}</div>}
       {status.message && (
-        <p role="status" className="mt-2 text-[12px] text-accent">
+        <p role="status" className="mt-2 text-12 text-accent">
           {status.message}
         </p>
       )}

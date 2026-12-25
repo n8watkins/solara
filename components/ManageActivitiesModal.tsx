@@ -51,11 +51,11 @@ export default function ManageActivitiesModal({
     >
       {activities.length === 0 ? (
         <div className="px-4 py-8 text-center">
-          <p aria-hidden="true" className="mb-2.5 text-[32px]">
+          <p aria-hidden="true" className="mb-2.5 text-32">
             🏃
           </p>
-          <h3 className="mb-1.5 text-[16px] font-bold text-ink">{m.noActivitiesYet}</h3>
-          <p className="mb-[18px] text-[13px] leading-normal text-ink-3">{m.addFirst}</p>
+          <h3 className="mb-1.5 text-16 font-bold text-ink">{m.noActivitiesYet}</h3>
+          <p className="mb-[18px] text-13 leading-normal text-ink-3">{m.addFirst}</p>
           <button type="button" className="btn btn-primary" onClick={onAddActivity}>
             {m.addActivityPlus}
           </button>
@@ -63,7 +63,7 @@ export default function ManageActivitiesModal({
       ) : (
         <>
           {limitNote && (
-            <p className="mb-2.5 rounded-[10px] bg-surface-metric px-3.5 py-2.5 text-[12px] leading-normal text-ink-2">
+            <p className="mb-2.5 rounded-[10px] bg-surface-metric px-3.5 py-2.5 text-12 leading-normal text-ink-2">
               {limitNote}
             </p>
           )}
@@ -73,12 +73,12 @@ export default function ManageActivitiesModal({
                 key={activity.id}
                 className="flex flex-wrap items-center gap-3 rounded-[14px] border-[0.5px] border-line-strong bg-surface-card px-3.5 py-3"
               >
-                <span aria-hidden="true" className="text-[24px]">
+                <span aria-hidden="true" className="text-24">
                   {activity.icon}
                 </span>
                 <div className="min-w-[170px] flex-1">
-                  <h3 className="text-[14px] font-bold text-ink">{activity.name}</h3>
-                  <p className="mt-[3px] text-[12px] text-ink-3">
+                  <h3 className="text-14 font-bold text-ink">{activity.name}</h3>
+                  <p className="mt-[3px] text-12 text-ink-3">
                     {formatActivityDuration(activity.durationMins)} ·{' '}
                     {activity.sunscreen ? m.spf30 : m.noSpf} · {m.uvLimit(effectiveMaxUV(activity))}
                   </p>
@@ -87,7 +87,7 @@ export default function ManageActivitiesModal({
                   <button
                     type="button"
                     aria-label={m.editNamed(activity.name)}
-                    className="btn btn-primary text-[12px]"
+                    className="btn btn-primary text-12"
                     onClick={() => onEditActivity(activity)}
                   >
                     {m.edit}
@@ -96,7 +96,7 @@ export default function ManageActivitiesModal({
                     <button
                       type="button"
                       aria-label={m.duplicateNamed(activity.name)}
-                      className="btn text-[12px]"
+                      className="btn text-12"
                       onClick={() =>
                         onActivitiesChange([...activities, duplicateActivity(activity, Date.now())])
                       }
@@ -107,7 +107,7 @@ export default function ManageActivitiesModal({
                   <button
                     type="button"
                     aria-label={m.removeNamed(activity.name)}
-                    className="btn border-danger/30 text-[12px] text-danger"
+                    className="btn border-danger/30 text-12 text-danger"
                     onClick={() => onActivitiesChange(removeActivity(activities, activity.id))}
                   >
                     {m.remove}

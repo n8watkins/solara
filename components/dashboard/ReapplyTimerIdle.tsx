@@ -35,13 +35,13 @@ export default function ReapplyTimerIdle({
         <Droplets size={20} aria-hidden="true" className="shrink-0 text-accent" />
         <div className="min-w-0 flex-1">
           {placeholder ? (
-            <p className="text-[13px] leading-[1.2] font-bold">{m.sunscreenTimer}</p>
+            <p className="text-13 leading-[1.2] font-bold">{m.sunscreenTimer}</p>
           ) : (
-            <h2 id={titleId} className="text-[13px] leading-[1.2] font-bold text-ink">
+            <h2 id={titleId} className="text-13 leading-[1.2] font-bold text-ink">
               {m.sunscreenTimer}
             </h2>
           )}
-          <p className="mt-0.5 text-[12px] leading-[1.35] text-ink-3">
+          <p className="mt-0.5 text-12 leading-[1.35] text-ink-3">
             {m.headingOut(formatDuration(REAPPLY_MINUTES.standard))}
           </p>
         </div>
@@ -50,7 +50,7 @@ export default function ReapplyTimerIdle({
       <div className="pl-8">
         {guide ?? (
           // As SunscreenGuide's closed <details> and its <summary>.
-          <div className="text-[12px] leading-[1.45]">
+          <div className="text-12 leading-[1.45]">
             <span className="inline-flex items-center gap-1 font-semibold">
               {m.howMuchSunscreen}
               <ChevronDown size={14} aria-hidden="true" />

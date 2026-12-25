@@ -32,22 +32,22 @@ export default function CityIndexView({ locale }: { locale: Locale }) {
   )
   return (
     <CityShell path="/uv/" locale={locale}>
-      <p className="text-[13px] font-semibold tracking-[0.06em] text-accent uppercase">
+      <p className="text-13 font-semibold tracking-[0.06em] text-accent uppercase">
         {t.indexEyebrow}
       </p>
-      <h1 className="mt-2 text-[clamp(30px,6vw,44px)] leading-[1.08] font-[750] tracking-[-0.02em] text-ink">
+      <h1 className="mt-2 text-[clamp(min(1.875rem,12vw),6vw,2.75rem)] leading-[1.08] font-[750] tracking-[-0.02em] text-ink">
         {t.uvByCity}
       </h1>
-      <p className="mt-4 max-w-[620px] text-[16px] leading-[1.6] text-ink-2">{t.indexIntro}</p>
+      <p className="mt-4 max-w-[38.75rem] text-16 leading-[1.6] text-ink-2">{t.indexIntro}</p>
       <div className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2">
         {countries.map(({ country, cities }, i) => (
           <section key={country} aria-labelledby={`country-${i}`}>
-            <h2 id={`country-${i}`} className="text-[17px] font-bold text-ink">
+            <h2 id={`country-${i}`} className="text-17 font-bold text-ink">
               {country}
             </h2>
             <ul className="mt-2.5 grid gap-1.5">
               {cities.map(city => (
-                <li key={city.slug} className="text-[15px] leading-[1.5]">
+                <li key={city.slug} className="text-15 leading-[1.5]">
                   <a
                     href={localePath(cityPath(city.slug), locale)}
                     className="font-semibold text-accent"

@@ -106,7 +106,7 @@ function ProAlertsOffer({
       <div className="flex items-start justify-between gap-3.5">
         <SettingsTitle>{m.alertsTitle}</SettingsTitle>
         {!included && !store && (
-          <span className="text-[11px] font-bold tracking-[0.05em] whitespace-nowrap text-accent uppercase">
+          <span className="text-11 font-bold tracking-[0.05em] whitespace-nowrap text-accent uppercase">
             Pro
           </span>
         )}
@@ -118,7 +118,7 @@ function ProAlertsOffer({
       {!included && onSeePlans && (
         <button
           type="button"
-          className="btn btn-primary mt-1.5 self-start text-[12px] whitespace-nowrap"
+          className="btn btn-primary mt-1.5 self-start text-12 whitespace-nowrap"
           onClick={onSeePlans}
         >
           {waitlisted ? m.onWaitlist : m.seeProPlans}
@@ -248,7 +248,7 @@ function QuietHoursField({
           onChange={event =>
             onChange({ quietHours: { ...draft.quietHours, from: Number(event.target.value) } })
           }
-          className="w-24 text-[14px] max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
+          className="w-[6rem] text-14 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
         >
           {DAY_HOURS.map(hour => (
             <option key={hour} value={hour}>
@@ -256,7 +256,7 @@ function QuietHoursField({
             </option>
           ))}
         </select>
-        <span className="text-[13px] text-ink-3" aria-hidden="true">
+        <span className="text-13 text-ink-3" aria-hidden="true">
           {m.quietTo}
         </span>
         <select
@@ -265,7 +265,7 @@ function QuietHoursField({
           onChange={event =>
             onChange({ quietHours: { ...draft.quietHours, to: Number(event.target.value) } })
           }
-          className="w-24 text-[14px] max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
+          className="w-[6rem] text-14 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
         >
           {DAY_HOURS.map(hour => (
             <option key={hour} value={hour}>
@@ -367,7 +367,7 @@ function DeviceRow({ user }: { user?: User | null }) {
   if (status === 'enabled') {
     body = (
       <>
-        <p className="text-[13px] font-semibold text-accent">{m.onForDevice}</p>
+        <p className="text-13 font-semibold text-accent">{m.onForDevice}</p>
         <button
           type="button"
           className="btn self-start"

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { timeRange } from '@/lib/time'
-import type { Block } from '@/lib/calendar-grid'
+import { rem, type Block } from '@/lib/calendar-grid'
 import type { ChipVariant } from '@/lib/calendar-layout'
 import type { ScheduledActivity, ScheduledSpan } from '@/lib/scheduled'
 import type { UnitFormatters } from '@/lib/units'
@@ -51,8 +51,8 @@ export default function CalendarScheduledBlock({
       title={m.scheduledTitle(act.name, timeRange(fmt.time(span.from), fmt.time(span.to)))}
       onClick={onOpen}
       style={{
-        top: block.top,
-        height: block.height,
+        top: rem(block.top),
+        height: rem(block.height),
         background: color,
         boxShadow: expanded
           ? `inset 0 0 0 2px #fff, 0 0 0 2px ${color}, 0 3px 8px rgba(0,0,0,0.3)`

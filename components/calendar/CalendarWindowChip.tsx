@@ -3,18 +3,19 @@ import { timeRange } from '@/lib/time'
 import { formatUV } from '@solara/core'
 import clsx from 'clsx'
 import type { SafeWindow } from '@/lib/calendar'
-import type { Block } from '@/lib/calendar-grid'
+import { rem, type Block } from '@/lib/calendar-grid'
 import type { ChipVariant } from '@/lib/calendar-layout'
 import type { UnitFormatters } from '@/lib/units'
 import type { Activity } from '@/lib/types'
 import m from '@/messages/calendar'
 
 /** One line of chip text, cut with an ellipsis when it does not fit. */
-const chipLine = 'block max-w-full truncate leading-[13px]'
+const chipLine =
+  'block max-w-full overflow-hidden text-ellipsis [white-space:nowrap] leading-[0.8125rem]'
 /** The chip's title line. */
-export const chipTitle = `${chipLine} text-[11px]`
+export const chipTitle = `${chipLine} text-11`
 /** A time line under the chip title. */
-export const chipTime = `${chipLine} text-[10.5px] font-medium tabular-nums`
+export const chipTime = `${chipLine} text-[0.65625rem] font-medium tabular-nums`
 
 /** Shared by window chips and scheduled blocks: hover brightening and a focus ring. */
 export const chipBase =
@@ -75,8 +76,8 @@ export default function CalendarWindowChip({
       title={`${act.name} · ${timeRange(fmt.time(win.from), fmt.time(win.to))}`}
       onClick={onToggle}
       style={{
-        top: block.top,
-        height: block.height,
+        top: rem(block.top),
+        height: rem(block.height),
         background: soft ? `${color}2e` : color,
         boxShadow: soft
           ? `inset 0 0 0 1px ${color}${selected ? '' : '99'}`
@@ -144,7 +145,10 @@ function ChipLabel({
   const label = variant === 'compact' ? fmt.compactHour : fmt.time
   return (
     <>
-      <span aria-hidden="true" className="block max-w-full truncate text-[12px] leading-[14px]">
+      <span
+        aria-hidden="true"
+        className="block max-w-full overflow-hidden text-12 [white-space:nowrap] leading-[0.875rem]"
+      >
         {act.icon}
       </span>
       {lines >= 2 && (

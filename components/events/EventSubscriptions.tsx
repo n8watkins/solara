@@ -67,7 +67,7 @@ interface Props {
 
 type Busy = { kind: 'add' } | { kind: 'refresh' | 'remove'; id: string } | null
 
-const SMALL_BUTTON = 'btn px-2.5 py-[5px] text-[12px]'
+const SMALL_BUTTON = 'btn px-2.5 py-[5px] text-12'
 
 export default function EventSubscriptions({
   uid,
@@ -167,14 +167,14 @@ export default function EventSubscriptions({
   return (
     <div className="mt-4 border-t-[0.5px] border-line pt-3.5" data-testid="event-subscriptions">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[14px] font-semibold text-ink">{m.linkedCalendars}</h3>
+        <h3 className="text-14 font-semibold text-ink">{m.linkedCalendars}</h3>
         {!pro ? (
-          <span className="text-[11px] font-bold tracking-[0.05em] whitespace-nowrap text-accent uppercase">
+          <span className="text-11 font-bold tracking-[0.05em] whitespace-nowrap text-accent uppercase">
             {m.pro}
           </span>
         ) : (
           items !== null && (
-            <span className="text-[12px] text-ink-3 tabular-nums">
+            <span className="text-12 text-ink-3 tabular-nums">
               {m.countOf(count, SUBSCRIPTION_CAP)}
             </span>
           )
@@ -182,7 +182,7 @@ export default function EventSubscriptions({
       </div>
       {!pro ? (
         <div data-testid="event-subscriptions-offer">
-          <p className="mt-1 text-[12px] leading-normal text-ink-2">
+          <p className="mt-1 text-12 leading-normal text-ink-2">
             {count > 0
               ? m.stoppedRefreshing
               : onUpgrade
@@ -190,19 +190,19 @@ export default function EventSubscriptions({
                 : m.paste(REFRESH_HOURS)}
           </p>
           {onUpgrade && (
-            <button type="button" className="btn mt-2 text-[12px]" onClick={onUpgrade}>
+            <button type="button" className="btn mt-2 text-12" onClick={onUpgrade}>
               {m.seePro}
             </button>
           )}
         </div>
       ) : (
         <>
-          <p id={hintId} className="mt-1 text-[12px] leading-normal text-ink-3">
+          <p id={hintId} className="mt-1 text-12 leading-normal text-ink-3">
             {m.pasteHint(REFRESH_HOURS)}
           </p>
           <button
             type="button"
-            className="mt-1 inline-flex min-h-6 items-center gap-1 text-[12px] font-semibold text-accent underline-offset-2 hover:underline"
+            className="mt-1 inline-flex min-h-6 items-center gap-1 text-12 font-semibold text-accent underline-offset-2 hover:underline"
             aria-expanded={guideOpen}
             aria-controls={guideId}
             onClick={() => setGuideOpen(!guideOpen)}
@@ -239,7 +239,7 @@ export default function EventSubscriptions({
               spellCheck={false}
               placeholder="https://… or webcal://…"
               aria-describedby={`${hintId} ${refusalShown ? statusId : linkHintId}`}
-              className="min-w-0 flex-1 py-2 text-[13px]"
+              className="min-w-0 flex-1 py-2 text-13"
               value={url}
               disabled={full || busy !== null}
               onChange={event => {
@@ -252,7 +252,7 @@ export default function EventSubscriptions({
               type="submit"
               // Disabled, it is an outline button: a faded filled one reads as active. A link
               // that cannot be a calendar keeps it clickable (it explains why) but not inviting.
-              className={`btn shrink-0 justify-center px-3.5 py-2 text-[13px] ${
+              className={`btn shrink-0 justify-center px-3.5 py-2 text-13 ${
                 full || busy !== null || !url.trim() || calendarLinkRefused(recognised)
                   ? ''
                   : 'btn-primary'
@@ -268,7 +268,7 @@ export default function EventSubscriptions({
             id={linkHintId}
             aria-live="polite"
             data-testid="calendar-link-hint"
-            className={`flex gap-1.5 text-[12px] leading-normal ${
+            className={`flex gap-1.5 text-12 leading-normal ${
               shownHint ? 'mt-1.5' : 'hidden'
             } ${shownHint?.tone === 'warning' ? 'text-notice-ink' : 'text-ink-2'}`}
           >
@@ -283,9 +283,7 @@ export default function EventSubscriptions({
         </>
       )}
       {pro && full && (
-        <p className="mt-2 text-[12px] leading-normal text-ink-2">
-          {m.capReached(SUBSCRIPTION_CAP)}
-        </p>
+        <p className="mt-2 text-12 leading-normal text-ink-2">{m.capReached(SUBSCRIPTION_CAP)}</p>
       )}
 
       {(status || loadError) && (
@@ -293,7 +291,7 @@ export default function EventSubscriptions({
           id={statusId}
           role={status?.error || (!status && loadError) ? 'alert' : 'status'}
           data-testid="event-subscriptions-status"
-          className={`mt-2.5 rounded-[10px] px-3 py-2 text-[13px] leading-normal ${
+          className={`mt-2.5 rounded-[10px] px-3 py-2 text-13 leading-normal ${
             status?.error || (!status && loadError)
               ? 'bg-danger/8 text-danger'
               : 'bg-brand/8 text-ink-2'
@@ -327,29 +325,27 @@ export default function EventSubscriptions({
                     <div className="min-w-0 flex-1">
                       <p
                         id={titleId}
-                        className="text-[13px] leading-snug font-semibold break-words text-ink"
+                        className="text-13 leading-snug font-semibold break-words text-ink"
                       >
                         {view.title}
                       </p>
-                      <p className="mt-0.5 text-[12px] leading-normal break-words text-ink-3">
+                      <p className="mt-0.5 text-12 leading-normal break-words text-ink-3">
                         {view.meta}
                       </p>
                       {/* Without Pro the offer above says why nothing refreshes, so a
                           row's own retry wording would contradict it. */}
                       {pro && view.problem && (
-                        <p className="mt-1 text-[12px] leading-normal text-danger">
-                          {view.problem}
-                        </p>
+                        <p className="mt-1 text-12 leading-normal text-danger">{view.problem}</p>
                       )}
                       {view.refused && (
-                        <p className="mt-1 text-[12px] leading-normal text-ink-2">{view.refused}</p>
+                        <p className="mt-1 text-12 leading-normal text-ink-2">{view.refused}</p>
                       )}
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     {confirming === item.id ? (
                       <>
-                        <span className="mr-auto text-[12px] text-ink-2">{m.removeConfirm}</span>
+                        <span className="mr-auto text-12 text-ink-2">{m.removeConfirm}</span>
                         <button
                           type="button"
                           className={`${SMALL_BUTTON} text-danger`}
@@ -421,7 +417,7 @@ export default function EventSubscriptions({
       )}
 
       {(pro || count > 0) && (
-        <p className="mt-2.5 text-[11px] leading-normal text-ink-3">{m.linkPrivate}</p>
+        <p className="mt-2.5 text-11 leading-normal text-ink-3">{m.linkPrivate}</p>
       )}
     </div>
   )

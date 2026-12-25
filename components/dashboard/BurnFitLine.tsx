@@ -31,7 +31,7 @@ export default function BurnFitLine({
     <p
       data-testid="burn-fit"
       data-verdict={fit.verdict}
-      className={`flex items-start gap-1.5 text-[12px] leading-[1.4] font-medium ${text} ${className}`}
+      className={`flex items-start gap-1.5 text-12 leading-[1.4] font-medium ${text} ${className}`}
     >
       <Icon size={14} aria-hidden="true" className={`mt-px shrink-0 ${icon}`} />
       {/* A time range ("5pm–5:45pm") never breaks at its dash. */}

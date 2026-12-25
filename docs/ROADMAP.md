@@ -1057,6 +1057,21 @@ The design is built in the real app and shown only at unlisted addresses, so the
 - Next: when the owner approves, the new parts replace the old ones and the switch goes away; if not, all of it is removed.
 - Tests: `lib/right-now.test.ts`, `lib/preview-switch.test.ts` and `tests/e2e/preview.spec.ts`.
 
+### 62. Text that follows the person's font size (TEXTSIZE, built)
+
+A UX audit found that Solara ignored the font size a person sets in their browser or phone, because its text sizes were written in px, and that the hour chips collided when text was enlarged.
+
+**Status:** built 2026-12-24.
+
+- *Sizes in rem:* every text size and line height, in the app and on the static pages, is in rem.
+  `text-13` and its siblings (`app/globals.css`) are named by their px at the default size, where every screen looks as it did.
+- *What grows with it:* boxes that hold text, column widths, the hour chips, the calendar's rows, lanes and gutter (`hooks/useTextScale.ts`), and the widths at which layouts change.
+  Padding, gaps and icons stay in px, which leaves a phone's width to the words.
+- *Enlarged text on a phone* (`tight:`, a screen narrower than 19.9 rem, which no screen from 320 px up is at the default size): pairs and tables stack, rows wrap, shortened lines show in full, and a dialog scrolls as a whole.
+- *Phones:* Chrome on Android applies the phone's text size only to a page that asks with `<meta name="text-scale" content="scale">`, which every page now has.
+- Known limits: the sun path's two labels stop growing at 12 and 15 px, because the drawing keeps its height; the phone picture on the landing page is an image; Safari on iPhone has its own page zoom but does not pass the system text size to 1rem.
+- Tests: `tests/text-size.test.ts` refuses px text sizes, and `tests/harness/large-text.spec.ts` opens the main screens at 200% at 320, 390 and 1280 px and looks for text or controls that overlap, are cut off, break inside a word or scroll sideways.
+
 ## Decisions
 
 Agents never make owner decisions; they follow the recorded decision or the default.
