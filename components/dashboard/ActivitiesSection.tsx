@@ -1,7 +1,7 @@
 import { planningFor } from '@solara/core/planning-for'
 import type { BodyArea } from '@solara/core/sunscreen'
 import { useState } from 'react'
-import type { Activity, UserPreferences, WeatherResponse } from '@/lib/types'
+import type { Activity, HourlyForecast, UserPreferences, WeatherResponse } from '@/lib/types'
 import type { DashboardAccess } from '@/lib/dashboard-view'
 import type { ActivityDayPlan } from '@solara/core/next-slot'
 import type { BusyInterval, SlotRecommendation } from '@solara/core/scheduler'
@@ -36,6 +36,7 @@ export default function ActivitiesSection({
   weather,
   access,
   plans,
+  hourly,
   isToday,
   dateStr,
   dateLabel,
@@ -52,8 +53,9 @@ export default function ActivitiesSection({
   prefs: UserPreferences
   weather: WeatherResponse
   access: DashboardAccess
-  /** One plan per activity for the selected day. */
+  /** One plan per activity for the selected day, and the hours they were made with. */
   plans: ActivityDayPlan[]
+  hourly: HourlyForecast[]
   isToday: boolean
   /** The selected day, YYYY-MM-DD in the forecast's zone. */
   dateStr: string
@@ -143,6 +145,8 @@ export default function ActivitiesSection({
       {hasActivities ? (
         <ActivityCards
           plans={plans}
+          hourly={hourly}
+          skinType={skinType}
           isToday={isToday}
           dateStr={dateStr}
           timeZone={weather.timezone}

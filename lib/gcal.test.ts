@@ -135,19 +135,53 @@ const dayAt = (uv: number, skinType: SkinType = 'medium') => ({
 })
 
 describe('buildEventDescription', () => {
-  it('explains the pick, flexibility, peak, and protection', () => {
+  it('explains the pick, peak, protection and flexibility', () => {
     const d = buildEventDescription(rec, run, { ...dayAt(2), peakUV: 7.8, peakHour: 15 })
     expect(d).toContain('Recommended for 5pm: earliest free spot in your afternoon window.')
-    expect(d).toContain('Flexible: start anytime 5pm–8pm within the estimated lower-UV window.')
     expect(d).toContain('Peak UV 7.8 around 3pm.')
-    expect(d).toMatch(/Fits without sunscreen: you'd burn in about 2\sh 5\smin\./)
+    expect(d).toMatch(
+      /Fits without sunscreen: you'd burn in about 2\sh 5\smin\.\nFlexible: any start from 5pm to 8pm needs no more protection than this\. At another time you may need more\.\n/,
+    )
     expect(d).toContain('Forecast-based estimate only.')
     expect(d).toContain('Planned by Solara')
   })
 
-  it('omits the flexibility line when there is no wiggle room', () => {
+  it('names its own start when there is no wiggle room', () => {
     const tight = { ...rec, earliestStart: 17, latestStart: 17 }
-    expect(buildEventDescription(tight, run, dayAt(2))).not.toContain('Flexible')
+    const d = buildEventDescription(tight, run, dayAt(2))
+    expect(d).not.toContain('Flexible')
+    expect(d).toContain('This is for a start at 5pm. At another time you may need more protection.')
+  })
+
+  it('offers no start that needs more protection than the event says', () => {
+    // A plan with sunscreen allows up to UV 10, so its window starts hours before the slot
+    // recommended in it. The event once offered 4pm (UV 8) beside "Fits without sunscreen",
+    // which was true at 7pm only.
+    const day = (uvs: Record<number, number>) => ({
+      hourly: Object.entries(uvs).map(([hour, uv]) => ({
+        hour: Number(hour),
+        uv,
+        tempC: 21,
+        condition: 'Clear',
+      })),
+      skinType: 'fair' as const,
+    })
+    const tennis = { ...run, sunscreen: true, maxUV: 10 }
+    const evening = day({ 16: 8, 17: 5.7, 18: 3.3, 19: 1.3 })
+    const at = (start: number) => ({
+      ...rec,
+      start,
+      end: start + 1,
+      earliestStart: 16,
+      latestStart: 19,
+    })
+    const late = buildEventDescription(at(19), tennis, evening)
+    expect(late).toContain('Fits without sunscreen')
+    expect(late).toContain('This is for a start at 7pm.')
+    expect(late).not.toMatch(/Flexible|4pm/)
+    // From the highest hour on, every later start is as good or better.
+    const early = buildEventDescription(at(16), tennis, evening)
+    expect(early).toContain('any start from 4pm to 7pm needs no more protection than this.')
   })
 
   it('omits the peak line when not provided', () => {
@@ -181,9 +215,11 @@ describe('buildEventDescription', () => {
       buildEventDescription(rec, run, { ...dayAt(3.4, 'fair'), peakUV: 7.8, peakHour: 13 }),
     ).split('\n')
     expect(lines[0]).toMatch(/^Recomendado para las 5\sp\.m\.: /)
-    expect(lines[1]).toMatch(/entre las 5\sp\.m\. y las 8\sp\.m\., dentro del horario/)
-    expect(lines[2]).toMatch(/^UV máximo de 7\.8 hacia la 1\sp\.m\.$/)
-    expect(lines[3]).toMatch(/^Hazlo con FPS\s50\+: sin él te quemarías en unos \d+\smin\.$/)
+    expect(lines[1]).toMatch(/^UV máximo de 7\.8 hacia la 1\sp\.m\.$/)
+    expect(lines[2]).toMatch(/^Hazlo con FPS\s50\+: sin él te quemarías en unos \d+\smin\.$/)
+    expect(lines[3]).toMatch(
+      /^Flexible: si empiezas entre las 5\sp\.m\. y las 8\sp\.m\. no necesitas más protección que esta\. A otra hora puedes necesitar más\.$/,
+    )
   })
 })
 

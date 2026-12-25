@@ -7,6 +7,7 @@ import { gcalWindowLink } from '@/lib/calendar'
 import { durationText, windowSlot } from '@/lib/calendar-grid'
 import { buildEventDescription } from '@/lib/event-description'
 import { useScheduled } from '@/lib/scheduled-context'
+import { slotAdvice } from '@/lib/slot-advice'
 import { buildActivityShareText, buildActivityShareUrl, shareOrCopy } from '@/lib/share'
 import { useUnits } from '@/lib/use-units'
 import type { SkinType, UserPreferences } from '@/lib/types'
@@ -52,10 +53,10 @@ export default function CalendarWindowSheet({
   const fmt = useUnits()
   const scheduled = useScheduled()
   const [adding, setAdding] = useState(false)
+  const slot = windowSlot(act, win, day)
 
   /** Adds the window's recommended slot to Google Calendar; it then shows as Scheduled. */
   async function schedule() {
-    const slot = windowSlot(act, win, day)
     if (!slot) return
     setAdding(true)
     try {
@@ -160,7 +161,13 @@ export default function CalendarWindowSheet({
         ) : canUseCalendar ? (
           <a
             className={`${sheetAction} btn-primary col-span-full`}
-            href={gcalWindowLink(act, win, day.dateStr, timeZone)}
+            href={gcalWindowLink(
+              act,
+              win,
+              day.dateStr,
+              timeZone,
+              slot && slotAdvice(day.hourly, act, slot.start, skinType),
+            )}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => status.flash(m.openedGoogle)}

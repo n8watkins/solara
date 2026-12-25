@@ -126,6 +126,24 @@ export function burnFit(activity: FitActivity, uv: number, skin: SkinType): Burn
   }
 }
 
+/** The sunscreen a fit asks for: its SPF, or null when the activity fits under UV 3. */
+const sunscreenFor = (fit: BurnFit) =>
+  fit.verdict === 'fits' && sunSafetyLevel(fit.uv) === 'low' ? null : fit.spf
+
+/**
+ * Whether an activity needs no more protection at one UV (`fit`) than at another (`than`):
+ * the same sunscreen as often, or none. Too long even with sunscreen, only a UV no higher
+ * will do, since every higher one calls for a shorter session.
+ */
+export function needsNoMore(fit: BurnFit, than: BurnFit): boolean {
+  return (
+    fit.uv <= than.uv ||
+    (fit.verdict !== 'too-long' &&
+      sunscreenFor(fit) === sunscreenFor(than) &&
+      fit.reapplyMins === than.reapplyMins)
+  )
+}
+
 /** One hour the fit reads: its UV, and the UV the activity's skin gets when known. */
 export interface FitHour {
   hour: number

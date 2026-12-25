@@ -16,7 +16,7 @@ import { planningHours, planningUV } from './planning-hours'
 import type { Activity } from './prefs'
 import { effectiveMaxUV, lowestUVWindow, summarizeWindow, type SkinType } from './recommendation'
 import type { Daylight } from './sun-times'
-import { bestFitIn, burnFit, peakUVIn, type BurnFit, type FitHour } from './sun-safety'
+import { bestFitIn, burnFit, needsNoMore, peakUVIn, type BurnFit, type FitHour } from './sun-safety'
 import { getActivityWindow } from './weather'
 import type { BusyInterval, SlotRecommendation } from './scheduler'
 import { recommendSlot } from './scheduler'
@@ -55,7 +55,10 @@ export interface ActivityDayPlan {
   windows: SafeActivityWindow[]
   /** The lowest-UV actionable window, or null. */
   bestWindow: SafeActivityWindow | null
-  /** The recommended slot (honoring time preference and calendar), or null. */
+  /**
+   * The recommended slot (honoring time preference and calendar), or null. Its range of
+   * starts holds only those that need no more protection than `fit` says (startsLikeSlot).
+   */
   slot: SlotRecommendation | null
   /** True when the recommended slot starts now (today only). */
   startsNow: boolean
@@ -146,6 +149,31 @@ export function slotFit(
   return burnFit(activity, peakUVIn(planned, slot.start, slot.end), skinType)
 }
 
+/**
+ * The slot's range of starts, cut to those from which the activity needs no more protection
+ * than in the slot (sun-safety.ts needsNoMore): the ones to offer beside its advice
+ * (slotFit). recommendSlot's own range is where the plan's UV limit holds, and with
+ * sunscreen that can be UV 10.
+ */
+export function startsLikeSlot(
+  hourly: HourlyForecast[],
+  activity: Activity,
+  slot: SlotRecommendation,
+  skinType: SkinType,
+): Pick<SlotRecommendation, 'earliestStart' | 'latestStart'> {
+  const planned = planningHours(hourly, activity)
+  const fitIn = (from: number, to: number) =>
+    burnFit(activity, peakUVIn(planned, from, to), skinType)
+  const inSlot = fitIn(slot.start, slot.end)
+  let { earliestStart, latestStart } = slot
+  for (const { hour } of planned) {
+    if (needsNoMore(fitIn(hour, hour + 1), inSlot)) continue
+    if (hour < slot.start) earliestStart = Math.max(earliestStart, hour + 1)
+    else latestStart = Math.min(latestStart, hour - (slot.end - slot.start))
+  }
+  return { earliestStart, latestStart }
+}
+
 /** The one recommendation for an activity on one day. */
 export function planActivityDay(
   hourly: HourlyForecast[],
@@ -161,7 +189,7 @@ export function planActivityDay(
     daylight,
   )
   const windows = actionableWindows(allWindows, hourly, activity.durationMins, nowHour)
-  const slot = recommendSlot(
+  const recommended = recommendSlot(
     windows,
     busy,
     activity.durationMins,
@@ -169,6 +197,10 @@ export function planActivityDay(
     -1,
     hourly,
   )
+  const slot = recommended && {
+    ...recommended,
+    ...startsLikeSlot(hourly, activity, recommended, skinType),
+  }
   const weather = weatherEffect(hourly, activity, skinType, slot, { nowHour, busy, daylight })
   const bestWindow = lowestUVWindow(windows)
   const planned = planningHours(hourly, activity)

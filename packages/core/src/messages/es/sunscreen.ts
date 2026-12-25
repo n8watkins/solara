@@ -1,6 +1,6 @@
 import { plural, type Translation } from '../../i18n'
 import type sunscreen from '../sunscreen'
-import { punto } from './grammar'
+import { las, punto } from './grammar'
 
 const NBSP = '\u00a0'
 
@@ -56,6 +56,10 @@ export default {
     ),
   tooLongSplit: (spf, burn) =>
     `Dura demasiado aun con FPS${NBSP}${spf}+ (te quemarías en unos ${burn}): divídelo en sesiones más cortas.`,
+  fitAtStart: start =>
+    `${punto(`Esto vale si empiezas a ${las(start)}`)} A otra hora puedes necesitar más protección.`,
+  fitAtStarts: (from, to) =>
+    `Flexible: si empiezas entre ${las(from)} y ${las(to)} no necesitas más protección que esta. A otra hora puedes necesitar más.`,
 } satisfies Translation<typeof sunscreen>
 
 export const needsReview: (keyof typeof sunscreen)[] = [
@@ -83,4 +87,6 @@ export const needsReview: (keyof typeof sunscreen)[] = [
   'fitsWithSunscreen',
   'tooLongMove',
   'tooLongSplit',
+  'fitAtStart',
+  'fitAtStarts',
 ]

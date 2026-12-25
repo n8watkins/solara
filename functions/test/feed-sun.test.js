@@ -52,7 +52,7 @@ describe('calendar feed windows', () => {
       const [event] = buildSunEvents({ ...plan, activities: [walk] }, forecast)
       assert.equal(
         event.description,
-        `Estimated lower-UV window 6:00–9:00 (avg UV 3.6). ${burnFitText(burnFit(walk, 3.6, skin))} Forecast-based estimate only. Recheck current UV and use sun protection. Planned by Solara.`,
+        `Estimated lower-UV window 6:00–9:00 (avg UV 3.6). ${burnFitText(burnFit(walk, 3.6, skin))} This is for a start at 6:00. At another time you may need more protection. Forecast-based estimate only. Recheck current UV and use sun protection. Planned by Solara.`,
       )
     }
     const [fair] = buildSunEvents({ skinType: 'very-fair', activities: [walk] }, forecast)

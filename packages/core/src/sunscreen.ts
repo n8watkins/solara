@@ -195,3 +195,12 @@ export function burnFitText(fit: BurnFit, moveTo: string | null = null): string 
         : m.tooLongSplit(fit.spf, burn(fit.protectedMins))
   }
 }
+
+/**
+ * The sentence after a fit that is read without its card (a calendar event, the feed, a
+ * Google Calendar link): which start it is for, since the event can be moved. `latest` is
+ * the last start it holds for, when `start` is not the only one.
+ */
+export function fitStartText(start: string, latest: string | null = null): string {
+  return latest === null ? m.fitAtStart(start) : m.fitAtStarts(start, latest)
+}

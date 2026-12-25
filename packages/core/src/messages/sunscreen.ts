@@ -23,8 +23,8 @@ export default defineMessages('sunscreen', {
   /** Joins the parts on a card's row: "face, arms, legs". */
   amountShortList: (areas: string[]) => areas.join(', '),
   teaspoonRule: `About 1 teaspoon (5${NBSP}mL) for each part: face, neck and ears; each arm; each leg; the front of your body; the back of your body.`,
-  // The reading is the clear sky's where the forecast has it, which can be above the peak
-  // shown elsewhere, so the sentence says so; without it the reading is the forecast's own.
+  // The reading can be the clear sky's, above the peak shown elsewhere, and the sentence then
+  // says so. Without the clear sky it is the forecast's own (lib/sunscreen-guide.ts decides).
   spfLowUv: (reading: string, from: number, clearSky: boolean) =>
     `${clearSky ? 'Even under a clear sky, ' : ''}UV peaks at ${reading} today: most people need no sunscreen below UV ${from}.`,
   spfVeryHigh: (reading: string, clearSky: boolean) =>
@@ -57,4 +57,10 @@ export default defineMessages('sunscreen', {
     `Too long even with SPF${NBSP}${spf}+ (you'd burn in about ${burn}): split it, or move it to ${range}${range.endsWith('.') ? '' : '.'}`,
   tooLongSplit: (spf: number, burn: string) =>
     `Too long even with SPF${NBSP}${spf}+ (you'd burn in about ${burn}): split it into shorter sessions.`,
+  // After a fit that is read without its card (a calendar event, the feed, a Google
+  // Calendar link): the event can be moved, and the fit is for its own start.
+  fitAtStart: (start: string) =>
+    `This is for a start at ${start}. At another time you may need more protection.`,
+  fitAtStarts: (from: string, to: string) =>
+    `Flexible: any start from ${from} to ${to} needs no more protection than this. At another time you may need more.`,
 })

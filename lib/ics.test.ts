@@ -108,7 +108,9 @@ describe('recToIcsEvent', () => {
     const e = recToIcsEvent(activity, '2026-05-30', rec, { hourly, skinType: 'medium' })
     expect(e.uid).toBe('2026-05-30-run-1020@solara') // 17 * 60
     expect(e.summary).toBe('🏃 Running: lower-UV window')
-    expect(e.description).toContain('Flexible')
+    expect(e.description).toContain(
+      'Flexible: any start from 5pm to 7pm needs no more protection than this.',
+    )
     expect(e.start).toBe(17)
   })
 })

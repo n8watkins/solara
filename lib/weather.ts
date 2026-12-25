@@ -49,7 +49,8 @@ export function gcalTimestamp(epochMs: number): string {
 /**
  * A Google Calendar "add event" link for a slot on `dateStr`, starting at the
  * fractional hour `window.from` in the forecast location's `timeZone`, so the event
- * lands at the right moment whatever zone the device is in.
+ * lands at the right moment whatever zone the device is in. `advice` is what the
+ * activity's card says for that start (lib/slot-advice.ts).
  */
 export function gcalLink(
   activityName: string,
@@ -57,12 +58,13 @@ export function gcalLink(
   durationMins: number,
   dateStr: string,
   timeZone: string,
+  advice: string,
 ): string {
   const start = zonedInstant(dateStr, window.from, timeZone)
   const end = start + Math.round(durationMins) * 60_000
   // The calendar title's words (as windowEventTitle in @solara/core/ics), read from the
   // catalogue so the first load does not carry the .ics writer for one sentence.
   const title = encodeURIComponent(coreText.windowEventTitle(activityName))
-  const details = encodeURIComponent(m.eventLinkDetails)
+  const details = encodeURIComponent(`${advice}\n${m.eventLinkDetails}`)
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${gcalTimestamp(start)}/${gcalTimestamp(end)}&details=${details}`
 }

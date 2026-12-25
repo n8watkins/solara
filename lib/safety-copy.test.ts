@@ -40,7 +40,8 @@ describe('health-adjacent recommendation copy', () => {
   })
 
   it('qualifies Google Calendar links and includes a medical disclaimer', () => {
-    const link = new URL(gcalWindowLink(activity, window, '2026-05-29', 'America/Los_Angeles'))
+    const zone = 'America/Los_Angeles'
+    const link = new URL(gcalWindowLink(activity, window, '2026-05-29', zone, null))
     expect(link.searchParams.get('text')).toBe('Running: lower-UV window')
     const details = link.searchParams.get('details') || ''
     expect(details).toContain('Estimated lower-UV window')
@@ -61,5 +62,9 @@ describe('health-adjacent recommendation copy', () => {
     expect(event.summary).toBe('🏃 Running: lower-UV window')
     expect(event.description).toContain('Estimated lower-UV window')
     expect(event.description).toContain('Recheck current UV and use sun protection.')
+    // The window it names is longer than the start its advice is for.
+    expect(event.description).toMatch(
+      /window 7:00–9:00 .*you'd burn in about .*\. This is for a start at 7:00\. At another time you may need more protection\. Forecast-based/,
+    )
   })
 })

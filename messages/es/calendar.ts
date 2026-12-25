@@ -105,8 +105,6 @@ export default {
   feedCreateFailed: 'No se pudo crear un enlace del feed. Vuelve a intentarlo en un rato.',
   feedTurnOffFailed: 'No se pudo desactivar el feed. Vuelve a intentarlo en un rato.',
   eventRecommended: (time, reason) => `Recomendado para ${las(time)}: ${reason}.`,
-  eventFlexible: (from, to) =>
-    `Flexible: empieza cuando quieras entre ${las(from)} y ${las(to)}, dentro del horario estimado de UV más bajo.`,
   eventPeak: (uv, time) => punto(`UV máximo de ${uv} hacia ${las(time)}`),
   eventCaveat:
     'Solo es una estimación basada en el pronóstico. Vuelve a revisar el UV actual y protégete del sol.',

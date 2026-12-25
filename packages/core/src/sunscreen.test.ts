@@ -11,6 +11,7 @@ import {
   spfAdviceText,
   spfRuleText,
   burnFitText,
+  fitStartText,
   sunGearRule,
   sunGearText,
   sunscreenAmount,
@@ -140,6 +141,31 @@ describe('reapplyRule', () => {
 })
 
 // ROADMAP item 56: the activity card's fit line and what else to wear by UV level.
+describe('fitStartText', () => {
+  it('names the start a fit is for, or the starts, in both languages', async () => {
+    expect(fitStartText('7pm')).toBe(
+      'This is for a start at 7pm. At another time you may need more protection.',
+    )
+    expect(fitStartText('4pm', '7pm')).toBe(
+      'Flexible: any start from 4pm to 7pm needs no more protection than this. At another time you may need more.',
+    )
+    const { withLocale } = await import('./i18n')
+    const { default: sunscreenEs } = await import('./messages/es/sunscreen')
+    const { default: coreEs } = await import('./messages/es/core')
+    const lines = withLocale('es', { sunscreen: sunscreenEs, core: coreEs }, () => [
+      fitStartText('1\u00a0p.m.'),
+      fitStartText('5:45'),
+      fitStartText('11\u00a0a.m.', '1\u00a0p.m.'),
+    ])
+    // "p.m." already ends the sentence, and one o'clock is singular.
+    expect(lines).toEqual([
+      'Esto vale si empiezas a la 1\u00a0p.m. A otra hora puedes necesitar más protección.',
+      'Esto vale si empiezas a las 5:45. A otra hora puedes necesitar más protección.',
+      'Flexible: si empiezas entre las 11\u00a0a.m. y la 1\u00a0p.m. no necesitas más protección que esta. A otra hora puedes necesitar más.',
+    ])
+  })
+})
+
 describe('burnFitText', () => {
   const run = { id: 'run', durationMins: 45 }
   it('says plainly whether it fits unprotected, and what makes it fit', () => {

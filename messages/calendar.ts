@@ -104,8 +104,6 @@ export default defineMessages('calendar', {
   feedCreateFailed: 'Could not create a feed link. Try again shortly.',
   feedTurnOffFailed: 'Could not turn off the feed. Try again shortly.',
   eventRecommended: (time: string, reason: string) => `Recommended for ${time}: ${reason}.`,
-  eventFlexible: (from: string, to: string) =>
-    `Flexible: start anytime ${from}–${to} within the estimated lower-UV window.`,
   eventPeak: (uv: string, time: string) => `Peak UV ${uv} around ${time}.`,
   eventCaveat: 'Forecast-based estimate only. Recheck current UV and use sun protection.',
   eventPlannedBy: 'Planned by Solara ☀️',

@@ -433,6 +433,7 @@ function DashboardView({
             weather={weather}
             access={access}
             plans={dayPlans}
+            hourly={hourly}
             isToday={isToday}
             dateStr={activeDateStr}
             dateLabel={dateLabel}

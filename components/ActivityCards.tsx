@@ -1,5 +1,13 @@
 'use client'
-import type { Activity, SafeActivityWindow, TierLevel, Location } from '@/lib/types'
+import type {
+  Activity,
+  HourlyForecast,
+  Location,
+  SafeActivityWindow,
+  SkinType,
+  TierLevel,
+} from '@/lib/types'
+import { slotAdvice } from '@/lib/slot-advice'
 import { gcalLink } from '@/lib/weather'
 import { useUnits } from '@/lib/use-units'
 import { useStatusFlash } from '@/hooks/useStatusFlash'
@@ -18,6 +26,9 @@ import { withMessages } from '@/lib/i18n'
 interface Props {
   /** One plan per activity for the selected day (see planActivityDay). */
   plans: ActivityDayPlan[]
+  /** The hours and the skin type (a group's most sensitive) the plans were made with. */
+  hourly: HourlyForecast[]
+  skinType: SkinType
   isToday: boolean
   /** The plans' date (YYYY-MM-DD) in the forecast location's zone. */
   dateStr: string
@@ -43,6 +54,8 @@ interface Props {
 
 export default function ActivityCards({
   plans,
+  hourly,
+  skinType,
   isToday,
   dateStr,
   timeZone,
@@ -121,7 +134,15 @@ export default function ActivityCards({
               // pop-up blocked and the new tab cannot reach back into this one.
               calendarHref={
                 calendarAllowed
-                  ? span => gcalLink(activity.name, span, activity.durationMins, dateStr, timeZone)
+                  ? span =>
+                      gcalLink(
+                        activity.name,
+                        span,
+                        activity.durationMins,
+                        dateStr,
+                        timeZone,
+                        slotAdvice(hourly, activity, span.from, skinType),
+                      )
                   : undefined
               }
               onBook={

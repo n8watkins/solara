@@ -5,10 +5,13 @@ import {
   needsClouds,
   nowHourOf,
   planActivityDay,
+  slotFit,
   soonestPlan,
 } from './next-slot'
 import type { HourlyForecast, SafeActivityWindow } from './forecast-days'
 import type { Activity } from './prefs'
+import type { BurnFit } from './sun-safety'
+import { burnFitText } from './sunscreen'
 
 /** A 6am-8pm day: low UV in the morning and evening, high at midday. */
 function day(uvByHour: (h: number) => number = h => (h <= 10 || h >= 17 ? 2 : 9)) {
@@ -197,6 +200,61 @@ describe('planActivityDay and the burn-time fit', () => {
     )
     expect(passed.fit).toBeNull()
     expect(passed.fitMove).toBeNull()
+  })
+})
+
+describe('planActivityDay and the starts it offers', () => {
+  // The card reads "Could start anytime 4pm-7pm" just above the slot's burn-time fit.
+  const uvs = [0.4, 1.2, 2.1, 3.4, 5.2, 7.4, 8.9, 9.6, 9.1, 7.7, 5.8, 3.6, 2.2, 1.1, 0.3]
+  const hourly = day(h => uvs[h - 6]!)
+  const tennis: Activity = { ...run, id: 'tennis', maxUV: 10, sunscreen: true }
+
+  it('offers only its own start when every other one needs more protection', () => {
+    const evening: Activity = { ...tennis, preferredHours: { from: 16, to: 20 } }
+    const { slot, fit } = planActivityDay(hourly, { ...evening, timePreference: 'latest' }, 'fair')
+    expect(fit?.verdict).toBe('fits')
+    // 7pm to 8pm, UV 1.1. An hour at 6pm (UV 2.2) already takes sunscreen on this skin, and
+    // one at 4pm (UV 5.8) is too long even with it.
+    expect(slot).toMatchObject({ start: 19, earliestStart: 19, latestStart: 19 })
+    // From the highest hour on, every later start will do.
+    const first = planActivityDay(hourly, evening, 'fair').slot
+    expect(first).toMatchObject({ start: 16, earliestStart: 16, latestStart: 19 })
+  })
+
+  it('offers every start that needs no more protection than the slot, and no other', () => {
+    /** What a fit asks for: its sunscreen, as often, or a shorter session. */
+    const asks = (fit: BurnFit) =>
+      /Too long|SPF\s\d+\+(, reapplied every [^:]+)?/.exec(burnFitText(fit))?.[0] ?? 'nothing'
+    let offered = 0
+    let cut = 0
+    for (const skin of ['very-fair', 'medium', 'dark'] as const) {
+      for (const durationMins of [30, 45, 90, 150, 240]) {
+        for (const timePreference of ['earliest', 'latest', 'sunniest'] as const) {
+          const activity: Activity = { ...tennis, durationMins, timePreference }
+          const plan = planActivityDay(hourly, activity, skin)
+          const { start, earliestStart, latestStart } = plan.slot!
+          expect(start).toBeGreaterThanOrEqual(earliestStart)
+          expect(start).toBeLessThanOrEqual(latestStart)
+          const window = plan.windows.find(w => w.from <= start && start < w.to)!
+          const length = durationMins / 60
+          for (let other = window.from; other + length <= window.to; other += 0.25) {
+            const fit = slotFit(hourly, activity, { start: other, end: other + length }, skin)
+            const noMore =
+              fit.uv <= plan.fit!.uv ||
+              (asks(fit) === asks(plan.fit!) && fit.verdict !== 'too-long')
+            const inRange = other >= earliestStart && other <= latestStart
+            if (inRange) expect(noMore, `${skin} ${durationMins} ${other}`).toBe(true)
+            // The start just outside the range needs more.
+            if (other === earliestStart - 0.25 || other === latestStart + 0.25)
+              expect(noMore, `${skin} ${durationMins} ${other}`).toBe(false)
+            if (inRange && other !== start) offered += 1
+            if (!inRange) cut += 1
+          }
+        }
+      }
+    }
+    expect(offered).toBeGreaterThan(200)
+    expect(cut).toBeGreaterThan(200)
   })
 })
 

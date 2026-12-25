@@ -29,7 +29,7 @@ import {
 } from '#core'
 import m from '#core/messages/server'
 import { burnFit, peakUVIn } from '#core/sun-safety'
-import { burnFitText } from '#core/sunscreen'
+import { burnFitText, fitStartText } from '#core/sunscreen'
 
 export interface SunForecastDay {
   dateStr: string
@@ -131,7 +131,7 @@ export function buildSunEvents(user: unknown, forecast: SunForecastDay[]): IcsEv
           clock(win.from),
           clock(win.to),
           formatUV(win.avgUV),
-          burnFitText(burnFit(act, peakUVIn(hourly, start, end), skinType)),
+          `${burnFitText(burnFit(act, peakUVIn(hourly, start, end), skinType))} ${fitStartText(clock(start))}`,
         ),
         dateStr: day.dateStr,
         start,
