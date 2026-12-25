@@ -168,7 +168,7 @@ describe('calendar feed windows', () => {
       buildSunEvents({ activities: [long], ...user }, days)[0].description
     assert.match(
       describe({ skinType: 'fair' }),
-      /^Too long even with SPF\u00a050\+ \(you'd burn in about 2\u00a0h 5\u00a0min\): split it into shorter sessions\.\nEstimated lower-UV window 6:00–10:00 /,
+      /^6:00–8:00 · Too long even with SPF\u00a050\+ \(you'd burn in about 2\u00a0h 5\u00a0min\): split it into shorter sessions\.\nEstimated lower-UV window 6:00–10:00 /,
     )
     assert.match(describe({ skinType: 'medium' }), /^Estimated lower-UV window 6:00–10:00 /)
     // A group plans for its most sensitive person.
@@ -180,16 +180,30 @@ describe('calendar feed windows', () => {
         { id: 'b', name: 'B', skinType: 'fair' },
       ],
     }
-    assert.match(describe(group), /^Too long even with SPF/)
+    assert.match(describe(group), /^6:00–8:00 · Too long even with SPF/)
     // Where it fits that day, in the feed's own clock: 8:00 to 10:00 at UV 1.
     const easing = {
       dateStr: '2026-06-15',
       hourly: [6, 7, 8, 9, 10].map(hour => ({ hour, uv: hour < 8 ? 3 : 1 })),
     }
     assert.match(describe({ skinType: 'fair' }, [easing]), /split it, or move it to 8:00–10:00\.\n/)
+    // In the event's own window first: by then the morning, where it fits too, has passed.
+    const evening = {
+      dateStr: '2026-06-15',
+      hourly: [
+        ...[6, 7].map(hour => ({ hour, uv: 1 })),
+        ...[8, 9, 10, 11, 12, 13, 14, 15].map(hour => ({ hour, uv: 9 })),
+        { hour: 16, uv: 3 },
+        ...[17, 18, 19, 20, 21].map(hour => ({ hour, uv: 0 })),
+      ],
+    }
+    assert.match(
+      describe({ skinType: 'fair' }, [evening]),
+      /^16:00–18:00 · Too long .* move it to 17:00–19:00\.\n/,
+    )
     // In the account's language, like the rest of the event.
     const spanish = inAccountLanguage({ language: 'es' }, () => describe({ skinType: 'fair' }))
-    assert.match(spanish, /^Dura demasiado aun con FPS\u00a050\+ .*\nHorario estimado/)
+    assert.match(spanish, /^6:00–8:00 · Dura demasiado aun con FPS\u00a050\+ .*\nHorario estimado/)
   })
 
   test('read the chance of rain and the feels-like temperature from the forecast', () => {

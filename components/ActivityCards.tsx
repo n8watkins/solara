@@ -122,15 +122,17 @@ export default function ActivityCards({
               // pop-up blocked and the new tab cannot reach back into this one.
               calendarHref={
                 calendarAllowed
-                  ? (span, fit) =>
-                      gcalLink(
+                  ? rec => {
+                      const span = { from: rec.start, to: rec.end }
+                      return gcalLink(
                         activity.name,
                         span,
                         activity.durationMins,
                         dateStr,
                         timeZone,
-                        tooLongNote(fit),
+                        tooLongNote(rec, span),
                       )
+                    }
                   : undefined
               }
               onBook={

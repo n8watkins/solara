@@ -171,19 +171,23 @@ describe('burnFitText', () => {
 })
 
 describe('tooLongText', () => {
-  const clock = (hour: number) => `${hour}:00`
-  const at = (uv: number, fitMove: { from: number; to: number } | null = null) => ({
-    fit: burnFit({ id: 'run', durationMins: 45 }, uv, 'fair'),
-    fitMove,
-  })
-
-  it('says so only when the activity is too long, and where it fits when it does', () => {
-    expect(tooLongText(at(2), clock)).toBeNull()
-    expect(tooLongText(at(4), clock)).toBeNull()
-    expect(tooLongText(at(10, { from: 17, to: 18 }), clock)).toBe(
-      "Too long even with SPF\u00a050+ (you'd burn in about 38\u00a0min): split it, or move it to 17:00–18:00.",
+  const at = { from: 13, to: 14 }
+  const text = (uv: number, fitMove: { from: number; to: number } | null = null) =>
+    tooLongText(
+      { fit: burnFit({ id: 'run', durationMins: 45 }, uv, 'fair'), fitMove },
+      at,
+      hour => `${hour}:00`,
     )
-    expect(tooLongText(at(10), clock)).toBe(burnFitText(at(10).fit))
+
+  it('names the time and says so only when the activity is too long there', () => {
+    expect(text(2)).toBeNull()
+    expect(text(4)).toBeNull()
+    expect(text(10, { from: 17, to: 18 })).toBe(
+      "13:00–14:00 · Too long even with SPF\u00a050+ (you'd burn in about 38\u00a0min): split it, or move it to 17:00–18:00.",
+    )
+    expect(text(10)).toBe(
+      "13:00–14:00 · Too long even with SPF\u00a050+ (you'd burn in about 38\u00a0min): split it into shorter sessions.",
+    )
   })
 })
 

@@ -4,14 +4,12 @@ import { exposureSummary } from '@/lib/activity-exposure'
 import { NotebookPen, Pencil } from 'lucide-react'
 import type { SafeActivityWindow } from '@/lib/types'
 import {
-  fitInWindow,
+  eventFit,
   slotInWindow,
   type ActivityDayPlan,
   type PlannedSlot,
 } from '@solara/core/next-slot'
-import type { TimeFit } from '@solara/core/sun-safety'
 import type { ScheduledActivity, ScheduledSpan } from '@/lib/scheduled'
-import { recommendSlot } from '@solara/core/scheduler'
 import { effectiveMaxUV } from '@solara/core/recommendation'
 import { PROTECT_FROM_UV } from '@solara/core/protection'
 import {
@@ -22,12 +20,7 @@ import {
 } from '@solara/core/sunscreen'
 import { fmtDays } from '@/lib/weather'
 import { useUnits } from '@/lib/use-units'
-import {
-  activityBadge,
-  bestWindowLabel,
-  isRecommendationScheduled,
-  matchTone,
-} from '@/lib/activity-card-view'
+import { activityBadge, bestWindowLabel, eventForSlot, matchTone } from '@/lib/activity-card-view'
 import { formatActivityDuration } from '@/lib/activity-presets'
 import BurnFitLine, { TooLongLine } from './BurnFitLine'
 import RecommendedSlot from './RecommendedSlot'
@@ -69,11 +62,8 @@ export default function ActivityCard({
   plan: ActivityDayPlan
   isToday: boolean
   scheduled: { item: ScheduledActivity; span: ScheduledSpan }[]
-  /**
-   * A prefilled Google Calendar link for the activity at the start of a span, with its fit
-   * there; absent when the tier has no calendar.
-   */
-  calendarHref?: (span: { from: number; to: number }, fit: TimeFit) => string
+  /** A prefilled Google Calendar link for a slot; absent when the tier has no calendar. */
+  calendarHref?: (rec: PlannedSlot) => string
   /** Books a slot as a real event (calendar connected and allowed). */
   onBook?: (rec: PlannedSlot) => void
   onShare: (win: SafeActivityWindow) => void
@@ -90,7 +80,12 @@ export default function ActivityCard({
   passedNext?: PlannedSlot
 }) {
   const fmt = useUnits()
-  const { activity, bestWindow, windows, slot: rec, pctDaySafe, burnMins, fit, fitMove } = plan
+  const { activity, bestWindow, windows, slot: rec, pctDaySafe, burnMins } = plan
+  // What is on the calendar is judged at its own time, wherever it was put. An event on the
+  // recommended slot replaces it, and the rest of the card is then about that event.
+  const events = scheduled.map(event => ({ ...event, at: eventFit(plan, event.span) }))
+  const booked = eventForSlot(rec, events)
+  const { fit, fitMove } = booked?.at ?? plan
   const badge = activityBadge(plan, isToday)
   const bestLabel = bestWindowLabel(plan, isToday, fmt.time)
   const safeUv = effectiveMaxUV(activity)
@@ -103,8 +98,10 @@ export default function ActivityCard({
     safeUv >= PROTECT_FROM_UV || (fit && fit.verdict !== 'fits')
       ? sunscreenAmountShort(sunscreenAmount(activityBodyAreas(activity.id)))
       : null
-  // Once the recommended slot is on the calendar, the Scheduled row replaces it.
-  const recScheduled = isRecommendationScheduled(rec, scheduled)
+  // The starts at which the card says it above its windows, so a window's row does not repeat
+  // it. An event that fits says nothing for the slot a window adds: it may be shorter.
+  const tooLongEvents = events.filter(e => e.at?.fit.verdict === 'too-long')
+  const said = [...(rec && !booked ? [rec.start] : []), ...tooLongEvents.map(e => e.span.from)]
 
   return (
     <div
@@ -128,29 +125,36 @@ export default function ActivityCard({
         )}
       </div>
 
-      {scheduled.map(({ item, span }) => (
+      {/* Whether it fits the burn time, and what makes it fit (ROADMAP item 56): in the
+          recommended slot, in the event on it, or below when there is neither. Any other
+          event says only that the activity is too long there. */}
+      {events.map(event => (
         <ScheduledCardRow
-          key={item.eventId}
-          item={item}
-          span={span}
+          key={event.item.eventId}
+          item={event.item}
+          span={event.span}
           activityName={activity.name}
           onManage={onOpenScheduled}
-        />
+        >
+          {event === booked && fit ? (
+            <BurnFitLine fit={fit} move={fitMove} className="basis-full" />
+          ) : (
+            <TooLongLine at={event.at} className="basis-full" />
+          )}
+        </ScheduledCardRow>
       ))}
 
-      {rec && !recScheduled && (
+      {rec && !booked && (
         <RecommendedSlot
           rec={rec}
           fit={fit}
           fitMove={fitMove}
           onBook={onBook && (() => onBook(rec))}
-          calendarHref={calendarHref?.({ from: rec.start, to: rec.end }, rec)}
+          calendarHref={calendarHref?.(rec)}
         />
       )}
 
-      {/* Whether it fits the burn time, and what makes it fit (ROADMAP item 56): in the
-          recommended slot, or here when the slot is on the calendar or there is none. */}
-      {fit && !(rec && !recScheduled) && <BurnFitLine fit={fit} move={fitMove} />}
+      {fit && !rec && <BurnFitLine fit={fit} move={fitMove} />}
 
       <div className="flex flex-col gap-[5px]">
         <Stat
@@ -232,34 +236,24 @@ export default function ActivityCard({
               {/* What the weather took from the windows below, so a gap reads as rain or
                   heat, not as UV. */}
               <WeatherNote spans={plan.weather} className="mb-0.5" />
-              {windows.map((win, i) => (
-                <WindowRow
-                  key={`${win.from}-${win.to}`}
-                  win={win}
-                  isBest={!!bestWindow && win.from === bestWindow.from && win.to === bestWindow.to}
-                  cloudNote={!!plan.cloudDependent[i]}
-                  onShare={() => onShare(win)}
-                  calendarHref={calendarHref?.(
-                    win,
-                    fitInWindow(plan, win, {
-                      from: win.from,
-                      to: win.from + activity.durationMins / 60,
-                    }),
-                  )}
-                  onSchedule={
-                    onBook &&
-                    (() => {
-                      const slot = recommendSlot(
-                        [win],
-                        [],
-                        activity.durationMins,
-                        activity.timePreference ?? 'earliest',
-                      )
-                      if (slot) onBook(slotInWindow(plan, win, slot))
-                    })
-                  }
-                />
-              ))}
+              {windows.map((win, i) => {
+                const slot = slotInWindow(plan, win)
+                const isSaid = said.some(start => slot && Math.abs(start - slot.start) < 1 / 60)
+                return (
+                  <WindowRow
+                    key={`${win.from}-${win.to}`}
+                    win={win}
+                    adds={isSaid ? null : slot}
+                    isBest={
+                      !!bestWindow && win.from === bestWindow.from && win.to === bestWindow.to
+                    }
+                    cloudNote={!!plan.cloudDependent[i]}
+                    onShare={() => onShare(win)}
+                    calendarHref={slot ? calendarHref?.(slot) : undefined}
+                    onSchedule={slot && onBook ? () => onBook(slot) : undefined}
+                  />
+                )
+              })}
             </div>
           ) : plan.weather.length > 0 ? (
             <>

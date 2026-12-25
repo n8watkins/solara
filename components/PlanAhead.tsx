@@ -101,8 +101,9 @@ export default function PlanAhead({
             className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5"
           >
             <span className="shrink-0 text-20">{activity.icon}</span>
-            {/* Wide enough for the time: on a phone the Book button moves to the next line. */}
-            <div className="min-w-0 flex-1 basis-[5.5rem] tight:basis-[7rem]">
+            {/* Wide enough for the time, and in Spanish for "10:45 a.m. – 12:15 p.m.": on a
+                narrow phone the Book button, then the UV, move to the next line. */}
+            <div className="min-w-0 flex-1 basis-[5.5rem] tight:basis-[7rem] [&:lang(es)]:basis-[7.5rem]">
               <p className="truncate text-13 font-semibold text-ink">{activity.name}</p>
               {/* On a narrow phone the line breaks after the dot, never inside the times. */}
               <p className="mt-0.5 text-12 text-ink-3" data-testid="plan-ahead-when">
@@ -114,7 +115,7 @@ export default function PlanAhead({
             </div>
             {/* Color means one thing here: the slot's average UV, on the same scale
                 as the hourly strip. The time-of-day label stays neutral. */}
-            <div className="shrink-0 text-right tight:text-left">
+            <div className="shrink-0 text-right tight:text-left [&:lang(es)]:max-[21.5rem]:text-left">
               <p className="text-12 font-semibold text-ink-2">
                 {windowLabelText(slot.windowLabel)}
               </p>

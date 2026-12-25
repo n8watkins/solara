@@ -3,7 +3,7 @@ import {
   closingPeriod,
   activityBadge,
   bestWindowLabel,
-  isRecommendationScheduled,
+  eventForSlot,
   matchTone,
   windowsPassedNote,
 } from './activity-card-view'
@@ -87,13 +87,16 @@ describe('matchTone', () => {
   })
 })
 
-describe('isRecommendationScheduled', () => {
-  it('is true only when a scheduled event overlaps the slot', () => {
+describe('eventForSlot', () => {
+  it('finds the scheduled event that overlaps the slot, if any', () => {
     const rec = { start: 16, end: 18 }
-    expect(isRecommendationScheduled(null, [{ span: { from: 16, to: 18 } }])).toBe(false)
-    expect(isRecommendationScheduled(rec, [])).toBe(false)
-    expect(isRecommendationScheduled(rec, [{ span: { from: 18, to: 19 } }])).toBe(false)
-    expect(isRecommendationScheduled(rec, [{ span: { from: 17.5, to: 19 } }])).toBe(true)
+    const morning = { span: { from: 7, to: 9 } }
+    const after = { span: { from: 18, to: 19 } }
+    const moved = { span: { from: 17.5, to: 19 } }
+    expect(eventForSlot(null, [{ span: { from: 16, to: 18 } }])).toBeUndefined()
+    expect(eventForSlot(rec, [])).toBeUndefined()
+    expect(eventForSlot(rec, [morning, after])).toBeUndefined()
+    expect(eventForSlot(rec, [morning, moved])).toBe(moved)
   })
 })
 

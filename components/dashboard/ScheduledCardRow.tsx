@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import type { ScheduledActivity, ScheduledSpan } from '@/lib/scheduled'
 import { useUnits } from '@/lib/use-units'
@@ -13,11 +14,14 @@ export default function ScheduledCardRow({
   span,
   activityName,
   onManage,
+  children,
 }: {
   item: ScheduledActivity
   span: ScheduledSpan
   activityName: string
   onManage?: (item: ScheduledActivity) => void
+  /** Whether the activity fits the burn time at the event's time, on a line of its own. */
+  children?: ReactNode
 }) {
   const fmt = useUnits()
   const range = timeRange(fmt.time(span.from), fmt.time(span.to))
@@ -56,6 +60,7 @@ export default function ScheduledCardRow({
           </button>
         )}
       </div>
+      {children}
     </div>
   )
 }

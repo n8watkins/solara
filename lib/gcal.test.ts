@@ -145,7 +145,7 @@ describe('buildEventDescription', () => {
         .slice(0, 3),
     ).toEqual([
       'Recommended for 5pm: earliest free spot in your afternoon window.',
-      "Too long even with SPF\u00a050+ (you'd burn in about 50\u00a0min): split it, or move it to 7pm–8pm.",
+      "5pm–6pm · Too long even with SPF\u00a050+ (you'd burn in about 50\u00a0min): split it, or move it to 7pm–8pm.",
       'Planned for no sunscreen.',
     ])
     expect(buildEventDescription(tooLong, run)).toContain('split it into shorter sessions.')

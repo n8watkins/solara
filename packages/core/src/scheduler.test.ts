@@ -129,6 +129,14 @@ describe('recommendSlot: occupancy UV (hourly provided)', () => {
     expect(r.peakUV).toBe(7)
   })
 
+  it('latest starts on the minute, so a slot from 9am does not read the hour before', () => {
+    // Free until 9:50am: 50 minutes back from there is a hair before 9 in floating point.
+    const sunny = [...hourly.slice(0, 2), { hour: 8, uv: 7 }, { hour: 9, uv: 1 }]
+    const busy = [{ start: 9 + 50 / 60, end: 12 }]
+    const r = recommendSlot([wide], busy, 50, 'latest', -1, sunny)!
+    expect(r).toMatchObject({ start: 9, latestStart: 9, peakUV: 1, avgUV: 1 })
+  })
+
   it('sunniest slides within the window to the sunniest placement', () => {
     // Whole window free; sunniest should start at 9 (first hot hour), not 6.
     const r = recommendSlot([wide], [], 60, 'sunniest', -1, hourly)!

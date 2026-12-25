@@ -103,8 +103,12 @@ export interface ActivityDayPlan {
    */
   fit: TimeFit['fit'] | null
   fitMove: TimeFit['fitMove']
-  /** What `fit` is judged by, for a time the plan did not pick itself (fitInWindow). */
+  /** What `fit` is judged by, for a time the plan did not pick itself (windowFit, eventFit). */
   basis: FitBasis
+  /** The day's forecast the plan was made from. */
+  hourly: HourlyForecast[]
+  /** The earliest start it could offer (today); -1 on any other day. */
+  nowHour: number
   /**
    * For each of `windows`: it holds only if the forecast clouds do (the activity
    * accounts for cloud cover and a clear sky would put an hour over its limit).
@@ -202,6 +206,8 @@ export function planActivityDay(
     fit: judged?.fit ?? null,
     fitMove: judged?.fitMove ?? null,
     basis,
+    hourly,
+    nowHour,
     cloudDependent: windows.map(w => needsClouds(w, hourly, activity)),
     ...weather,
   }
@@ -209,7 +215,9 @@ export function planActivityDay(
 
 /**
  * Whether the activity fits the burn time over `span` (sun-safety.ts burnFit, ROADMAP item
- * 56) and, when it is too long, the first stretch of the day's `windows` where it fits.
+ * 56) and, when it is too long, where it fits in the day's `windows`: in the span's own
+ * first (an event is read on the day, when the morning's may have passed), then in time
+ * order.
  */
 export function timeFit(
   activity: FitActivity,
@@ -218,10 +226,9 @@ export function timeFit(
   windows: readonly Span[],
 ): TimeFit {
   const fit = burnFit(activity, peakUVIn(basis.hours, span.from, span.to), basis.skinType)
-  return {
-    fit,
-    fitMove: fit.verdict === 'too-long' ? fittingStretch(activity, basis, windows) : null,
-  }
+  if (fit.verdict !== 'too-long') return { fit, fitMove: null }
+  const own = windows.filter(w => w.from < span.to && span.from < w.to)
+  return { fit, fitMove: fittingStretch(activity, basis, [...own, ...windows]) }
 }
 
 /**
@@ -281,26 +288,43 @@ function startsThatFit(
 }
 
 /**
- * The fit over `span` of one of the plan's windows, by default all of it, for a window the
- * person picks instead of the plan's slot. It is judged at the span's highest UV, so a whole
- * window is too long as soon as one start in it is; where the activity does fit is looked
- * for in that window first.
+ * The fit anywhere in one of the plan's windows: judged at the window's highest UV, so the
+ * activity is too long in it as soon as it is at one start.
  */
-export function fitInWindow(
-  { activity, basis, windows }: ActivityDayPlan,
-  win: SafeActivityWindow,
-  span: Span = win,
-): TimeFit {
-  return timeFit(activity, basis, span, [win, ...windows])
+export function windowFit({ activity, basis, windows }: ActivityDayPlan, win: Span): TimeFit {
+  return timeFit(activity, basis, win, windows)
 }
 
-/** A slot recommended in one of the plan's windows (see fitInWindow), with its fit. */
+/**
+ * The fit of a calendar event of the activity, for as long as the event is: at its own time,
+ * or `at` the one it would move to. A connected calendar counts the event as busy; its own
+ * time is free for the move named here. Null once that time is over.
+ */
+export function eventFit(
+  { activity, basis, windows, nowHour }: ActivityDayPlan,
+  event: Span,
+  at: Span = event,
+): TimeFit | null {
+  if (at.to <= nowHour) return null
+  const durationMins = (at.to - at.from) * 60
+  const own = [{ start: event.from, end: event.to }]
+  const busy = basis.busy.flatMap(({ start, end }) =>
+    subtractBusy(start, end, own).map(([from, to]) => ({ start: from, end: to })),
+  )
+  return timeFit({ ...activity, durationMins }, { ...basis, busy }, at, windows)
+}
+
+/**
+ * The slot a window's own calendar button adds: where the activity's time preference puts it
+ * in that window.
+ */
 export function slotInWindow(
-  { activity, basis, windows }: ActivityDayPlan,
+  { activity, basis, windows, hourly }: ActivityDayPlan,
   win: SafeActivityWindow,
-  slot: SlotRecommendation,
-): PlannedSlot {
-  return plannedSlot(activity, basis, slot, [win, ...windows])
+): PlannedSlot | null {
+  const { durationMins, timePreference = 'earliest' } = activity
+  const slot = recommendSlot([win], [], durationMins, timePreference, -1, hourly)
+  return slot && plannedSlot(activity, basis, slot, windows)
 }
 
 /** What the weather took from a day's plan: compared with the plan on UV alone. */

@@ -2,6 +2,7 @@
 // it is and the caveat. Its own module, loaded when an event is made (Google Calendar,
 // a calendar file), so the first load carries none of it.
 import type { PlannedSlot } from '@solara/core/next-slot'
+import type { SlotRecommendation } from '@solara/core/scheduler'
 import type { TimeFit } from '@solara/core/sun-safety'
 import { tooLongText } from '@solara/core/sunscreen'
 import m from '@/messages/calendar'
@@ -9,11 +10,23 @@ import type { Activity } from './types'
 import { fmtClock, formatUV } from './weather'
 
 /**
- * PURE. What an event says when the activity is too long for the skin type at its time, even
- * with sunscreen (ROADMAP item 56), in the activity card's words; null when it is not.
+ * PURE. What an event says when the activity is too long for the skin type at its time `at`,
+ * even with sunscreen (ROADMAP item 56), in the activity card's words; null when it is not.
  */
-export function tooLongNote(at: TimeFit): string | null {
-  return tooLongText(at, fmtClock)
+export function tooLongNote(fit: TimeFit, at: { from: number; to: number }): string | null {
+  return tooLongText(fit, at, fmtClock)
+}
+
+/** PURE. The slot picked and why: "Recommended for 4pm: earliest free spot in ..." */
+export function recommendedNote(
+  rec: SlotRecommendation,
+  formatTime: (hour: number) => string = fmtClock,
+): string {
+  const { reason } = rec
+  return m.eventRecommended(
+    formatTime(rec.start),
+    `${reason.charAt(0).toLowerCase()}${reason.slice(1)}`,
+  )
 }
 
 /** PURE. The human-readable event body explaining the pick and its flexibility. */
@@ -22,13 +35,8 @@ export function buildEventDescription(
   activity: Activity,
   opts: { peakUV?: number; peakHour?: number } = {},
 ): string {
-  const lines: string[] = [
-    m.eventRecommended(
-      fmtClock(rec.start),
-      `${rec.reason.charAt(0).toLowerCase()}${rec.reason.slice(1)}`,
-    ),
-  ]
-  const tooLong = tooLongNote(rec)
+  const lines: string[] = [recommendedNote(rec)]
+  const tooLong = tooLongNote(rec, { from: rec.start, to: rec.end })
   if (tooLong) lines.push(tooLong)
   if (rec.latestStart > rec.earliestStart) {
     lines.push(m.eventFlexible(fmtClock(rec.earliestStart), fmtClock(rec.latestStart)))

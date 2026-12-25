@@ -123,7 +123,7 @@ export const ManageActivitiesModal = deferred(() =>
   withMessages(['editor'], () => import('./ManageActivitiesModal')),
 )
 export const ScheduledSheet = deferred(() =>
-  withMessages(['calendar', 'setup'], () => import('./ScheduledSheet')),
+  withMessages(['calendar', 'setup', 'sunscreen'], () => import('./ScheduledSheet')),
 )
 export const CalendarView = deferred(() =>
   withMessages(['activities', 'calendar', 'setup', 'sunscreen'], () => import('./CalendarView')),

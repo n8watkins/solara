@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   actionableWindows,
-  fitInWindow,
+  eventFit,
   lowestUVWindow,
   needsClouds,
   nowHourOf,
   planActivityDay,
   slotInWindow,
   soonestPlan,
+  windowFit,
 } from './next-slot'
 import type { HourlyForecast, SafeActivityWindow } from './forecast-days'
 import type { Activity } from './prefs'
-import { recommendSlot } from './scheduler'
 
 /** A 6am-8pm day: low UV in the morning and evening, high at midday. */
 function day(uvByHour: (h: number) => number = h => (h <= 10 || h >= 17 ? 2 : 9)) {
@@ -271,31 +271,94 @@ describe('planActivityDay and the burn-time fit', () => {
     ).toBeNull()
   })
 
-  it('judges a window the person picks: its start, a slot in it, or all of it', () => {
-    const plan = planMixed()
+  it("moves it within the slot's own window first, which has not passed when the day comes", () => {
+    // UV 4 again from 7pm, where "latest" puts it: 5pm fits, as 6am does.
+    const lateSun = day(h => (h <= 8 ? 2 : h < 17 ? 9 : h >= 19 ? 4 : 1))
+    const late = { ...run, timePreference: 'latest' as const }
+    const plan = planActivityDay(lateSun, late, 'very-fair')
+    expect(plan.slot).toMatchObject({ start: 19, fit: { verdict: 'too-long' } })
+    expect(plan.fitMove).toEqual({ from: 17, to: 18 })
+    // Nothing free there: the day's other window.
+    const busy = [{ start: 17, end: 19 }]
+    expect(planActivityDay(lateSun, late, 'very-fair', { busy }).fitMove).toEqual({
+      from: 6,
+      to: 7,
+    })
+  })
+
+  /** The morning (6-11am) and evening (5-8pm) windows of a plan for `mixed`. */
+  function bothWindows(plan: ReturnType<typeof planMixed>) {
     const [morning, evening] = plan.windows
     if (!morning || !evening) throw new Error('two windows expected')
-    expect(fitInWindow(plan, morning, { from: 6, to: 7 })).toMatchObject({
-      fit: { verdict: 'sunscreen', uv: 2 },
-      fitMove: null,
-    })
-    // Anywhere in it: too long as soon as one start is. Where it fits is told in that window
-    // first, then in the day's others.
-    expect(fitInWindow(plan, morning)).toMatchObject({
+    return { morning, evening }
+  }
+
+  it('judges a whole window by its highest UV: too long as soon as one start in it is', () => {
+    const plan = planMixed()
+    const { morning, evening } = bothWindows(plan)
+    expect(windowFit(plan, morning)).toMatchObject({
       fit: { verdict: 'too-long', uv: 4 },
       fitMove: { from: 6, to: 7 },
     })
-    expect(fitInWindow(plan, evening).fitMove).toEqual({ from: 18, to: 19 })
-    expect(fitInWindow(plan, { ...evening, to: 18 }).fitMove).toEqual({ from: 6, to: 7 })
+    expect(windowFit(plan, evening).fitMove).toEqual({ from: 18, to: 19 })
+    // Medium skin is fine at UV 4 anywhere in it.
+    const medium = planActivityDay(mixed, run, 'medium')
+    expect(windowFit(medium, bothWindows(medium).morning).fit.verdict).not.toBe('too-long')
+  })
 
-    const slot = recommendSlot([evening], [], run.durationMins)
-    expect(slot && slotInWindow(plan, evening, slot)).toMatchObject({
+  it("puts the activity in a window where its time preference says, with that slot's fit", () => {
+    const slotIn = (part: 'morning' | 'evening', change: Partial<Activity> = {}) => {
+      const plan = planMixed(change)
+      return slotInWindow(plan, bothWindows(plan)[part])
+    }
+    expect(slotIn('morning')).toMatchObject({ start: 6, fit: { verdict: 'sunscreen' } })
+    expect(slotIn('evening')).toMatchObject({
       start: 17,
       earliestStart: 17,
       latestStart: 17,
       fit: { verdict: 'too-long' },
       fitMove: { from: 18, to: 19 },
     })
+    expect(slotIn('evening', { timePreference: 'latest' })).toMatchObject({
+      start: 19,
+      fit: { verdict: 'fits' },
+    })
+    // The sunniest hour in the window, not its start.
+    expect(slotIn('morning', { timePreference: 'sunniest' })).toMatchObject({
+      start: 9,
+      fit: { verdict: 'too-long', uv: 4 },
+      fitMove: { from: 6, to: 7 },
+    })
+  })
+
+  it('judges a calendar event at its own time and for its own length, until it is over', () => {
+    const plan = planMixed()
+    expect(plan.fit?.verdict).toBe('sunscreen')
+    // Moved from 6am to 8:30am, the hour reaches UV 4.
+    expect(eventFit(plan, { from: 8.5, to: 9.5 })).toMatchObject({
+      fit: { verdict: 'too-long', uv: 4 },
+      fitMove: { from: 6, to: 7 },
+    })
+    // Cut to 20 minutes, it fits there with sunscreen; stretched to 3 hours, it fits nowhere.
+    expect(eventFit(plan, { from: 9, to: 9 + 20 / 60 })?.fit.verdict).toBe('sunscreen')
+    expect(eventFit(plan, { from: 6, to: 9 })).toMatchObject({
+      fit: { verdict: 'too-long', uv: 2 },
+      fitMove: null,
+    })
+    // On a connected calendar the event is busy time itself: still free for its own move,
+    // here and for another start it could move to.
+    const event = { from: 6.5, to: 8 }
+    const connected = planActivityDay(mixed, { ...run, durationMins: 90 }, 'fair', {
+      busy: [{ start: 6.5, end: 8 }],
+    })
+    expect(eventFit(connected, event)).toMatchObject({ fitMove: null })
+    expect(eventFit(connected, event, { from: 8.5, to: 10 })).toMatchObject({
+      fit: { verdict: 'too-long' },
+      fitMove: { from: 6, to: 7.5 },
+    })
+    const today = planActivityDay(mixed, run, 'very-fair', { nowHour: 10 })
+    expect(eventFit(today, { from: 9, to: 10 })).toBeNull()
+    expect(eventFit(today, { from: 9.5, to: 10.5 })?.fit.verdict).toBe('too-long')
   })
 })
 

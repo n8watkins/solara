@@ -9,8 +9,9 @@ import { HARNESS_MARKER } from './fixtures'
 // sunscreen guidance's gear line, in English and Spanish at 320 and 390 px (mobile
 // projects) and 1280 px (desktop), light and dark: nothing cut off, no line wrapping
 // inside a time range or a value, no sideways scroll, and a clean axe run.
-// "Best day this week", the calendar, the next slot named in the evening and every calendar
-// export say it too when the activity is too long at the time they give, and only then.
+// "Best day this week", the calendar, a card's windows, booked activities, "Change time", the
+// next slot named in the evening and every calendar export say it too when the activity is
+// too long at the time they give, and only then.
 // FIT_SHOTS=<folder> saves a copy of each part at each width.
 
 const SHOTS = process.env.FIT_SHOTS
@@ -41,8 +42,19 @@ const LANGUAGES = {
     anywhere: 'session anywhere in this range',
     inRange: 'Schedule your',
     edit: 'Edit Hiking',
+    duration: 'Duration',
     sunniest: 'Sunniest',
     save: 'Save activity',
+    tomorrow: 'Tomorrow',
+    // A window's row names the time its calendar button adds before the sentence.
+    atFour: /^4pm–6pm · Too long even with SPF\u00a050\+ \(.+\): split it.+\.$/,
+    sixToTen: /^6am–10am · Too long even with SPF\u00a050\+ \(.+\): split it.+\.$/,
+    pickedFour: 'Recommended for 4pm: ',
+    pickedSeven: 'Recommended for 7pm: ',
+    add: 'Add to Google Calendar',
+    changeTime: 'Change time',
+    saveTime: 'Save time',
+    longestTime: '10:45am–12:15pm',
   },
   es: {
     runFair: /^Hazlo con FPS 50\+: sin él te quemarías en unos 45 min\.$/,
@@ -58,8 +70,18 @@ const LANGUAGES = {
     anywhere: 'en cualquier momento de este rango',
     inRange: 'Programa tu sesión',
     edit: 'Editar Hiking',
+    duration: 'Duración',
     sunniest: 'Más soleado',
     save: 'Guardar actividad',
+    tomorrow: 'Mañana',
+    atFour: /^4\sp\.m\.\s–\s6\sp\.m\. · Dura demasiado aun con FPS\s50\+ \(.+\): divídelo.+\.$/,
+    sixToTen: /^6\sa\.m\.\s–\s10\sa\.m\. · Dura demasiado aun con FPS\s50\+ \(.+\): divídelo.+\.$/,
+    pickedFour: 'Recomendado para las 4 p.m.: ',
+    pickedSeven: 'Recomendado para las 7 p.m.: ',
+    add: 'Agregar a Google Calendar',
+    changeTime: 'Cambiar la hora',
+    saveTime: 'Guardar la hora',
+    longestTime: '10:45 a.m. – 12:15 p.m.',
   },
 } as const
 
@@ -103,6 +125,20 @@ async function atEachWidth(page: Page, t: TestInfo, name: string, part: Locator)
       }),
     )
     expect(spill, `${name} at ${width} px spills past the fit line`).toEqual([])
+    // Every time range in it is kept whole: its dash never ends a line.
+    const loose = await part.evaluate(root =>
+      [...root.querySelectorAll<HTMLElement>('[data-testid="burn-fit"]')].flatMap(line => {
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
+        const found: string[] = []
+        while (walker.nextNode()) {
+          const text = walker.currentNode
+          const { whiteSpace } = getComputedStyle(text.parentElement!)
+          if (text.textContent!.includes('–') && whiteSpace !== 'nowrap') found.push(line.innerText)
+        }
+        return found
+      }),
+    )
+    expect(loose, `${name}: a time range that can break at its dash`).toEqual([])
   }
 }
 
@@ -217,23 +253,6 @@ for (const lang of ['en', 'es'] as const) {
       }
       const warning = await row('hike').getByTestId('burn-fit').innerText()
       await atEachWidth(page, t, `fit-plan-${lang}`, plan)
-      // The time stays clear of the UV badge beside it.
-      for (const width of widths(t)) {
-        await page.setViewportSize({ width, height: mobile(t) ? 844 : 900 })
-        const covered = await plan.getByTestId('plan-ahead-when').evaluateAll(times =>
-          times.flatMap(time => {
-            const badge = time.parentElement!.nextElementSibling!.getBoundingClientRect()
-            return [...time.querySelectorAll('span')]
-              .filter(part => {
-                const box = part.getBoundingClientRect()
-                return box.right > badge.left && box.left < badge.right && box.top < badge.bottom
-              })
-              .map(part => part.textContent)
-          }),
-        )
-        expect(covered, `times under the UV badge at ${width} px`).toEqual([])
-      }
-
       // The .ics file: folded lines joined, one event per activity.
       const [download] = await Promise.all([
         page.waitForEvent('download'),
@@ -248,6 +267,139 @@ for (const lang of ['en', 'es'] as const) {
         expect(event.includes(warning), event).toBe(event.includes('Hiking'))
       }
       await captureScreen(page, t, capture, { name: `burn-fit-plan-${lang}`, fullPage: true })
+
+      // Even the longest time stays clear of the UV badge beside it, whatever the width.
+      const times = plan.getByTestId('plan-ahead-when')
+      await times.evaluateAll((lines, longest) => {
+        for (const line of lines) line.lastElementChild!.textContent = longest
+      }, words.longestTime)
+      for (const width of mobile(t) ? [320, 346, 383, 414, 430, 447] : [640, 1040, 1090, 1280]) {
+        await page.setViewportSize({ width, height: 844 })
+        const covered = await times.evaluateAll(lines =>
+          lines.flatMap(line => {
+            const badge = line.parentElement!.nextElementSibling!.getBoundingClientRect()
+            return [...line.querySelectorAll('span')]
+              .filter(part => {
+                const box = part.getBoundingClientRect()
+                return (
+                  box.right > badge.left &&
+                  box.left < badge.right &&
+                  box.bottom > badge.top &&
+                  box.top < badge.bottom
+                )
+              })
+              .map(part => part.textContent)
+          }),
+        )
+        expect(covered, `times under the UV badge at ${width} px`).toEqual([])
+      }
+    })
+
+    test('a window on a card says when its calendar button adds a time that is too long', async ({
+      page,
+    }, t) => {
+      const capture = await preparePage(page, t)
+      await page.goto('/harness/?screen=dashboard')
+      await expect(page.getByTestId(HARNESS_MARKER)).toBeVisible()
+      await page.getByRole('button', { name: words.tomorrow, exact: true }).click()
+      const card = page.locator('[data-testid="activity-card"][data-activity="hike"]')
+      const row = (from: number) =>
+        card.locator(`[data-testid="activity-window"][data-from="${from}"]`)
+      // Tomorrow's 6am slot fits with sunscreen; the evening window's button starts at 4pm.
+      await expect(card.getByTestId('recommended-slot').getByTestId('burn-fit')).toHaveAttribute(
+        'data-verdict',
+        'sunscreen',
+      )
+      await expect(row(6).getByTestId('burn-fit')).toHaveCount(0)
+      await expect(row(16).getByTestId('burn-fit')).toHaveText(words.atFour)
+      const link = row(16).locator('a[href*="calendar.google.com"]')
+      const warning = await row(16).getByTestId('burn-fit').innerText()
+      expect((await linkDetails(link)).split('\n')[0]).toBe(warning)
+      await atEachWidth(page, t, `fit-windows-${lang}`, card)
+      await captureScreen(page, t, capture, {
+        name: `burn-fit-windows-${lang}`,
+        fullPage: true,
+        audit: '[data-testid="activity-card"]',
+      })
+    })
+
+    test('a booked activity is judged at its own time, and while it is being moved', async ({
+      page,
+    }, t) => {
+      const capture = await preparePage(page, t)
+      // Hiking is on the calendar tomorrow from 4pm to 6pm, where it is too long.
+      await page.goto('/harness/?screen=dashboard&scheduled=synced&activities=hike')
+      await expect(page.getByTestId(HARNESS_MARKER)).toBeVisible()
+      await page.getByRole('button', { name: words.tomorrow, exact: true }).click()
+      const card = page.getByTestId('activity-card')
+      const booked = card.getByTestId('scheduled-card-row')
+      const slot = card.getByTestId('recommended-slot')
+      await expect(booked.getByTestId('burn-fit')).toHaveText(words.tooLong)
+      await expect(slot.getByTestId('burn-fit')).toHaveAttribute('data-verdict', 'sunscreen')
+      // Said once: not again by the window it is in, whose button would add the same time.
+      await expect(card.getByTestId('burn-fit')).toHaveCount(2)
+      await atEachWidth(page, t, `fit-booked-card-${lang}`, card)
+
+      await booked.getByRole('button').click()
+      const sheet = page.getByTestId('scheduled-sheet')
+      const said = sheet.getByTestId('burn-fit')
+      await expect(said).toHaveText(words.tooLong)
+      await atEachWidth(page, t, `fit-booked-sheet-${lang}`, sheet)
+      await sheet.getByRole('button', { name: words.changeTime }).click()
+      const start = sheet.getByRole('combobox')
+      await expect(said).toHaveText(words.tooLong)
+      await start.selectOption('6')
+      await expect(said).toHaveCount(0)
+      await start.selectOption('7.75')
+      await expect(said).toHaveText(words.move)
+      await atEachWidth(page, t, `fit-change-time-${lang}`, sheet)
+      await captureScreen(page, t, capture, {
+        name: `burn-fit-change-time-${lang}`,
+        fullPage: false,
+        audit: '[data-testid="scheduled-sheet"]',
+      })
+
+      // Moved over the recommended slot, it takes its place, with its own verdict.
+      await sheet.getByRole('button', { name: words.saveTime }).click()
+      await expect(start).toHaveCount(0)
+      await expect(said).toHaveText(words.move)
+      await page.keyboard.press('Escape')
+      await expect(sheet).toHaveCount(0)
+      await expect(slot).toHaveCount(0)
+      await expect(booked.getByTestId('burn-fit')).toHaveText(words.move)
+      await expect(card.locator('[data-testid="burn-fit"][data-verdict="sunscreen"]')).toHaveCount(
+        0,
+      )
+      await atEachWidth(page, t, `fit-moved-card-${lang}`, card)
+    })
+
+    test('a window says so where a shorter booking of the activity fits', async ({ page }, t) => {
+      await preparePage(page, t)
+      await page.goto('/harness/?screen=dashboard&scheduled=synced&activities=hike')
+      await expect(page.getByTestId(HARNESS_MARKER)).toBeVisible()
+      await page.getByRole('button', { name: words.tomorrow, exact: true }).click()
+      const card = page.getByTestId('activity-card')
+      const booked = card.getByTestId('scheduled-card-row')
+      const morning = card.locator('[data-testid="activity-window"][data-from="6"]')
+      // The booked 2 h are moved to 6am, where they fit with sunscreen.
+      await booked.getByRole('button').click()
+      const sheet = page.getByTestId('scheduled-sheet')
+      await sheet.getByRole('button', { name: words.changeTime }).click()
+      await sheet.getByRole('combobox').selectOption('6')
+      await sheet.getByRole('button', { name: words.saveTime }).click()
+      await expect(sheet.getByRole('combobox')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(booked.getByTestId('burn-fit')).toHaveAttribute('data-verdict', 'sunscreen')
+      await expect(morning.getByTestId('burn-fit')).toHaveCount(0)
+      // Then hiking takes 4 h: the window's button would add 6am to 10am, which is too long.
+      await card.getByRole('button', { name: words.edit }).click()
+      const edit = page.getByRole('dialog')
+      await edit.getByRole('spinbutton', { name: words.duration }).fill('240')
+      await edit.getByRole('button', { name: words.save }).click()
+      await expect(edit).toHaveCount(0)
+      await expect(booked.getByTestId('burn-fit')).toHaveAttribute('data-verdict', 'sunscreen')
+      await expect(morning.getByTestId('burn-fit')).toHaveText(words.sixToTen)
+      await atEachWidth(page, t, `fit-shorter-booking-${lang}`, card)
     })
 
     test("the calendar's windows and the prefilled calendar links say it too", async ({
@@ -286,6 +438,46 @@ for (const lang of ['en', 'es'] as const) {
       await expect(sheet).toContainText(words.anywhere)
       await expect(sheet.getByTestId('burn-fit')).toHaveCount(0)
       expect(await linkDetails(link)).toContain(words.inRange)
+    })
+
+    test("the calendar's window judges the time its button books, and names it", async ({
+      page,
+    }, t) => {
+      const capture = await preparePage(page, t)
+      await page.goto('/harness/?screen=calendar&scheduled=synced')
+      await expect(page.getByTestId(HARNESS_MARKER)).toBeVisible()
+      const today = page.getByTestId('calendar-day-column').first()
+      const sheet = page.getByTestId('calendar-sheet')
+      const said = sheet.getByTestId('burn-fit')
+      const open = (name: string) =>
+        today.locator(`[data-testid="calendar-chip"][title^="${name}"]`).first().click()
+      // Tennis is too long at the start of its window but is booked at its end, where it fits.
+      await open('Tennis')
+      await expect(sheet).toContainText(words.pickedSeven)
+      await expect(sheet).not.toContainText(words.anywhere)
+      await expect(said).toHaveCount(0)
+      await atEachWidth(page, t, `fit-calendar-booking-fits-${lang}`, sheet)
+      await page.keyboard.press('Escape')
+      await expect(sheet).toBeHidden()
+
+      await open('Hiking')
+      await expect(sheet).toContainText(words.pickedFour)
+      await expect(sheet).not.toContainText('..')
+      await expect(said).toHaveText(words.tooLong)
+      const warning = await said.innerText()
+      await atEachWidth(page, t, `fit-calendar-booking-${lang}`, sheet)
+      await captureScreen(page, t, capture, {
+        name: `burn-fit-calendar-booking-${lang}`,
+        fullPage: false,
+        audit: '[data-testid="calendar-sheet"]',
+      })
+      // Booked there, the event's own sheet says the same.
+      await sheet.getByRole('button', { name: words.add }).click()
+      await expect(sheet).toBeHidden()
+      const event = today.locator('[data-testid="calendar-scheduled"][data-from="16"]')
+      await expect(event).toHaveAttribute('data-to', '18')
+      await event.click()
+      await expect(page.getByTestId('scheduled-sheet').getByTestId('burn-fit')).toHaveText(warning)
     })
 
     test("once today's windows have passed, the next slot says it too", async ({ page }, t) => {

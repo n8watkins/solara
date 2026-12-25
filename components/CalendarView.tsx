@@ -234,7 +234,7 @@ export default function CalendarView({ prefs, weather, displayTier, onPrefsUpdat
           color={colorFor({ id: open.item.activityId })}
           timeZone={weather.timezone}
           dayLabel={dayLabel(open.dateStr)}
-          windows={open.windows}
+          plan={open.plan}
           nowHour={open.dateStr === weather.now.date ? todayNowHour : -1}
           onClose={() => setOpenEventId(null)}
           onDone={message => status.flash(message, 5000)}

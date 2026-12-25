@@ -119,7 +119,7 @@ describe('recToIcsEvent', () => {
     const tooLong = { ...rec, fit: burnFit(activity, 3, 'very-fair') }
     const file = buildICS([recToIcsEvent(activity, '2026-05-30', tooLong)]).replace(/\r\n /g, '')
     expect(file).toContain(
-      "window.\\nToo long even with SPF\u00a050+ (you'd burn in about 1\u00a0h 23\u00a0min): split it",
+      "window.\\n5pm–6pm · Too long even with SPF\u00a050+ (you'd burn in about 1\u00a0h 23\u00a0min): split it",
     )
   })
 })

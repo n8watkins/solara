@@ -144,6 +144,9 @@ export function recommendSlot(
 ): SlotRecommendation | null {
   if (durationMins <= 0) return null
   const durHours = durationMins / 60
+  // On a whole minute: 4:50pm less 50 minutes is 4pm, not a hair before it, where the slot
+  // would show the UV of the hour before.
+  const latestIn = (f: FreeSlot) => Math.max(f.from, Math.floor((f.to - durHours) * 60 + 1e-6) / 60)
   const feasible: FreeSlot[] = []
 
   for (const w of safeWindows) {
@@ -161,7 +164,7 @@ export function recommendSlot(
 
   if (timePreference === 'latest') {
     chosen = feasible.reduce((best, f) => (f.to > best.to ? f : best))
-    start = chosen.to - durHours
+    start = latestIn(chosen)
   } else if (timePreference === 'sunniest') {
     if (hourly) {
       // Evaluate the sunniest placement *within* each fragment, then pick the best
@@ -203,7 +206,7 @@ export function recommendSlot(
     start,
     end,
     earliestStart: chosen.from,
-    latestStart: chosen.to - durHours,
+    latestStart: latestIn(chosen),
     windowLabel: chosen.label,
     peakUV: occ ? occ.peak : chosen.peakUV,
     avgUV: occ ? occ.avg : chosen.avgUV,

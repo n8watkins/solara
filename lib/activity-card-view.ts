@@ -64,12 +64,12 @@ export function matchTone(pctDaySafe: number): 'success' | 'warning' | 'danger' 
   return 'danger'
 }
 
-/** True when a scheduled event overlaps the recommendation, which it then replaces. */
-export function isRecommendationScheduled(
+/** The scheduled event that overlaps the recommendation, which it then replaces. */
+export function eventForSlot<T extends { span: Pick<ScheduledSpan, 'from' | 'to'> }>(
   rec: Pick<SlotRecommendation, 'start' | 'end'> | null,
-  scheduled: { span: Pick<ScheduledSpan, 'from' | 'to'> }[],
-): boolean {
-  return !!rec && scheduled.some(({ span }) => span.from < rec.end && span.to > rec.start)
+  scheduled: readonly T[],
+): T | undefined {
+  return rec ? scheduled.find(({ span }) => span.from < rec.end && span.to > rec.start) : undefined
 }
 
 /**

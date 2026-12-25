@@ -128,7 +128,8 @@ export function buildSunEvents(user: unknown, forecast: SunForecastDay[]): IcsEv
       const start = win.from
       const end = Math.min(win.from + durH, win.to)
       const basis = { hours: hourly, skinType, busy: [] }
-      const tooLong = tooLongText(timeFit(act, basis, { from: start, to: end }, windows), clock)
+      const at = { from: start, to: end }
+      const tooLong = tooLongText(timeFit(act, basis, at, windows), at, clock)
       events.push({
         uid: windowEventUid(day.dateStr, act.id, start),
         summary: windowEventSummary(act),

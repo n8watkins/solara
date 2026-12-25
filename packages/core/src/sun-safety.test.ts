@@ -247,4 +247,20 @@ describe('peakUVIn and bestFitIn', () => {
   it('is null when the span is shorter than the activity', () => {
     expect(bestFitIn(hours, { from: 6, to: 6.5 }, { durationMins: 45 }, 'fair')).toBeNull()
   })
+
+  it('reads a time that rounding puts a hair before the hour as the hour', () => {
+    const afternoon = [
+      { hour: 15, uv: 6 },
+      { hour: 16, uv: 4 },
+    ]
+    const length = 50 / 60
+    const four = 16 + length - length
+    expect(four).toBeLessThan(16)
+    expect(peakUVIn(afternoon, four, four + length)).toBe(4)
+    expect(peakUVIn(afternoon, 15, four)).toBe(6)
+    // Free until 4:50pm: 50 minutes from 4pm fit exactly.
+    expect(
+      bestFitIn(afternoon, { from: 15, to: 16 + length }, { durationMins: 50 }, 'fair'),
+    ).toMatchObject({ from: 16, fit: { uv: 4 } })
+  })
 })

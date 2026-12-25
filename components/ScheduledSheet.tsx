@@ -3,12 +3,14 @@ import { timeRange } from '@/lib/time'
 import { ExternalLink } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import type { ScheduledActivity } from '@solara/core'
+import { eventFit, type ActivityDayPlan } from '@solara/core/next-slot'
 import { CalendarAuthError } from '@/lib/gcal'
 import { durationHours, scheduledSpan, startOptions } from '@/lib/scheduled'
 import { useScheduled } from '@/lib/scheduled-context'
 import { useUnits } from '@/lib/use-units'
-import type { Activity, SafeActivityWindow } from '@/lib/types'
+import type { Activity } from '@/lib/types'
 import BottomSheet, { SheetActions, SheetClose, sheetAction } from './BottomSheet'
+import { TooLongLine } from './dashboard/BurnFitLine'
 import ChangeTimePanel, { sheetPanel } from './scheduled/ChangeTimePanel'
 import ScheduledPill from './scheduled/ScheduledPill'
 import ScheduledTile from './scheduled/ScheduledTile'
@@ -24,8 +26,11 @@ interface Props {
   timeZone: string
   /** "Today", "Tomorrow" or the date, for the item's day. */
   dayLabel: string
-  /** That day's lower-UV windows for the activity (already trimmed to now on today). */
-  windows: SafeActivityWindow[]
+  /**
+   * The activity's plan for that day, whose windows (already trimmed to now on today) hold
+   * the start times offered; null without a forecast for the day.
+   */
+  plan: ActivityDayPlan | null
   /** Fractional "now" on today; -1 on other days. */
   nowHour: number
   onClose: () => void
@@ -51,7 +56,7 @@ export default function ScheduledSheet({
   color,
   timeZone,
   dayLabel,
-  windows,
+  plan,
   nowHour,
   onClose,
   onDone,
@@ -65,7 +70,7 @@ export default function ScheduledSheet({
   const [error, setError] = useState<string | null>(null)
   const span = scheduledSpan(item, timeZone)
   const hours = durationHours(item)
-  const options = startOptions(windows, hours, nowHour)
+  const options = startOptions(plan?.windows ?? [], hours, nowHour)
   const current = Math.round(span.from * 60) / 60
   const [choice, setChoice] = useState<number | null>(null)
   const picked = choice ?? (options.includes(current) ? current : (options[0] ?? null))
@@ -140,6 +145,7 @@ export default function ScheduledSheet({
       {mode === 'view' && (
         <>
           <p className={`${bodyText} mt-3`}>{m.onGoogleCalendar}</p>
+          <TooLongLine at={plan && eventFit(plan, span)} className="mt-2" />
           <SheetActions>
             <a
               className={`${sheetAction} btn-primary col-span-full`}
@@ -181,6 +187,11 @@ export default function ScheduledSheet({
           options={options}
           hours={hours}
           picked={picked}
+          pickedFit={
+            plan && picked !== null
+              ? eventFit(plan, span, { from: picked, to: picked + hours })
+              : null
+          }
           current={current}
           busy={busy}
           onPick={setChoice}

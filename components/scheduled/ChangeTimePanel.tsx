@@ -1,6 +1,8 @@
+import type { TimeFit } from '@solara/core/sun-safety'
 import { useUnits } from '@/lib/use-units'
 import { timeRange } from '@/lib/time'
 import { SheetActions, sheetAction } from '../BottomSheet'
+import { TooLongLine } from '../dashboard/BurnFitLine'
 import m from '@/messages/calendar'
 
 /** An inset panel inside a sheet, for a step such as changing the time or confirming. */
@@ -14,6 +16,7 @@ export default function ChangeTimePanel({
   options,
   hours,
   picked,
+  pickedFit,
   current,
   busy,
   onPick,
@@ -29,6 +32,8 @@ export default function ChangeTimePanel({
   /** Duration in hours. */
   hours: number
   picked: number | null
+  /** Whether the activity fits the burn time at `picked`; the panel says when it is too long. */
+  pickedFit: TimeFit | null
   /** The current start, rounded to the minute. */
   current: number
   busy: boolean
@@ -57,6 +62,10 @@ export default function ChangeTimePanel({
               </option>
             ))}
           </select>
+          {/* Announced when a pick brings it up. */}
+          <div aria-live="polite">
+            <TooLongLine at={pickedFit} className="mt-2" />
+          </div>
         </>
       ) : (
         <p className="text-12 leading-[1.45] text-ink-3">{m.noOtherStart}</p>

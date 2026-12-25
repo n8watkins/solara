@@ -3,14 +3,16 @@ import type { UserPreferences, WeatherResponse } from '@/lib/types'
 import type { ScheduledActivity } from '@/lib/scheduled'
 import { scheduledSpan } from '@/lib/scheduled-view'
 import { planActivityDay } from '@solara/core/next-slot'
+import type { BusyInterval } from '@solara/core/scheduler'
 import { activityColor } from '@/lib/activity-colors'
 import { ScheduledSheet } from '../deferred'
 
-/** The open scheduled event's sheet, with that day's windows for changing its time. */
+/** The open scheduled event's sheet, with that day's plan for changing its time. */
 export default function ScheduledDetails({
   item,
   prefs,
   weather,
+  busyByDate,
   nowHour,
   onClose,
   onDone,
@@ -18,6 +20,8 @@ export default function ScheduledDetails({
   item: ScheduledActivity
   prefs: UserPreferences
   weather: WeatherResponse
+  /** A connected calendar's busy times: the suggested move avoids them, as on the card. */
+  busyByDate: Record<string, BusyInterval[]>
   /** Fractional "now" on the forecast's today. */
   nowHour: number
   onClose: () => void
@@ -34,13 +38,14 @@ export default function ScheduledDetails({
       color={activityColor(prefs.activities, item.activityId)}
       timeZone={weather.timezone}
       dayLabel={day?.label ?? date}
-      windows={
+      plan={
         activity && day
           ? planActivityDay(day.hourly, activity, planningFor(prefs).skinType, {
               nowHour: dayNowHour,
+              busy: busyByDate[date],
               daylight: day.daylight,
-            }).windows
-          : []
+            })
+          : null
       }
       nowHour={dayNowHour}
       onClose={onClose}

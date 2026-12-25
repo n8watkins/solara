@@ -465,6 +465,7 @@ function DashboardView({
           item={openItem}
           prefs={prefs}
           weather={weather}
+          busyByDate={busy}
           nowHour={nowHour}
           onClose={() => setOpenEventId(null)}
           onDone={message => status.flash(message)}

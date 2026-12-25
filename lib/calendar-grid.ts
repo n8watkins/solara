@@ -15,14 +15,8 @@ import {
   type CloudEffect,
   type ForecastConfidence,
 } from '@solara/core'
-import {
-  planActivityDay,
-  slotInWindow,
-  type ActivityDayPlan,
-  type PlannedSlot,
-} from '@solara/core/next-slot'
+import { planActivityDay, type ActivityDayPlan } from '@solara/core/next-slot'
 import { activityRunsOnDate } from './recommendation'
-import { recommendSlot } from '@solara/core/scheduler'
 import { scheduledOn, type ScheduledActivity, type ScheduledSpan } from './scheduled'
 import { formatDate, zonedNow } from './time'
 import { uvBand } from './calendar-layout'
@@ -234,25 +228,14 @@ export function planCalendarDays(
   }))
 }
 
-/** The slot inside one of the plan's windows that "Add to Google Calendar" books. */
-export function windowSlot(
-  plan: ActivityDayPlan,
-  win: SafeActivityWindow,
-  day: Pick<DayWeather, 'hourly'>,
-): PlannedSlot | null {
-  const { durationMins, timePreference = 'earliest' } = plan.activity
-  const slot = recommendSlot([win], [], durationMins, timePreference, -1, day.hourly)
-  return slot && slotInWindow(plan, win, slot)
-}
-
 export interface ScheduledDetail {
   item: ScheduledActivity
   /** The activity it was scheduled for, when it still exists. */
   activity: Activity | undefined
   /** The item's local date in the forecast zone. */
   dateStr: string
-  /** That day's lower-UV windows for the activity, for "Change time". */
-  windows: SafeActivityWindow[]
+  /** The activity's plan for that day, for "Change time"; null without a forecast for it. */
+  plan: ActivityDayPlan | null
 }
 
 /** What the Scheduled sheet needs about an open item. */
@@ -265,12 +248,12 @@ export function scheduledDetail(
   const activity = activities.find(a => a.id === item.activityId)
   const dateStr = zonedNow(timeZone, Date.parse(item.start)).date
   const day = days.find(d => d.dateStr === dateStr)
-  const windows =
+  const plan =
     activity && day
       ? planActivityDay(day.hourly, activity, skinType, {
           nowHour: day.isToday ? todayNowHour : -1,
           daylight: day.daylight,
-        }).windows
-      : []
-  return { item, activity, dateStr, windows }
+        })
+      : null
+  return { item, activity, dateStr, plan }
 }

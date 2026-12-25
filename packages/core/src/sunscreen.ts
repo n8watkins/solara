@@ -193,13 +193,17 @@ export function burnFitText(fit: BurnFit, moveTo: string | null = null): string 
 }
 
 /**
- * That sentence when the activity is too long at a time even with sunscreen, else null: what
- * a calendar event says about its time, wherever it goes.
+ * What a calendar event says when the activity is too long at its time `at` even with
+ * sunscreen, else null: that sentence after the time ("4pm–6pm · Too long even with ..."), so
+ * it stays true when the event is moved.
  */
 export function tooLongText(
   { fit, fitMove }: TimeFit,
+  at: { from: number; to: number },
   formatTime: (hour: number) => string,
 ): string | null {
   if (fit.verdict !== 'too-long') return null
-  return burnFitText(fit, fitMove && timeRange(formatTime(fitMove.from), formatTime(fitMove.to)))
+  const range = (span: { from: number; to: number }) =>
+    timeRange(formatTime(span.from), formatTime(span.to))
+  return `${range(at)} · ${burnFitText(fit, fitMove && range(fitMove))}`
 }

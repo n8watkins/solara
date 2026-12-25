@@ -16,9 +16,8 @@ import {
   scheduledDetail,
   uvRowBg,
   windowBlock,
-  windowSlot,
 } from './calendar-grid'
-import { nowHourOf } from '@solara/core/next-slot'
+import { nowHourOf, slotInWindow } from '@solara/core/next-slot'
 import { buildPrefs, buildWeather } from '@/tests/harness/fixtures'
 import { HARNESS_DATE, HARNESS_NOW, HARNESS_TIMEZONE } from '@/tests/harness/clock'
 
@@ -186,7 +185,7 @@ describe('with the harness forecast', () => {
       for (const win of lane.plan?.windows ?? []) expect(win.from).toBeGreaterThanOrEqual(10.5)
   })
 
-  it('books a slot inside the window and gives the open item its windows', () => {
+  it("books a slot inside the window and gives the open item its day's plan", () => {
     const weather = buildWeather()
     const prefs = buildPrefs()
     const days = calendarDays(weather, 3)
@@ -200,8 +199,8 @@ describe('with the harness forecast', () => {
     })
     const plan = plans[0]?.lanes[0]?.plan
     const win = plan?.windows[0]
-    if (!plan || !win || !days[0]) throw new Error('fixture has a running window today')
-    const slot = windowSlot(plan, win, days[0])
+    if (!plan || !win) throw new Error('fixture has a running window today')
+    const slot = slotInWindow(plan, win)
     expect(slot?.start).toBeGreaterThanOrEqual(win.from)
     expect(slot?.end).toBeLessThanOrEqual(win.to)
     // The slot says whether the activity fits the burn time in it, as the dashboard's does.
@@ -220,7 +219,7 @@ describe('with the harness forecast', () => {
     })
     expect(detail.dateStr).toBe(HARNESS_DATE)
     expect(detail.activity?.id).toBe('run')
-    expect(detail.windows).toEqual(plan.windows)
+    expect(detail.plan).toEqual(plan)
 
     const orphan = scheduledDetail({ ...item, activityId: 'gone' }, prefs.activities, days, {
       skinType: prefs.skinType,
@@ -228,6 +227,6 @@ describe('with the harness forecast', () => {
       todayNowHour,
     })
     expect(orphan.activity).toBeUndefined()
-    expect(orphan.windows).toEqual([])
+    expect(orphan.plan).toBeNull()
   })
 })

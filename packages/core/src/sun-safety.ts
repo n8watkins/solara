@@ -92,8 +92,8 @@ export interface TimeFit {
   /** Judged at the highest UV of that time. */
   fit: BurnFit
   /**
-   * When `fit` is 'too-long': the first stretch of the day's windows, clear of the
-   * calendar's busy times, where the activity fits with sunscreen at most; else null.
+   * When `fit` is 'too-long': where in the day's windows the activity fits with sunscreen
+   * at most (timeFit says in which first), clear of the calendar's busy times; else null.
    */
   fitMove: { from: number; to: number } | null
 }
@@ -144,17 +144,20 @@ export interface FitHour {
   planningUV?: number
 }
 
+/** Fractional hours this close are the same time: 4:50pm less 50 minutes is 4pm. */
+const SAME_TIME = 1e-9
+
 /**
  * The highest UV the skin gets over [from, to) (fractional hours): each hour's planning
  * UV (its forecast UV when not given), over every hour the span touches, to a tenth.
  */
 export function peakUVIn(hours: readonly FitHour[], from: number, to: number): number {
+  const start = from + SAME_TIME
+  const end = Math.max(to - SAME_TIME, start)
   let peak = 0
   for (const h of hours) {
     const uv = h.planningUV ?? h.uv
-    if (h.hour + 1 > from && h.hour < Math.max(to, from + 1e-9) && Number.isFinite(uv)) {
-      peak = Math.max(peak, uv)
-    }
+    if (h.hour + 1 > start && h.hour < end && Number.isFinite(uv)) peak = Math.max(peak, uv)
   }
   return Math.round(peak * 10) / 10
 }
@@ -179,7 +182,7 @@ export function bestFitIn(
   skin: SkinType,
 ): PlacedFit | null {
   const length = Math.max(0, activity.durationMins ?? 0) / 60
-  const last = span.to - length
+  const last = span.to - length + SAME_TIME
   if (last < span.from) return null
   const starts = [span.from]
   for (let hour = Math.ceil(span.from); hour <= last; hour++) starts.push(hour)

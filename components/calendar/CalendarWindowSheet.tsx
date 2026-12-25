@@ -2,11 +2,11 @@
 import { timeRange } from '@/lib/time'
 import { CalendarPlus, Cloud, Gauge, Lock, Share2 } from 'lucide-react'
 import { cloudNote, confidenceNote, formatUV } from '@solara/core'
-import { fitInWindow } from '@solara/core/next-slot'
+import { slotInWindow, windowFit } from '@solara/core/next-slot'
 import { useState, type Ref } from 'react'
 import { gcalWindowLink } from '@/lib/calendar'
-import { durationText, windowSlot } from '@/lib/calendar-grid'
-import { buildEventDescription, tooLongNote } from '@/lib/event-description'
+import { durationText } from '@/lib/calendar-grid'
+import { buildEventDescription, recommendedNote, tooLongNote } from '@/lib/event-description'
 import { useScheduled } from '@/lib/scheduled-context'
 import { buildActivityShareText, buildActivityShareUrl, shareOrCopy } from '@/lib/share'
 import { useUnits } from '@/lib/use-units'
@@ -51,14 +51,14 @@ export default function CalendarWindowSheet({
   const fmt = useUnits()
   const scheduled = useScheduled()
   const [adding, setAdding] = useState(false)
-  // The sheet offers the whole window, so it speaks up when the activity is too long
-  // anywhere in it, and then does not invite scheduling it anywhere.
-  const windowFit = fitInWindow(plan, win)
-  const tooLong = tooLongNote(windowFit)
+  // The sheet invites scheduling anywhere in the window, unless the activity is too long
+  // somewhere in it. It then judges what its button adds: with Google Calendar connected,
+  // the window's slot, which it names; a prefilled link covers the whole window.
+  const anywhere = windowFit(plan, win)
+  const slot = canUseCalendar && scheduled.enabled ? slotInWindow(plan, win) : null
 
   /** Adds the window's recommended slot to Google Calendar; it then shows as Scheduled. */
   async function schedule() {
-    const slot = windowSlot(plan, win, day)
     if (!slot) return
     setAdding(true)
     try {
@@ -129,17 +129,19 @@ export default function CalendarWindowSheet({
       </div>
       <p className="mt-3 text-13 leading-[1.5] text-ink-2">
         {m.sheetPeakStart} <strong className="text-ink">{formatUV(win.peakUV)}</strong>
-        {tooLong ? (
-          '.'
-        ) : (
+        {anywhere.fit.verdict !== 'too-long' ? (
           <>
             {m.sheetScheduleStart}{' '}
             <strong className="text-ink">{durationText(act.durationMins)}</strong>{' '}
             {m.sheetScheduleEnd}
           </>
+        ) : slot ? (
+          `. ${recommendedNote(slot, fmt.time)}`
+        ) : (
+          '.'
         )}
       </p>
-      <TooLongLine at={windowFit} className="mt-2" />
+      <TooLongLine at={slot ?? anywhere} className="mt-2" />
       <ForecastNotes
         cloud={
           day.cloud
@@ -167,7 +169,7 @@ export default function CalendarWindowSheet({
         ) : canUseCalendar ? (
           <a
             className={`${sheetAction} btn-primary col-span-full`}
-            href={gcalWindowLink(act, win, day.dateStr, timeZone, tooLong)}
+            href={gcalWindowLink(act, win, day.dateStr, timeZone, tooLongNote(anywhere, win))}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => status.flash(m.openedGoogle)}
