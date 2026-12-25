@@ -3,7 +3,7 @@ import { startClock } from './clock'
 import { HARNESS_MARKER } from './fixtures'
 
 // Focus on the sticky header, which is always in view, leaves the page where it was being
-// read, and a menu taller than the window scrolls inside itself (ROADMAP item 62).
+// read, and a menu taller than the window scrolls inside itself (ROADMAP item 63).
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY))
 const scrollTo = (page: Page, y: number) => page.evaluate(top => window.scrollTo(0, top), y)

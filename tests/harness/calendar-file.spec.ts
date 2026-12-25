@@ -4,7 +4,7 @@ import { preparePage } from './capture'
 import { HARNESS_MARKER } from './fixtures'
 
 // An exported event is read in a calendar app, without the activity's card, so it repeats
-// the card's sunscreen advice (ROADMAP item 62, lib/event-description.ts). It used to say
+// the card's sunscreen advice (ROADMAP item 63, lib/event-description.ts). It used to say
 // "Planned for no sunscreen." for a run whose card asks for SPF 50+.
 
 const escaped = (text: string | null) => (text ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

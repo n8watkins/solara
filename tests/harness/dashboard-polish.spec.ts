@@ -335,7 +335,7 @@ test('the day chips share one row, and a best-day time never splits', async ({ p
   await captureScreen(page, t, capture, { name: 'day-picker-320', fullPage: false })
 })
 
-// ROADMAP item 62: with "Book" in the row there is no room for all of it below 360 px, and the
+// ROADMAP item 63: with "Book" in the row there is no room for all of it below 360 px, and the
 // UV pill lay over the time.
 test('a best-day time and its UV pill share a narrow phone with "Book"', async ({ page }, t) => {
   test.skip(!mobile(t), 'phones')

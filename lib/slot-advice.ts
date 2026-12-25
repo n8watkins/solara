@@ -1,5 +1,5 @@
 // What an activity's card says about sunscreen, for the Google Calendar links: the event
-// they make is read without the card (ROADMAP item 62).
+// they make is read without the card (ROADMAP item 63).
 import { slotFit } from '@solara/core/next-slot'
 import { burnFitText, fitStartText } from '@solara/core/sunscreen'
 import type { Activity, HourlyForecast, SkinType } from './types'

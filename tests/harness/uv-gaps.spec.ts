@@ -68,7 +68,7 @@ for (const view of ['dashboard', 'calendar'] as const) {
   })
 }
 
-// Midday is missing here, and so is the clear sky's UV (ROADMAP item 62). The guide used to say
+// Midday is missing here, and so is the clear sky's UV (ROADMAP item 63). The guide used to say
 // "Even under a clear sky, UV peaks at 2.3 (Low) today: most people need no sunscreen".
 test('uv gaps: the sunscreen guide does not call a day low that it knows half of', async ({
   page,

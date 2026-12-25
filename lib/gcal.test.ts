@@ -190,7 +190,7 @@ describe('buildEventDescription', () => {
 
   it("says what the activity's card says about sunscreen, whatever its setting", () => {
     // The plan is for no sunscreen, yet this skin needs it for an hour in this slot: the
-    // event is read without the card, so it must not say "no sunscreen" (item 62).
+    // event is read without the card, so it must not say "no sunscreen" (item 63).
     for (const [uv, skinType] of [
       [1.2, 'fair'],
       [3.4, 'very-fair'],

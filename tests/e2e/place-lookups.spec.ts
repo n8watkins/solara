@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { startClock } from '../harness/clock'
 import { buildRawForecast } from '../harness/fixtures'
 
-// Place lookups that answer late, or never (ROADMAP item 62): only the place asked for last
+// Place lookups that answer late, or never (ROADMAP item 63): only the place asked for last
 // counts, in setup, in the header's place menu and in Settings, so a slow answer never
 // replaces a newer choice or brings back an older plan.
 
