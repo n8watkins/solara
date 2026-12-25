@@ -352,6 +352,7 @@ test('long times keep to their cards, clear of the UV pill and "Book"', async ({
         await page.setViewportSize({ width, height: 844 })
         const at = `${language}${fixture} at ${width} px`
         expect.soft(await rows.evaluateAll(clashesInRows), at).toEqual([])
+        expect.soft(await rows.evaluateAll(cutNames), at).toEqual([])
         const time = page.getByTestId('hero-time')
         expect.soft(await time.evaluate(el => el.scrollWidth - el.clientWidth), at).toBe(0)
         await expectNoSidewaysScroll(page, at)
@@ -359,6 +360,14 @@ test('long times keep to their cards, clear of the UV pill and "Book"', async ({
     }
   }
 })
+
+/** Runs in the page: the activity names in best-day rows that are not shown whole. */
+function cutNames(rows: Element[]): string[] {
+  return rows.flatMap(row => {
+    const name = row.querySelector('p')!
+    return name.scrollWidth > name.clientWidth ? [name.innerText] : []
+  })
+}
 
 /** Runs in the page: what lies over something else in a best-day row, or sticks out of it. */
 function clashesInRows(rows: Element[]): string[] {

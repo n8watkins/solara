@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } f
 import { samePlace } from '@solara/core/coordinates'
 import { distanceKm, nearby } from '@solara/core/travel'
 import { devicePosition, positionErrorMessage } from '@/lib/device-position'
+import { intoView } from '@/lib/focus'
 import type { PlaceControls } from '@/lib/places'
 import type { Location } from '@/lib/types'
 import { useLookup } from '@/lib/use-lookup'
@@ -13,11 +14,6 @@ import DataAttribution from './DataAttribution'
 import PlaceSearch, { type PlaceSearchMiss } from './PlaceSearch'
 import m from '@/messages/setup'
 import { withMessages } from '@/lib/i18n'
-
-/** In a short window the menu scrolls inside itself: a message at its end comes into view. */
-const intoView = (message: HTMLElement | null) => {
-  message?.scrollIntoView({ block: 'nearest' })
-}
 
 /**
  * The place menu under the header's place name (components/LocationPopover.tsx, ROADMAP

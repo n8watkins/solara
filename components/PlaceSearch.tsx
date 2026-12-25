@@ -4,10 +4,11 @@
 // popup: focus stays in the text field, the arrow keys move the highlighted
 // option (announced through aria-activedescendant), Enter picks it, Escape closes
 // the list. Enter or "Go" without a highlighted option picks the best match.
-// A press never moves what is pressed: closing the list could shorten what scrolls, and the
-// button would be gone from under the pointer before its click. So a floating list keeps its
-// room when it closes, and an inline one stays until there is an answer.
-import { useId, useState, type KeyboardEvent } from 'react'
+// Nothing moves away as someone aims at it: a list that gets shorter, or closes, could shorten
+// what scrolls, and "Go" would be gone from under the finger. So the box under the field keeps
+// the most room it has had, an inline one stays open until there is an answer, and answers wait
+// for the end of a press (lib/press.ts).
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import clsx from 'clsx'
 import { searchPlaces, type PlaceSuggestion } from '@/lib/geocoding'
@@ -40,15 +41,17 @@ interface Props {
   /** `sm` for the compact header panel. */
   size?: 'md' | 'sm'
   /** The suggestions push down what follows instead of covering it: for a menu that scrolls,
-      which would cut a floating list off, or with a way out below the field. */
+      which would cut a floating list off. */
   inline?: boolean
   autoFocus?: boolean
+  /** A button beside "Go", such as a way out, which the suggestions never cover or move. On
+      the narrowest phones, and with enlarged text, both stand below the field. */
+  children?: ReactNode
 }
 
-/** The box under the field that holds the list or a message. */
-const BOX = 'overflow-hidden rounded-[12px] border-[0.5px] border-line-strong bg-surface-card'
-const FLOATING =
-  'absolute inset-x-0 top-[calc(100%+4px)] z-[110] shadow-[0_8px_24px_rgba(0,0,0,0.15)]'
+/** The list, or a message in its place. */
+const BOX =
+  'pointer-events-auto overflow-hidden rounded-[12px] border-[0.5px] border-line-strong bg-surface-card'
 
 export default function PlaceSearch({
   id,
@@ -64,6 +67,7 @@ export default function PlaceSearch({
   size = 'md',
   inline = false,
   autoFocus = false,
+  children,
 }: Props) {
   const baseId = useId()
   const inputId = id ?? `${baseId}-input`
@@ -104,6 +108,13 @@ export default function PlaceSearch({
     : showList && status === 'done'
       ? m.suggestionCount(suggestions.length)
       : ''
+
+  const room = useRef<HTMLDivElement>(null)
+  const keepRoom = status !== 'idle' && (open || !inline)
+  useLayoutEffect(() => {
+    const box = room.current
+    if (box) box.style.minHeight = keepRoom ? `${box.offsetHeight}px` : ''
+  })
 
   function choose(suggestion: PlaceSuggestion) {
     setOpen(false)
@@ -177,11 +188,17 @@ export default function PlaceSearch({
   }
 
   const small = size === 'sm'
-  const box = clsx(BOX, inline ? 'mt-1' : FLOATING)
+  const box = clsx(BOX, inline ? 'mt-1' : 'shadow-[0_8px_24px_rgba(0,0,0,0.15)]')
 
   return (
     <div className="relative">
-      <div className={clsx('flex items-center', small ? 'gap-1.5' : 'gap-2')}>
+      <div
+        className={clsx(
+          'flex items-center',
+          small ? 'gap-1.5' : 'gap-2',
+          children && 'max-[22rem]:flex-wrap',
+        )}
+      >
         <input
           id={inputId}
           type="text"
@@ -210,7 +227,11 @@ export default function PlaceSearch({
             if (!inline) setOpen(false)
           }}
           onKeyDown={onKeyDown}
-          className={clsx('min-w-0 flex-1', small && 'px-2.5 py-[7px] text-13')}
+          className={clsx(
+            'min-w-0 flex-1',
+            small && 'px-2.5 py-[7px] text-13',
+            children && 'max-[22rem]:basis-full',
+          )}
         />
         <button
           type="button"
@@ -221,61 +242,71 @@ export default function PlaceSearch({
               for as long as the search takes. */}
           {search.waiting ? m.searching : m.go}
         </button>
+        {children}
       </div>
 
-      <div className={clsx(box, !showList && (inline ? 'hidden' : 'invisible'))}>
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label={m.suggestedPlaces}
-          aria-busy={status === 'loading'}
-          className="m-0 list-none p-1"
-        >
-          {suggestions.map((suggestion, index) => (
-            <li
-              key={optionId(index)}
-              id={optionId(index)}
-              role="option"
-              aria-selected={index === activeIndex}
-              // Keep focus in the field, so the list stays open and the pick lands.
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => choose(suggestion)}
-              onMouseMove={() => {
-                if (index !== activeIndex) setActive(index)
-              }}
+      <div
+        ref={room}
+        className={
+          inline
+            ? 'flow-root'
+            : 'pointer-events-none absolute inset-x-0 top-[calc(100%+4px)] z-[110]'
+        }
+      >
+        <div className={clsx(box, !showList && 'hidden')}>
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={m.suggestedPlaces}
+            aria-busy={status === 'loading'}
+            className="m-0 list-none p-1"
+          >
+            {suggestions.map((suggestion, index) => (
+              <li
+                key={optionId(index)}
+                id={optionId(index)}
+                role="option"
+                aria-selected={index === activeIndex}
+                // Keep focus in the field, so the list stays open and the pick lands.
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => choose(suggestion)}
+                onMouseMove={() => {
+                  if (index !== activeIndex) setActive(index)
+                }}
+                className={clsx(
+                  'flex cursor-pointer flex-col rounded-[8px]',
+                  small ? 'px-2.5 py-1.5' : 'px-3 py-2',
+                  index === activeIndex && 'bg-accent-soft',
+                )}
+              >
+                <span
+                  className={clsx('truncate font-semibold text-ink', small ? 'text-13' : 'text-14')}
+                >
+                  {suggestion.location.city}
+                </span>
+                {suggestion.detail && (
+                  <span className={clsx('truncate text-ink-3', small ? 'text-11' : 'text-12')}>
+                    {suggestion.detail}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div role="status">
+          {!showList && message && (
+            <p
               className={clsx(
-                'flex cursor-pointer flex-col rounded-[8px]',
-                small ? 'px-2.5 py-1.5' : 'px-3 py-2',
-                index === activeIndex && 'bg-accent-soft',
+                box,
+                'm-0 text-ink-2',
+                small ? 'px-3 py-2 text-12' : 'px-3.5 py-2.5 text-13',
               )}
             >
-              <span
-                className={clsx('truncate font-semibold text-ink', small ? 'text-13' : 'text-14')}
-              >
-                {suggestion.location.city}
-              </span>
-              {suggestion.detail && (
-                <span className={clsx('truncate text-ink-3', small ? 'text-11' : 'text-12')}>
-                  {suggestion.detail}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div role="status">
-        {!showList && message && (
-          <p
-            className={clsx(
-              box,
-              'm-0 text-ink-2',
-              small ? 'px-3 py-2 text-12' : 'px-3.5 py-2.5 text-13',
-            )}
-          >
-            {message}
-          </p>
-        )}
+              {message}
+            </p>
+          )}
+        </div>
       </div>
       <span role="status" className="sr-only">
         {announcement}

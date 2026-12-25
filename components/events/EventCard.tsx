@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { stripInvisibleFormatting, type ImportedEvent } from '@solara/core/event-import'
 import { eventCardView } from '@/lib/event-view'
 import { samePlace } from '@/lib/events'
+import { intoView } from '@/lib/focus'
 import { useWeather } from '@/lib/use-forecast'
 import { useUnits } from '@/lib/use-units'
 import type { Activity, Location, Profile, SkinType, WeatherResponse } from '@/lib/types'
@@ -112,7 +113,12 @@ export default function EventCard({
   const titleId = `${id}-title`
   return (
     <li
-      className="@container rounded-[12px] border-[0.5px] border-line-strong bg-surface-card px-3 py-3"
+      className={clsx(
+        '@container rounded-[12px] border-[0.5px] border-line-strong bg-surface-card px-3 py-3',
+        // The place suggestions lie over the next card. In older browsers each container is a
+        // layer of its own, and the next one would cover them.
+        editingPlace && 'relative z-10',
+      )}
       aria-labelledby={titleId}
       data-testid="event-card"
       data-event-key={item.key}
@@ -230,24 +236,24 @@ export default function EventCard({
             onSelect={place => void choosePlace(place)}
             onMiss={missed}
             size="sm"
-            inline
             autoFocus
-          />
+          >
+            <button
+              type="button"
+              className="btn ml-auto shrink-0 px-3 py-[7px] text-13"
+              onClick={() => {
+                setEditingPlace(false)
+                setPlaceError(null)
+              }}
+            >
+              {m.cancel}
+            </button>
+          </PlaceSearch>
           {placeError && (
-            <p role="alert" className="mt-1.5 text-12 text-danger">
+            <p ref={intoView} role="alert" className="mt-1.5 text-12 text-danger">
               {placeError}
             </p>
           )}
-          <button
-            type="button"
-            className={`${SMALL_BUTTON} mt-2`}
-            onClick={() => {
-              setEditingPlace(false)
-              setPlaceError(null)
-            }}
-          >
-            {m.cancel}
-          </button>
         </div>
       )}
 

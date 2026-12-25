@@ -7,3 +7,8 @@ export function focusLost(): boolean {
   const { activeElement, body } = document
   return !activeElement || activeElement === body
 }
+
+/** A ref for a message that can appear out of view, such as at the end of a short window. */
+export function intoView(message: HTMLElement | null) {
+  message?.scrollIntoView({ block: 'nearest' })
+}

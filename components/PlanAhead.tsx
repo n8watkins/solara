@@ -98,12 +98,12 @@ export default function PlanAhead({
             data-date={dateStr}
             data-start={slot.start}
             data-end={slot.end}
-            // "Book", then the pill, move to a line of their own where the time leaves them no
-            // room, so its column is never narrower than the time.
+            // "Book", then the pill, move to a line of their own where they would leave the time
+            // too little room, or, under 360 px, the name.
             className="flex flex-wrap items-center gap-2 rounded-[10px] border-[0.5px] border-line-strong bg-surface-metric px-3 py-2.5 sm:gap-x-3"
           >
             <span className="shrink-0 text-20">{activity.icon}</span>
-            <div className="min-w-min grow-999 basis-0 tight:basis-[7rem]">
+            <div className="min-w-min grow-999 basis-[4.8rem] tight:basis-[7rem]">
               {/* As wide as the column, which it never widens: a long name is cut off. */}
               <p className="w-0 min-w-full truncate text-13 font-semibold text-ink">
                 {activity.name}

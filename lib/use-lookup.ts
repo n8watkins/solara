@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useEffectEvent, useState } from 'react'
+import { watchPresses } from './press'
 
 /** Asks for something that can take a while; `signal` aborts once its answer no longer counts. */
 export type Lookup<T> = (signal: AbortSignal) => Promise<T>
@@ -8,7 +9,8 @@ export type Lookup<T> = (signal: AbortSignal) => Promise<T>
  * A place lookup ("Use my location", a typed city), whose answer can arrive after the
  * person has changed their mind. Only the last one started counts, and only until it is
  * dropped or the component goes away, so a late answer never replaces a newer choice. The
- * answer goes to the handlers of the latest render, so it never works on an old plan.
+ * answer goes to the handlers of the latest render, so it never works on an old plan. During
+ * a press it waits: what is being pressed may drop it.
  */
 export function useLookup<T>({
   onAnswer,
@@ -34,11 +36,14 @@ export function useLookup<T>({
     if (!lookup) return
     const controller = new AbortController()
     const { signal } = controller
+    const pressOver = watchPresses(signal)
     lookup(signal).then(
-      answer => {
+      async answer => {
+        await pressOver()
         if (!signal.aborted) answered(answer)
       },
-      (error: unknown) => {
+      async (error: unknown) => {
+        await pressOver()
         if (!signal.aborted) failed(error)
       },
     )

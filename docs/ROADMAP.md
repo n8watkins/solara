@@ -1092,7 +1092,10 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
   A menu taller than the window (a phone held sideways, 200 percent zoom) scrolls inside itself, where its end was out of reach (the `header-menu` class in `app/globals.css`).
   A new screen's heading takes the focus only when nothing else has it, such as the analytics question (`lib/focus.ts`).
 - *A press lands while place suggestions are open* (`components/PlaceSearch.tsx`): the list used to close at the press, and in a short window the pressed button had moved away before its click.
-  In the place menu and for an event's place the suggestions push down what follows instead of covering it, and stay until there is an answer; in setup and Settings they lie over the page, which keeps their room once they close.
+  In the place menu the suggestions now push down what follows and stay until there is an answer; elsewhere they lie over the page.
+  The box they are in keeps the most room it has had: "Go" moved as the list got shorter, and a tap on it could remove a saved place.
+  For an event's place "Cancel" stands beside "Go", where they no longer cover it, and in older browsers the next event no longer covers them.
+  An answer that arrives during a press waits for its click (`lib/press.ts`), as a tap could pick the suggestion that had just come over what was tapped.
 - *Calendar events give the card's sunscreen advice* for their own start and skin type (`slotFit` in `packages/core/src/next-slot.ts`): the .ics export, Google Calendar bookings, the prefilled Google Calendar links and the calendar feed.
   Each names the start it is for, as an event can be moved.
   Only a card's suggestion of a better time ("or move it to 6pm–8pm") stays on the card, as the event has its time.
@@ -1100,7 +1103,7 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
   The plan's own UV limit, up to 11 with sunscreen, says nothing about how much protection a start needs.
 - *The sunscreen guide* names the clear sky only when its number is the clear sky's, and calls a day low only when it knows every hour from 10am to 4pm, one of which has the day's highest UV; otherwise it gives the rule for any day (`lib/sunscreen-guide.ts`).
 - *An imported event at another place* says when it has no forecast, instead of "Loading the forecast…" for as long as the service fails.
-- *Long times have room*: in "Best day this week" the UV pill lay over the time at 320 px, in Spanish up to 414 px and in a 1024 px window, so "Book", and then the pill, move to a line of their own where the time leaves them none.
+- *Long times have room*: in "Best day this week" the UV pill lay over the time on phones, up to 384 px wide in English and 443 px in Spanish, and in Spanish in windows of 1024 to 1163 px, so "Book", and then the pill, move to a line of their own where the time leaves them none.
   In the next-slot card a time too long for one line ("10:30 a.m. – 12:30 p.m.") breaks after its dash instead of running past the card.
 - *Spanish:* the texts that were still in English in the app, and articles before the times in calendar events; the lint rule `solara/no-literal-ui-text` now also reads text chosen in code (`busy ? 'Saving' : ...`).
 - Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; before sunrise setup in Spanish says that the sun has set.
@@ -1108,7 +1111,7 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
   It then names their highest UV as the day's peak, and can say that UV stays low and that most people need little protection.
 - Left for the owner: a direct "right now" answer and a shorter setup, whose preview is item 61. The 10 and 11 px labels keep that size by default and grow with the person's font size (item 62).
 - Not tested: Safari and Firefox, Windows high contrast on a real PC, real screen readers.
-- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `tests/harness/events.spec.ts`, `tests/harness/uv-gaps.spec.ts`, `tests/harness/dashboard-polish.spec.ts`, `tests/harness/dialogs.spec.ts`, `packages/core/src/next-slot.test.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts`, `lib/sunscreen-guide.test.ts` and `functions/test/feed-sun.test.js`.
+- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `tests/harness/events.spec.ts`, `tests/harness/uv-gaps.spec.ts`, `tests/harness/dashboard-polish.spec.ts`, `tests/harness/dialogs.spec.ts`, `packages/core/src/next-slot.test.ts`, `lib/device-position.test.ts`, `lib/press.test.ts`, `lib/gcal.test.ts`, `lib/sunscreen-guide.test.ts` and `functions/test/feed-sun.test.js`.
 
 ## Decisions
 

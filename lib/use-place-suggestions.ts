@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { PLACE_SEARCH_MIN_LENGTH, searchPlaces, type PlaceSuggestion } from './geocoding'
+import { watchPresses } from './press'
 
 /** Typing pauses this long before a place search starts. */
 export const PLACE_SEARCH_DEBOUNCE_MS = 300
@@ -40,15 +41,17 @@ export function usePlaceSuggestions(query: string): {
   useEffect(() => {
     if (!searchable) return
     const controller = new AbortController()
+    const { signal } = controller
+    const pressOver = watchPresses(signal)
+    const settle = async (answer: Omit<Settled, 'query'>) => {
+      await pressOver()
+      if (!signal.aborted) setSettled({ query: trimmed, ...answer })
+    }
     const timer = setTimeout(() => {
-      searchPlaces(trimmed, { signal: controller.signal }).then(
-        suggestions => {
-          if (!controller.signal.aborted)
-            setSettled({ query: trimmed, status: 'done', suggestions })
-        },
-        (error: unknown) => {
-          if (controller.signal.aborted || isAbort(error)) return
-          setSettled({ query: trimmed, status: 'error', suggestions: [] })
+      searchPlaces(trimmed, { signal }).then(
+        suggestions => settle({ status: 'done', suggestions }),
+        async (error: unknown) => {
+          if (!isAbort(error)) await settle({ status: 'error', suggestions: [] })
         },
       )
     }, PLACE_SEARCH_DEBOUNCE_MS)
