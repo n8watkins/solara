@@ -37,8 +37,13 @@ describe('loadFirestorePrefs', () => {
   beforeEach(() => getDoc.mockReset())
 
   it('distinguishes a missing document from a failed read', async () => {
-    getDoc.mockResolvedValueOnce({ exists: () => false })
+    const missing = (fromCache: boolean) => ({ exists: () => false, metadata: { fromCache } })
+    getDoc.mockResolvedValueOnce(missing(false))
     await expect(loadFirestorePrefs('test-user')).resolves.toEqual({ status: 'missing' })
+
+    // Only the server can say that an account is gone.
+    getDoc.mockResolvedValueOnce(missing(true))
+    await expect(loadFirestorePrefs('test-user')).resolves.toMatchObject({ status: 'error' })
 
     getDoc.mockRejectedValueOnce(new Error('offline'))
     const failed = await loadFirestorePrefs('test-user')
@@ -102,7 +107,7 @@ describe('saveAccountChanges', () => {
     // The rest is another session's to change, and `uid` and `tier` the server's.
     expect(written()).toEqual([{ skinType: 'olive' }])
     expect(saved).toMatchObject({ skinType: 'olive', tier: 'paid', clockFormat: '24h' })
-    expect(saved.activities).toEqual([run])
+    expect(saved?.activities).toEqual([run])
   })
 
   it('writes the skin type of the person it switches to', async () => {
@@ -156,17 +161,11 @@ describe('saveAccountChanges', () => {
     expect(written()[0]).not.toHaveProperty('tier')
   })
 
-  it('creates a missing account from onboarding answers only', async () => {
+  it('never brings back an account that is gone', async () => {
     holds(null)
-    const seen: UserPreferences = { ...prefs, tier: 'paid', skinType: 'olive', activities: [run] }
-    const to = { ...seen, sunscreen: true }
-    const saved = await saveAccountChanges('test-user', { from: seen, to })
+    await expect(saveAccountChanges('test-user', toOlive)).resolves.toBeNull()
     expect(txUpdate).not.toHaveBeenCalled()
-    expect(txSet).toHaveBeenCalledTimes(1)
-    const created = txSet.mock.calls[0]?.[1] as UserPreferences
-    expect(created).toMatchObject({ uid: 'test-user', tier: 'free', skinType: 'olive' })
-    expect(created.activities).toEqual([])
-    expect(saved).toEqual(created)
+    expect(txSet).not.toHaveBeenCalled()
   })
 
   it('reports a write the account refuses', async () => {

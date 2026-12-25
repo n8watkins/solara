@@ -16,6 +16,14 @@ const FIRESTORE_STEPS: PruneSteps = {
   scheduled: pruneExpiredScheduled,
 }
 
+/** The prunes of a signed-in visit; a failure is only logged, as the next visit tries again. */
+export async function pruneOnVisit(uid: string): Promise<void> {
+  const outcome = await pruneEndedRecords(uid, Date.now())
+  for (const [records, result] of Object.entries(outcome)) {
+    if (result instanceof Error) console.error(`Pruning ended ${records} failed:`, result)
+  }
+}
+
 /**
  * Runs both prunes, each on its own, so one failing (offline, or a rules refusal) never
  * stops the other; resolves with how many records each deleted, or the error it hit.

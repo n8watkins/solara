@@ -8,13 +8,19 @@ import type { Location, UserPreferences } from './types'
 
 const { loadFirestorePrefs, saveAccountChanges } = vi.hoisted(() => ({
   loadFirestorePrefs: vi.fn<() => Promise<FirestorePrefsResult>>(),
-  saveAccountChanges: vi.fn<(uid: string, changes: PendingChanges) => Promise<UserPreferences>>(),
+  saveAccountChanges:
+    vi.fn<(uid: string, changes: PendingChanges) => Promise<UserPreferences | null>>(),
 }))
 vi.mock('./account-prefs', () => ({ loadFirestorePrefs }))
 vi.mock('./account-save', () => ({ saveAccountChanges }))
 
 import { NewerPreferencesVersionError, PREFS_SCHEMA_VERSION } from '@solara/core'
-import { REFRESH_AFTER_MS, SAVE_TIMEOUT_MS, startAccountSync } from './account-sync'
+import {
+  REFRESH_AFTER_MS,
+  SAVE_TIMEOUT_MS,
+  UNREAD_RETRY_MS,
+  startAccountSync,
+} from './account-sync'
 import { defaultPrefs, PREFS_KEY } from './local-prefs'
 import { applyChanges, clearPendingChanges, pendingChanges, recordChanges } from './pending-changes'
 
@@ -27,15 +33,17 @@ let page: EventTarget
 let front: EventTarget & { visibilityState: string }
 /** The account as saved, which other devices change too. */
 let account: UserPreferences
-/** What is on screen, and what App last heard about saving: why it failed, or 'saved'. */
+/** What is on screen, and what App last heard: why a save failed, 'saved' or 'gone'. */
 let screen: UserPreferences | null
 let heard: unknown
 
-function open(loaded = account) {
+function open(loaded = account, unread = false) {
   const sync = startAccountSync(UID, loaded, {
+    unread,
     setPrefs: update => (screen = update(screen)),
     onError: error => (heard = error),
     onSaved: () => (heard = 'saved'),
+    onGone: () => (heard = 'gone'),
   })
   screen = sync.prefs
   return sync
@@ -245,6 +253,69 @@ describe('offline', () => {
   })
 })
 
+describe("on this browser's copy of an account that could not be read", () => {
+  it('shows the copy, and sends its changes onto the account as it is now', async () => {
+    const copy = { ...PLAN, sunscreen: true }
+    recordChanges(UID, PLAN, copy)
+    account = { ...PLAN, skinType: 'very-fair' }
+    connection(false)
+    const sync = open(copy, true)
+    await settled()
+    expect(screen).toEqual(copy)
+    await change(sync, { clockFormat: '24h' })
+    connection(true)
+    await settled()
+    expect(account).toEqual({
+      ...PLAN,
+      skinType: 'very-fair',
+      sunscreen: true,
+      clockFormat: '24h',
+    })
+    expect(screen).toEqual(account)
+    expect(pendingChanges(UID)).toBeNull()
+  })
+
+  it('drops nothing that is refused while the account has not been read', async () => {
+    const copy = { ...PLAN, sunscreen: true }
+    recordChanges(UID, PLAN, copy)
+    saveAccountChanges.mockRejectedValue(denied())
+    open(copy, true)
+    await settled()
+    expect(heard).toMatchObject({ code: 'permission-denied' })
+    expect(pendingChanges(UID)?.to).toMatchObject({ sunscreen: true })
+  })
+
+  it('tries again by itself until the account answers, then no more', async () => {
+    account = { ...PLAN, skinType: 'very-fair' }
+    loadFirestorePrefs.mockResolvedValueOnce({ status: 'error', error: new Error('offline') })
+    open(PLAN, true)
+    await vi.advanceTimersByTimeAsync(UNREAD_RETRY_MS)
+    expect(screen).toEqual(PLAN)
+    await vi.advanceTimersByTimeAsync(UNREAD_RETRY_MS * 2)
+    expect(screen).toEqual(account)
+    await vi.advanceTimersByTimeAsync(REFRESH_AFTER_MS * 5)
+    expect(loadFirestorePrefs).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops trying when the sync stops', async () => {
+    open(PLAN, true).stop()
+    await vi.advanceTimersByTimeAsync(REFRESH_AFTER_MS)
+    expect(loadFirestorePrefs).not.toHaveBeenCalled()
+  })
+
+  it('reads the account at the next return, and again after a read that fails', async () => {
+    account = { ...PLAN, skinType: 'very-fair' }
+    open(PLAN, true)
+    loadFirestorePrefs.mockResolvedValueOnce({ status: 'error', error: new Error('unavailable') })
+    page.dispatchEvent(new Event('focus'))
+    await settled()
+    expect(screen).toEqual(PLAN)
+    page.dispatchEvent(new Event('focus'))
+    await settled()
+    expect(screen).toEqual(account)
+  })
+})
+
 describe('coming back to the app', () => {
   const comeBack = async () => {
     front.dispatchEvent(new Event('visibilitychange'))
@@ -280,6 +351,24 @@ describe('coming back to the app', () => {
     expect(loadFirestorePrefs).toHaveBeenCalledTimes(1)
     expect(screen).toBe(PLAN)
     expect(heard).toBeUndefined()
+  })
+
+  it('says that the account is gone, and stops', async () => {
+    const sync = open()
+    await vi.advanceTimersByTimeAsync(REFRESH_AFTER_MS)
+    loadFirestorePrefs.mockResolvedValue({ status: 'missing' })
+    await comeBack()
+    expect(heard).toBe('gone')
+    await change(sync, { sunscreen: true })
+    expect(saveAccountChanges).not.toHaveBeenCalled()
+  })
+
+  it('says so too when a save finds the account gone, and shows nothing saved', async () => {
+    const sync = open()
+    saveAccountChanges.mockResolvedValue(null)
+    await change(sync, { sunscreen: true })
+    expect(heard).toBe('gone')
+    expect(saveAccountChanges).toHaveBeenCalledTimes(1)
   })
 
   it('never shows an answer read before a save over it', async () => {

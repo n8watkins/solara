@@ -11,7 +11,7 @@
 //   under a clear sky, so they match the briefing and the daily UV push.
 import { formatClock12 } from './clock'
 import m from './messages/server'
-import { dailyBriefing } from './briefing'
+import { dailyBriefing } from './daily-briefing'
 import { uvSpanAtOrAbove } from './protection'
 import { peakHour } from './uv-peak'
 import { formatUV } from './uv-scale'

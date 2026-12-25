@@ -122,6 +122,8 @@ export interface StoredSessionUser {
   displayName: string | null
   email: string | null
   photoURL: string | null
+  /** The session's own, to ask later whether its account was deleted (lib/deleted-account.ts). */
+  refreshToken?: string
 }
 
 function sessionUserFrom(value: unknown): StoredSessionUser | null {
@@ -134,6 +136,9 @@ function sessionUserFrom(value: unknown): StoredSessionUser | null {
     displayName: text(user.displayName),
     email: text(user.email),
     photoURL: text(user.photoURL),
+    refreshToken:
+      text((user.stsTokenManager as { refreshToken?: unknown } | undefined)?.refreshToken) ??
+      undefined,
   }
 }
 

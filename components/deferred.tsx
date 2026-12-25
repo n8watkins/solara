@@ -201,10 +201,14 @@ const activityPlan = () =>
     return module
   })
 
-/** Finds each activity's slots (@solara/core next-slot and planner), with the activity plan. */
+/**
+ * Finds each activity's slots (@solara/core next-slot and planner), what is scheduled for
+ * it (lib/scheduled-view.ts) and the briefing's activity window (briefing-activities), with
+ * the activity plan.
+ */
 export type ActivityPlanning = Pick<
   ActivityPlan,
-  'planActivityDay' | 'soonestPlan' | 'nextSlotAfterToday'
+  'briefActivities' | 'planActivityDay' | 'soonestPlan' | 'nextSlotAfterToday' | 'scheduledOn'
 >
 
 function onActivityPlanLoad(listener: () => void): () => void {
@@ -331,6 +335,12 @@ export const ProfileSwitcher = deferred(() =>
 /** After a guest signs in to an existing account: what the guest plan held that was not kept. */
 export const GuestPlanNotice = deferred(() =>
   withMessages(['setup'], () => import('./GuestPlanNotice')),
+)
+/** Only for someone signed in, so it is not fetched with the rest. */
+export const MorningSummaryNotice = deferred(
+  () => withMessages(['settings'], () => import('./MorningSummaryNotice')),
+  null,
+  { preloaded: false },
 )
 /** A signed-in account's scheduled activities; until it arrives, the screens show none. */
 export const AccountScheduled = deferred(() =>

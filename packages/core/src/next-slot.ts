@@ -12,7 +12,7 @@
 //     outdoor time in daylight only; the UV of 0 in the dark is not a "lower-UV slot"),
 //   - skips hours with likely rain or too much heat for the activity (weather-fit.ts).
 import type { HourlyForecast, SafeActivityWindow } from './forecast-days'
-import { planningHours, planningUV } from './forecast-quality'
+import { planningHours, planningUV } from './planning-hours'
 import type { Activity } from './prefs'
 import { effectiveMaxUV, lowestUVWindow, summarizeWindow, type SkinType } from './recommendation'
 import type { Daylight } from './sun-times'

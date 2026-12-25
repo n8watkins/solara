@@ -20,7 +20,12 @@ export async function loadFirestorePrefs(uid: string): Promise<FirestorePrefsRes
     if (!db) return { status: 'error', error: new Error('Firebase is not configured') }
     const { doc, getDoc } = await import('firebase/firestore')
     const snap = await getDoc(doc(db, 'users', uid))
-    if (!snap.exists()) return { status: 'missing' }
+    if (!snap.exists()) {
+      // Only the server can say that an account does not exist.
+      return snap.metadata.fromCache
+        ? { status: 'error', error: new Error('The server could not be reached') }
+        : { status: 'missing' }
+    }
     const prefs = normalizePrefs(snap.data())
     return prefs
       ? { status: 'found', prefs }
@@ -45,8 +50,8 @@ export type AccountSeedSource = 'setup' | 'guest'
  *
  * A `guest` seed is the guest plan this person built in this browser before signing
  * in (lib/guest.ts, which only ever holds guest data), so their plan carries over:
- * also the activities and saved places (within the free plan), sunscreen, units and
- * display choices. Profiles, tier and waitlist state never carry over.
+ * also the activities and saved places (within the free plan), sunscreen, units,
+ * language and display choices. Profiles, tier and waitlist state never carry over.
  */
 export function newAccountPrefs(
   uid: string,
@@ -75,6 +80,7 @@ export function newAccountPrefs(
     collapsedActivityCategories: answers.collapsedActivityCategories,
     ...(answers.temperatureUnit && { temperatureUnit: answers.temperatureUnit }),
     ...(answers.clockFormat && { clockFormat: answers.clockFormat }),
+    ...(answers.language && { language: answers.language }),
     ...(answers.showSunPath !== undefined && { showSunPath: answers.showSunPath }),
     ...(answers.calendarHours && { calendarHours: answers.calendarHours }),
   }

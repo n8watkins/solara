@@ -123,13 +123,13 @@ Candidates, roughly ranked by impact over effort:
 1. **Scheduled activities** - done (#55, #56); hidden in production until the Google OAuth client ID is set.
 2. **Threshold UV alerts and a sunscreen reapply timer** - done: the reapply timer (#115) is free for every plan and runs in the browser; the UV alert (#112) is Pro, once a day when the forecast UV reaches the chosen level, outside quiet hours.
 3. **Daily briefing card** - done (#108): "Today at a glance" on the dashboard (peak UV and time, the best lower-UV window for the plan, burn time at the peak, one line of advice), tomorrow's after dark, with a share.
-   The words come from `dailyBriefing` in `packages/core/src/briefing.ts`, and the Pro morning alert (item 10, `morningAlertMessage`) sends the same text, titled with its best window.
+   The words come from `dailyBriefing` in `packages/core/src/daily-briefing.ts`, and the Pro morning alert (item 10, `morningAlertMessage`) sends the same text, titled with its best window.
    An AI-written version stays a future option: it needs an LLM API key, which must stay secret behind a Function, so Blaze, and a cost line in [COSTS.md](COSTS.md).
 4. **Family profiles as a headline Pro feature** - done (#105): "Plan for a group" uses the most sensitive person among those ticked for plans and burn estimates, the switcher works on phones, Free sees an honest Pro offer (a waitlist while checkout is off), and the plan comparison names the mode.
 5. **Cloud-aware forecasts with confidence** - done (#110): the forecast now also requests Open-Meteo's `uv_index_clear_sky`, and the dashboard and week view say when clouds lower UV ("Clouds may cut UV to 4.1 from a clear-sky 6.3") and how sure a day is (high for three days, fair for days 4-6, low from day 7) (`packages/core/src/forecast-quality.ts`).
    Every UV value is written with one decimal by `formatUV` in `packages/core/src/uv-scale.ts`, in the app, the alerts, the calendar feed and the city pages (2026-10-28), so the hour chips, the briefing and the cloud note quote the same number; bands and thresholds read the whole-number index.
    Clouds are counted once in plans (#114, decided 2026-10-27): `uv_index` already includes the forecast clouds, so an activity plans on the clear-sky UV unless "Account for cloud cover" is on, when it plans on `uv_index` as it is (the old extra cloud discount is gone).
-   The app, the calendar feed and the briefing share `planningUV` in `packages/core/src/forecast-quality.ts`.
+   The app, the calendar feed and the briefing share `planningUV` in `packages/core/src/planning-hours.ts`.
 6. **Better skin typing** - done (#103): named Fitzpatrick types in setup, Settings and profiles, and an optional five-question quiz with the questionnaire's standard scoring.
 7. **City landing pages** - done (#111): `/uv/<city>/` for 50 US and world cities and an index at `/uv/`, static HTML with no JavaScript, each with its typical UV by month, facts, a link that opens setup on the city, and its own title, description, canonical address and social cards; in the sitemap and linked from the landing page.
    The data is checked in (`lib/cities/`): daily UV and clear-sky UV for 2023-2025 from the CAMS global model via the Open-Meteo Air Quality API, averaged by month in local time by `scripts/city-climatology.mjs`, which is run by hand to add cities.
@@ -990,6 +990,31 @@ The chance of rain was applied an hour late, like the UV before item 57.
 - The device's forecast cache moved to version 4, so rain stored on the wrong hour is dropped.
 - Known limits: the proxy passes on an answer whose later days are short, which the app then fills from its own copy; a first visit has no copy to fill from.
 - Tests: `tests/harness/old-forecast.spec.ts` (each case in the browser), `lib/forecast.test.ts`, `lib/cache.test.ts`, `lib/use-forecast.test.ts`, `packages/core/src/hourly-uv.test.ts` and `functions/test/forecast-proxy.test.js`.
+
+### 60. Accounts that cannot be read, are gone or cost too much (ACCT, built)
+
+Findings 7 to 12 of the data and offline audit of 2026-12-24.
+A returning person's dashboard gave way to a full-screen error when the account could not be read, a guest's language was lost at sign-up, two guest tabs undid each other's changes, the account page blamed the connection after a deploy, a deleted account stayed on the person's other devices, and an active user read about twice as much from Firestore as [COSTS.md](COSTS.md) said.
+
+**Status:** built 2026-12-24.
+
+- *A dashboard whose account cannot be read stays* (`lib/use-account.ts`), with a notice and Retry above it.
+  What is changed there waits in this browser like any change that cannot be saved (item 58) and is made to the account once it answers; an open page keeps asking, at most once a minute after the first tries.
+  When even the signed-in code could not load, nothing could keep a change, so the dashboard stays read-only until Retry works.
+- *A guest's language* goes into the account a guest plan becomes.
+- *Two guest tabs* show each other's changes, so a save from one no longer undoes the other's.
+- *The account page after a deploy* reloads to the new version and says so (item 51's `lib/stale-build.ts`), or asks for a reload when it has just done that.
+  Everything a deletion needs is loaded before anything is deleted, so a deploy or a lost connection can no longer stop one halfway for want of code.
+- *A deleted account leaves the person's other devices* (`clearGoneAccount` in `lib/session.ts`) only when the server says that it is gone: its document is missing in an answer from the server, never from a cache, or Auth answers `USER_NOT_FOUND` for the ended session (`lib/deleted-account.ts`).
+  A failed read, an expired or revoked session and a disabled account clear nothing, and a guest's or another account's data is never touched.
+  An open tab goes back to setup, and a waiting change never brings the account back.
+- *Listeners stay open between views* (`lib/kept-listener.ts`), so a trip from the Dashboard to the Calendar and back reads nothing again, and the estimate is corrected: about 65 reads a day per active user, so Spark's daily reads run out around 750 signed-in users rather than 1,600.
+- **First load:** these fixes had brought a guest's first load to 190.3 KB gzip in English, over the 190 KB budget; it is now 187.6 KB, and 193.0 KB in Spanish.
+  What only an account needs left it: what follows an account's load (`accountOpened` in `lib/session.ts`) and the morning summary's notice.
+  So did what only a plan with activities needs: the briefing's activity window with the rain, heat and burn checks behind it (`packages/core/src/briefing-activities.ts`), and what is scheduled for each activity.
+  They load with the activity plan, which a dashboard with activities already waits for; without activities the briefing never uses them.
+- Known limits: a device that never opens Solara again keeps its copy of a deleted account; one that cannot reach Auth's server when it learns that the session ended keeps it until an account signs in there.
+- Tests: `lib/session.test.ts`, `lib/account-sync.test.ts`, `lib/prefs.firestore.test.ts`, `lib/kept-listener.test.ts`, and in `tests/e2e/signed-in/` `account-load.e2e.ts`, `guest.e2e.ts`, `account-self-service.e2e.ts` and `morning-summary.e2e.ts`.
 
 ## Decisions
 

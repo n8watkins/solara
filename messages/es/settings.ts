@@ -4,6 +4,8 @@ import type settings from '../settings'
 export default {
   signOutFailed:
     'No se pudo cerrar la sesión de forma segura. Revisa tu conexión y vuelve a intentarlo.',
+  accountUnreachable:
+    'Solara no puede acceder a tu cuenta. Lo que cambies queda en este dispositivo y se guardará cuando pueda.',
   currentPlan: 'Plan actual',
   planLimits: 'Límites del plan',
   signedInAs: 'Sesión iniciada como',
@@ -155,6 +157,7 @@ export default {
     'Todavía se está terminando de configurar las notificaciones. Vuelve a intentarlo en un rato.',
   notifEnableFailed: 'No se pudieron activar las notificaciones',
   notifDisableFailed: 'No se pudieron desactivar las notificaciones',
+  morningSummaryReady: 'Ya está listo tu resumen matutino más reciente.',
 } satisfies Translation<typeof settings>
 
 export const needsReview: (keyof typeof settings)[] = [

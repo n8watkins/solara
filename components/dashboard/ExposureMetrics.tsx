@@ -3,7 +3,7 @@ import type { SkinType } from '@/lib/types'
 import { formatDuration } from '@solara/core/duration'
 import Tooltip from '../Tooltip'
 import t from '@/messages/dashboard'
-import { skinTypeSkin } from '@solara/core/recommendation'
+import { skinTypeSkin } from '@solara/core/skin'
 import { formatNumber } from '@solara/core/i18n'
 import { VITD_DOSE_IU } from '@solara/core/vitamin-d'
 

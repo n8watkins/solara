@@ -237,7 +237,10 @@ describe('retention promises match what production does (REVIEW8 SEC M3, QA M2)'
 
   it('the app prunes ended records on every signed-in visit, not only when Events shows', () => {
     expect(appSource).toContain("import('@/lib/retention')")
-    expect(appSource).toContain('pruneEndedRecords(uid, Date.now())')
+    expect(appSource).toContain('code.pruneOnVisit(uid)')
+    expect(readFileSync(new URL('./retention.ts', import.meta.url), 'utf8')).toContain(
+      'pruneEndedRecords(uid, Date.now())',
+    )
   })
 
   it('names backups only once they exist, with their real lengths', () => {

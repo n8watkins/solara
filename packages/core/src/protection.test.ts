@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { morningAlertMessage, planUvAlert } from './alerts'
-import { dailyBriefing } from './briefing'
+import { dailyBriefing } from './daily-briefing'
 import { dailyUvMessage } from './daily-uv'
 import {
   PROTECT_FROM_UV,

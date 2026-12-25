@@ -10,7 +10,8 @@
 
 import * as v from 'valibot'
 import { exposedUV, type ExposureSetting } from './exposure'
-import { planningUV, skyHighUV, skyUV, type SkyHour } from './forecast-quality'
+import { skyHighUV, skyUV, type SkyHour } from './forecast-quality'
+import { planningUV } from './planning-hours'
 import { burnMins, type SkinType } from './recommendation'
 import { finiteNumber, record } from './schema'
 import { isIanaTimeZone, wallClockAt, isoDateOf } from './zoned-time'

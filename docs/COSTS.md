@@ -30,7 +30,7 @@ Quotas marked "per billing account" are shared by every project on that billing 
 
 **On Spark, these numbers are where the site stops, not where it starts costing.**
 Spark has the same free quotas but nothing after them: when one runs out, that service stops for everyone until the quota resets.
-Firestore's daily quota resets at midnight Pacific time, so past about 1,600 signed-in users in a day, settings, events and sign-in stop saving and loading for the rest of the day; past about 1,000 daily users the Hosting transfer runs out and the site stops loading, for the day or, against the 10 GB a month, possibly the rest of the month (check the Firebase usage page for how it is enforced).
+Firestore's daily quota resets at midnight Pacific time, so past about 750 signed-in users in a day, settings, events and sign-in stop saving and loading for the rest of the day; past about 1,000 daily users the Hosting transfer runs out and the site stops loading, for the day or, against the 10 GB a month, possibly the rest of the month (check the Firebase usage page for how it is enforced).
 A flood reaches these limits much sooner ([Worst case under a flood](#worst-case-under-a-flood)).
 That is why the default is a quiet launch on Spark and Blaze with the budget kill switch before any promotion ([ROADMAP decisions](ROADMAP.md#decisions)): on Blaze the same overflow costs cents instead of an outage.
 The kill switch itself is the `budgetAlert` Cloud Function: on Blaze without it, the budget only sends emails, hours late, and sets no limit.
@@ -41,7 +41,7 @@ The guard alone costs nothing at this scale: a few Pub/Sub messages and runs a d
 | --- | --- | --- | --- | --- |
 | reCAPTCHA (App Check) | 10,000 assessments a month, per organization | About 1 per signed-in session-hour; with the forecast proxy on, guests count too | 330 DAU | $8 a month flat up to 100,000 (about 3,300 DAU), then $1 per 1,000 |
 | Hosting | 10 GB storage; 360 MB a day transfer | About 0.35 MB a day per active user (first visits download about 0.5 MB, repeat visits are mostly cached) | 1,000 DAU | $0.15 per GB |
-| Cloud Firestore | 50,000 reads, 20,000 writes and 20,000 deletes a day; 1 GiB stored; 10 GiB a month egress | About 30 reads and 4 writes per active user a day, plus about 1,200 reads a day for the maintenance job; the forecast proxy adds one read per cache miss and one write per place and hour | 1,600 DAU (reads run out first) | $0.03 per 100,000 reads, $0.09 per 100,000 writes (us-central1) |
+| Cloud Firestore | 50,000 reads, 20,000 writes and 20,000 deletes a day; 1 GiB stored; 10 GiB a month egress | About 65 reads and 4 writes per active user a day, plus about 1,200 reads a day for the maintenance job; the forecast proxy adds one read per cache miss and one write per place and hour | 750 DAU (reads run out first) | $0.03 per 100,000 reads, $0.09 per 100,000 writes (us-central1) |
 | Cloud Functions (Cloud Run functions) | 2 million requests, 180,000 vCPU-seconds and 360,000 GiB-seconds a month, per billing account | About 6 requests per active user a day with the forecast proxy on (3 without), at about 0.2 vCPU-seconds each; the maintenance job uses about 3,000 vCPU-seconds a month | 5,000 DAU (CPU runs out first) | Tier 1 rates per vCPU-second and GiB-second |
 | Cloud Scheduler | 3 jobs a month, per billing account | 3 jobs (`maintenance`, `alerts` and `eventSubscriptionsRefresh`); the daily UV push and the reminders' backstop run inside `alerts` | Never | $0.10 per job a month |
 | Pub/Sub | 10 GiB of message delivery a month, per billing account | A few budget notifications a day for the kill switch | Never | Per GiB |
@@ -54,14 +54,18 @@ The guard alone costs nothing at this scale: a few Pub/Sub messages and runs a d
 | Firestore TTL deletes, PITR, backups | No free quota | TTL deletes of expired records; PITR and daily backups of a database well under 1 GiB | Cents from the first month | $0.01 per 100,000 TTL deletes; PITR and backups by GiB stored |
 | Stripe (card payments and Stripe Billing) | No free quota; billed per payment, not by Google | One payment a month per monthly Pro subscriber, one a year per yearly one | From the first payment | 2.9% + $0.30 per US card payment plus 0.7% for Stripe Billing: about $0.41 of each $2.99 (net $2.58) and $1.02 of each $19.99 (net $18.97, about $1.58 a month); international cards add 1.5% and currency conversion 1% |
 
-So the first Google bill comes from reCAPTCHA at roughly 330 daily users (once App Check is on), then Hosting transfer around 1,000, Firestore around 1,600 and Functions around 5,000.
+So the first Google bill comes from reCAPTCHA at roughly 330 daily users (once App Check is on), then Firestore reads around 750, Hosting transfer around 1,000 and Functions around 5,000.
 Below about 300 daily users the expected Google bill is a few cents a month (Artifact Registry, PITR and backups).
 The Open-Meteo commercial plan ($29 a month, below) is a fixed cost on top, paid from the first revenue.
 
 ## Assumptions behind the estimates
 
-- An active user causes about 28 Firestore reads and 3 writes per day from the app; the forecast proxy and server bookkeeping add the rest.
-  About 8 of the reads are ROADMAP item 58's: each save reads the account once, and so does coming back to an open Solara, at most once a minute (3 saves and 5 returns a day).
+- An active user causes about 62 Firestore reads and 3 writes per day from the app; the forecast proxy and server bookkeeping add the rest.
+  This is counted from the code for someone who opens Solara 3 times a day with 10 upcoming events and planned activities (ROADMAP item 60 corrected it from 28); no real use has been measured yet.
+  Opening Solara signed in reads about 8 documents (the account, the event count, the calendar link, linked calendars, the plan's billing record and up to 3 queries that find nothing, which Firestore bills as one read each), plus one for each upcoming event and planned activity: about 54 a day.
+  Moving between the Dashboard and Calendar views reads none of them again, because the listeners stay open for as long as the page does (`lib/kept-listener.ts`); an open listener costs one read for each document that changes, and a full read again after more than 30 minutes without a connection.
+  An account with 100 upcoming events reads about 330 a day this way, so heavy importers bring the limit closer.
+  About 8 more are ROADMAP item 58's: each save reads the account once, and so does coming back to an open Solara, at most once a minute (3 saves and 5 returns a day).
 - A first visit downloads about 0.5 MB; repeat visits are mostly cached.
 - Morning and UV alerts run as one scheduled job every 15 minutes that serves every time zone (about 2,900 runs per month), not one job per user.
   Each run reads every Pro account once (96 reads per Pro account a day), plus the alert state, devices and a cached forecast only for accounts with an alert due; at 300 Pro accounts that is about 30,000 reads a day, and the forecasts come from the forecast proxy's shared cache.
@@ -89,9 +93,9 @@ The Open-Meteo commercial plan ($29 a month, below) is a fixed cost on top, paid
 
 | Daily active users | Firestore | Hosting bandwidth | Functions | Push (FCM) | reCAPTCHA | Forecasts (Open-Meteo) | Estimated total |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 100 | about 2.2k reads and 400 writes a day: free | about 1 GB: free | free | free | about 3k: free | free tier until Pro; $29 after | under $1 before the forecast plan, about $29 after |
-| 1,000 | about 22k reads and 4k writes a day: free | about 10 GB: at the free limit | free | free | about 30k: $8 | $29 | about $37-40 |
-| 5,000 | about 110k reads and 20k writes a day: about $1-2 | about 50 GB: about $6 | about at the free limit | free | about 150k: about $58 | $29, or $99 above 1M calls | about $95-110 |
+| 100 | about 8k reads and 400 writes a day: free | about 1 GB: free | free | free | about 3k: free | free tier until Pro; $29 after | under $1 before the forecast plan, about $29 after |
+| 1,000 | about 66k reads and 4k writes a day: about $0.15 (on Spark, over the daily limit) | about 10 GB: at the free limit | free | free | about 30k: $8 | $29 | about $37-40 |
+| 5,000 | about 325k reads and 20k writes a day: about $2-3 | about 50 GB: about $6 | about at the free limit | free | about 150k: about $58 | $29, or $99 above 1M calls | about $95-110 |
 
 ## Break-even
 

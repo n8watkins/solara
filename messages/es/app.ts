@@ -46,7 +46,6 @@ export default {
   dismiss: 'Descartar',
   titleAccount: 'Controles de datos de la cuenta | Solara',
   titleShare: 'Horario de actividad compartido | Solara',
-  morningSummaryReady: 'Ya está listo tu resumen matutino más reciente.',
   retry: 'Reintentar',
   reload: 'Recargar',
   retrySync: 'Reintentar la sincronización',
