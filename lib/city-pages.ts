@@ -33,9 +33,11 @@ export interface MonthUV {
   peak: number
   /** The day's highest UV index under a clear sky. */
   clearSky: number
-  /** Hours a day with a UV index of 3 or more (2.5 or more, Moderate or higher). */
-  hours3: number
-  /** On days that reach UV 3: the median first hour, and the hour after the last; null when most days do not. */
+  /**
+   * On days that reach UV 3 (2.5 or more, Moderate or higher): the median time UV rises to
+   * it and the median time it falls back below it, to the nearest hour; null when most days
+   * do not reach it.
+   */
   from: number | null
   to: number | null
   /** Days averaged. */
@@ -223,7 +225,7 @@ export function cityPage(slug: string): CityPage | null {
   const lowSpan = monthSpan(reaches3.map(reached => !reached))
   const facts: string[] = [m.factPeak(city.name, top.month, top.peakText, top.label)]
   if (top.hours && top.from !== null && top.to !== null) {
-    facts.push(m.factHours(top.month, hourText(top.from), hourText(top.to), Math.round(top.hours3)))
+    facts.push(m.factHours(top.month, hourText(top.from), hourText(top.to), top.to - top.from))
   }
   if (season) facts.push(season === m.allYear ? m.factAllYear : m.factSeason(season))
   if (lowSpan) facts.push(m.factLow(lowSpan))

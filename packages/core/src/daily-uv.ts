@@ -24,7 +24,7 @@ import { protectionWindow, type ProtectionHour, type ProtectionWindow } from './
 import { formatUV, uvLabel } from './uv-scale'
 import { instantInZone, isoDateOf, shiftIsoDate, wallClockAt } from './zoned-time'
 
-/** One forecast hour of the day: the UV at that whole local hour, and under a clear sky. */
+/** One forecast hour of the day: its mean UV, and that under a clear sky. */
 export type DailyUvHour = ProtectionHour
 
 // The window is shared with the briefing and the alerts (protection.ts).

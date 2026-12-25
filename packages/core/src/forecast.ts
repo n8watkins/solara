@@ -249,16 +249,23 @@ function roundPercent(input: number | null | undefined): number | null {
 
 const TIME_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/
 
-/** Split an Open-Meteo local time ("2026-06-15T10:00") into date and hour, as written. */
-export function splitTime(time: unknown): { date: string; hour: number } | null {
+/** Where a time label falls on the clock: `minute` is 0 unless it is past the whole hour. */
+export interface ClockHour {
+  date: string
+  hour: number
+  minute: number
+}
+
+/** Split an Open-Meteo local time ("2026-06-15T10:00") into date, hour and minute, as written. */
+export function splitTime(time: unknown): ClockHour | null {
   const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null
   if (!match?.[1]) return null
   const hour = Number(match[2])
-  return hour <= 23 ? { date: match[1], hour } : null
+  return hour <= 23 ? { date: match[1], hour, minute: Number(match[3]) } : null
 }
 
-/** The place's wall-clock date and hour of an Open-Meteo time label, or null. */
-export type ForecastClock = (time: unknown) => { date: string; hour: number } | null
+/** The place's wall-clock date, hour and minute of an Open-Meteo time label, or null. */
+export type ForecastClock = (time: unknown) => ClockHour | null
 
 /**
  * How to read a response's time labels as the place's wall clock.
@@ -286,7 +293,7 @@ export function forecastClock(
     const local = wallClockAt(labelAsUtc - offset * 1000, timezone)
     // A zone whose change is not a whole hour (Lord Howe Island's 30 minutes) puts the
     // labels on the half hour; each counts for the hour it falls in.
-    return { date: isoDateOf(local), hour: local.hour }
+    return { date: isoDateOf(local), hour: local.hour, minute: local.minute }
   }
 }
 
@@ -310,8 +317,6 @@ export interface HourValues extends HourUVValues {
   weatherCode: number | null
 }
 
-const HOUR_MS = 3_600_000
-
 /** A time label as if it were UTC (epoch ms), or null when it cannot be read. */
 function labelMs(time: unknown): number | null {
   const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null
@@ -324,8 +329,8 @@ function labelMs(time: unknown): number | null {
 const FIRST_PRECIPITATION_CODE = 50
 
 /**
- * The UV, chance of rain and weather of the hour that starts at each time label, by the
- * label's index.
+ * The UV, chance of rain and weather of the clock hour each time label falls in, by the
+ * label's index and its minutes past that hour (ForecastClock).
  *
  * Open-Meteo's `uv_index`, `uv_index_clear_sky` and `precipitation_probability` cover the
  * hour BEFORE their label ("average of the preceding hour", "probability ... of the
@@ -337,48 +342,85 @@ const FIRST_PRECIPITATION_CODE = 50
  * and an hour whose following label is missing (the forecast's last) is unknown, not
  * guessed.
  *
+ * Those hours are whole UTC hours. In a zone that is not a whole number of hours from UTC,
+ * Open-Meteo looks them up with the offset cut to whole hours but writes the labels with the
+ * true one (https://github.com/open-meteo/open-meteo/issues/2163): in India (+5:30) the
+ * value labelled 10:00 is the mean from 9:30 to 10:30. There each clock hour takes its share
+ * of the two values that cover it; rain or snow goes to the hour it covers most of, and the
+ * sky is the first one read inside the hour. If Open-Meteo moves the labels to the values'
+ * true times, this stays right; if it moves the values to the labels, `utcOffsetSeconds`
+ * has to go.
+ *
  * The mean hides how far the UV climbs inside the hour, so each hour also carries its
- * high: the UV where it meets its higher neighbour, taken halfway between the two means,
- * and never below its own mean. Plans and burn times are judged by it (planningUV).
+ * high: the UV at its higher edge, taken as the mean of the hour around that edge, and
+ * never below its own mean. Plans and burn times are judged by it (planningUV).
  */
 export function hourlyValues(
   hourly: Pick<
     OpenMeteoResponse['hourly'],
     'time' | 'uv_index' | 'uv_index_clear_sky' | 'precipitation_probability' | 'weathercode'
   >,
-): (index: number) => HourValues {
-  const labels = hourly.time.map(labelMs)
+  utcOffsetSeconds = 0,
+): (index: number, minute?: number) => HourValues {
+  /** Each label's instant in hours since 1970 UTC, or NaN when it cannot be read. */
+  const instants = hourly.time.map(
+    time => ((labelMs(time) ?? NaN) / 1000 - utcOffsetSeconds) / 3600,
+  )
+  /** Each value's index, by the whole UTC hour it ends at. */
   const indexAt = new Map<number, number>()
-  labels.forEach((ms, index) => {
-    if (ms !== null && !indexAt.has(ms)) indexAt.set(ms, index)
+  instants.forEach((at, index) => {
+    const end = utcOffsetSeconds < 0 ? Math.floor(at) : Math.ceil(at)
+    if (!indexAt.has(end)) indexAt.set(end, index)
   })
-  /** The value for the hour from `start`, which its end label carries. */
-  const during = (series: (number | null)[] | undefined, start: number): number | null =>
-    series?.[indexAt.get(start + HOUR_MS) ?? -1] ?? null
-  const mean = (series: (number | null)[] | undefined, start: number): number | null =>
-    roundUV(during(series, start))
-  const high = (series: (number | null)[] | undefined, start: number): number | null => {
-    const own = mean(series, start)
-    if (own === null) return null
-    const before = mean(series, start - HOUR_MS) ?? own
-    const after = mean(series, start + HOUR_MS) ?? own
-    return roundUV(Math.max(own, (own + Math.max(before, after)) / 2))
+  // An unreadable label is no hour.
+  indexAt.delete(NaN)
+  type Series = (number | null)[] | undefined
+  const valueAt = (series: Series, utcHour: number): number | null =>
+    series?.[indexAt.get(utcHour) ?? -1] ?? null
+  /**
+   * The value over the hour that ends at `end`, or null when part of it is unknown. Where two
+   * values cover it, each counts by its share. That alone cuts the top off the day's UV, so
+   * with `most` it also follows the curve through the values on either side, but never above
+   * `most` or below both of its own values: broken clouds are no curve.
+   */
+  const during = (series: Series, end: number, most?: number): number | null => {
+    const hour = Math.floor(end)
+    const share = end - hour
+    const first = valueAt(series, hour)
+    const second = share === 0 ? first : valueAt(series, hour + 1)
+    if (first === null || second === null) return null
+    const mix = first * (1 - share) + second * share
+    const before = valueAt(series, hour - 1)
+    const after = valueAt(series, hour + 2)
+    if (most === undefined || share === 0 || before === null || after === null) return mix
+    const curve = mix + (share * (1 - share) * (first + second - before - after)) / 4
+    return Math.min(most, Math.max(Math.min(first, second), curve))
   }
+  const mean = (series: Series, end: number, most: number | null = null): number | null =>
+    roundUV(during(series, end, most ?? Infinity))
+  const high = (series: Series, end: number, own: number | null): number | null => {
+    if (own === null) return null
+    const edge = (at: number) => roundUV(during(series, at)) ?? own
+    return Math.max(own, edge(end - 0.5), edge(end + 0.5))
+  }
+  const uv = hourly.uv_index?.map(roundUV)
+  const clearSkyUV = hourly.uv_index_clear_sky?.map(roundUV)
   const codes = hourly.weathercode
-  return index => {
-    // An unreadable label is no hour: NaN finds no value.
-    const start = labels[index] ?? NaN
-    const rain = during(hourly.precipitation_probability, start)
-    const sky = codes?.[index] ?? null
-    const next = during(codes, start)
+  return (index, minute = 0) => {
+    const end = (instants[index] ?? NaN) + 1 - minute / 60
+    const clearSkyMean = mean(clearSkyUV, end)
+    const uvMean = mean(uv, end, clearSkyMean)
+    const rain = during(hourly.precipitation_probability, end)
+    const sky = valueAt(codes, Math.ceil(end) - 1)
+    const next = valueAt(codes, Math.round(end))
     const isRain = (code: number | null) => (code ?? 0) >= FIRST_PRECIPITATION_CODE
     return {
-      uv: mean(hourly.uv_index, start),
-      clearSkyUV: mean(hourly.uv_index_clear_sky, start),
-      highUV: high(hourly.uv_index, start),
-      clearSkyHighUV: high(hourly.uv_index_clear_sky, start),
+      uv: uvMean,
+      clearSkyUV: clearSkyMean,
+      highUV: high(uv, end, uvMean),
+      clearSkyHighUV: high(clearSkyUV, end, clearSkyMean),
       rainChance: rain === null ? null : Math.min(100, Math.max(0, Math.round(rain))),
-      // The rain on the hour's own label fell before it.
+      // Rain read as the hour starts, or in its middle, counts for the hour before.
       weatherCode: isRain(next) || isRain(sky) ? next : sky,
     }
   }
@@ -437,7 +479,7 @@ export function parseHourlyRows(raw: unknown): OpenMeteoHourlyRow[] {
 export function hourlyRows(response: OpenMeteoResponse): OpenMeteoHourlyRow[] {
   const { hourly } = response
   const clock = forecastClock(response)
-  const valuesOf = hourlyValues(hourly)
+  const valuesOf = hourlyValues(hourly, response.utc_offset_seconds)
   const seen = new Set<string>()
   const rows: OpenMeteoHourlyRow[] = []
   hourly.time.forEach((time, index) => {
@@ -449,7 +491,7 @@ export function hourlyRows(response: OpenMeteoResponse): OpenMeteoHourlyRow[] {
     rows.push({
       date: at.date,
       hour: at.hour,
-      ...valuesOf(index),
+      ...valuesOf(index, at.minute),
       tempF: toFahrenheit(hourly.temperature_2m?.[index]),
       cloudCover: roundPercent(hourly.cloudcover?.[index]),
       feelsC: roundCelsius(hourly.apparent_temperature?.[index]),

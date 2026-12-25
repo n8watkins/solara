@@ -14,7 +14,7 @@ import { currentFromHour, prepareLiveDashboard } from './live-forecast'
 // dashboard-<language>-<scheme>.webp for the others, components/landing/Landing.tsx).
 // Keep the size in sync with the <img> there. One coherent sample day: the
 // readout shows the 10am forecast that the highlighted bar shows, and the plan is a
-// run and tennis, so the lead slot (a 6pm run, peak UV 3.1) is plainly lower-UV.
+// run and tennis, so the lead slot (a 6pm run, peak UV 3.2) is plainly lower-UV.
 export const LANDING_SHOT = { width: 390, height: 676 }
 
 test.skip(!process.env.UPDATE_LANDING_SHOTS, 'Set UPDATE_LANDING_SHOTS=1 to regenerate.')
@@ -38,7 +38,7 @@ for (const language of ['en', 'es'] as const) {
     })
     await expect(page.locator('html')).toHaveAttribute('lang', language)
     await expect(page.getByTestId('hero-slot')).toHaveAttribute('data-activity', 'run')
-    await expect(page.getByTestId('uv-readout')).toContainText('6.0')
+    await expect(page.getByTestId('uv-readout')).toContainText('7.0')
     await freezeScreen(page, capture.startedAt)
     await page.evaluate(async () => {
       await document.fonts.ready
