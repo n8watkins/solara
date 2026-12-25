@@ -70,8 +70,8 @@ export function calendarDays(weather: WeatherResponse, limit: number): CalendarD
       isToday,
       peakUV: peak,
       cloud: cloudEffect(day.hourly),
-      // The forecast starts today, so a day's index is how far ahead it is.
-      confidence: forecastConfidence(daysAhead),
+      // The forecast starts today, so a day's index is how far ahead it is at least.
+      confidence: forecastConfidence(day.leadDays ?? daysAhead),
       shortLabel: isToday ? core.today : formatDate(day.dateStr, { weekday: 'short' }),
     }
   })

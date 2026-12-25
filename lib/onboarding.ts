@@ -11,7 +11,7 @@ import {
   fetchJson,
   formatUV,
   uvLabel,
-  fetchProviderForecast,
+  fetchServedForecast,
   roundCoordinate,
 } from '@solara/core'
 import { SKIN_TYPE_LABELS } from './profiles'
@@ -151,7 +151,7 @@ export async function fetchCurrentUV(
   provider: (() => Promise<ForecastProvider>) | null = proxyProvider,
 ): Promise<number> {
   const data = provider
-    ? await fetchProviderForecast(
+    ? await fetchServedForecast(
         await provider(),
         appForecastRequest(roundCoordinate(location.lat), roundCoordinate(location.lon)),
         { fetchImpl },

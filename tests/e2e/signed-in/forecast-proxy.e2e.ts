@@ -33,7 +33,7 @@ test('serves the commercial forecast once per place and hour, behind App Check',
   const first = await request.get(path, { headers: appCheck() })
   expect(first.status()).toBe(200)
   const body = (await first.json()) as { hourly: { uv_index: number[] } }
-  expect(body.hourly.uv_index).toEqual([7.2, 6.1])
+  expect(body.hourly.uv_index).toEqual(Array(48).fill(7.2))
 
   // The proxy asked the commercial API with the key, for the rounded place only.
   const calls = await upstreamCalls(lon)

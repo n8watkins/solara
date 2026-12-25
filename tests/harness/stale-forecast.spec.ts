@@ -15,7 +15,7 @@ import { NOW_MS, prepareLiveDashboard, type Raw } from './live-forecast'
 const SERVED_AT = new Date(NOW_MS - 50 * 60_000).toISOString()
 const served = (raw: Raw): Raw => ({ ...raw, stale: true, fetchedAt: SERVED_AT })
 
-const STALE_TEXT = 'Showing the forecast updated at 9:40am. A newer one will load by itself.'
+const STALE_TEXT = 'Showing the forecast from 9:40am. A newer one will load by itself.'
 const OFFLINE = "Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false })"
 
 const notices = (page: Page) => page.getByRole('status').filter({ hasText: 'Showing the forecast' })
@@ -49,7 +49,7 @@ test('offline, only the offline note shows, with the earlier forecast time', asy
   await prepareLiveDashboard(page, testInfo, { tier: 'guest', edit: served })
   await expect(notices(page)).toHaveText(STALE_TEXT)
   await page.context().setOffline(true)
-  await expect(notices(page)).toHaveText("You're offline. Showing the forecast updated at 9:40am.")
+  await expect(notices(page)).toHaveText("You're offline. Showing the forecast from 9:40am.")
   await expect(notices(page)).toHaveCount(1)
 })
 
@@ -62,5 +62,5 @@ test("reopened offline, the browser's copy keeps the earlier forecast's time", a
   await page.addInitScript(OFFLINE)
   await page.reload()
   await expect(page.getByRole('toolbar', { name: 'UV forecast by hour' })).toBeVisible()
-  await expect(notices(page)).toHaveText("You're offline. Showing the forecast updated at 9:40am.")
+  await expect(notices(page)).toHaveText("You're offline. Showing the forecast from 9:40am.")
 })

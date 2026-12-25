@@ -1,6 +1,5 @@
 import type { Translation } from '@solara/core/i18n'
 import type app from '../app'
-import { punto } from '@solara/core/messages/es/grammar'
 
 export default {
   documentTitle: 'Solara: planifica según el UV',
@@ -17,9 +16,9 @@ export default {
   viewCalendar: 'Calendario',
   viewCalendarHeading: 'Calendario de actividades',
   forecastStale: stamp =>
-    `Se muestra el pronóstico actualizado a ${stamp}. Uno más reciente se cargará solo.`,
+    `Se muestra el último pronóstico (actualizado: ${stamp}). Uno más reciente se cargará solo.`,
   offlineWithForecast: stamp =>
-    punto(`Estás sin conexión. Se muestra el pronóstico actualizado a ${stamp}`),
+    `Estás sin conexión. Se muestra el último pronóstico (actualizado: ${stamp}).`,
   offlineNoForecast: 'Estás sin conexión. El pronóstico se cargará cuando vuelvas a conectarte.',
   offlineReadOnly: ' Podrás hacer cambios cuando vuelvas a conectarte.',
   accountLoadErrorTitle: 'No se pudo cargar tu cuenta',
@@ -47,7 +46,6 @@ export default {
   dismiss: 'Descartar',
   titleAccount: 'Controles de datos de la cuenta | Solara',
   titleShare: 'Horario de actividad compartido | Solara',
-  titleNotFound: 'Página no encontrada | Solara',
   morningSummaryReady: 'Ya está listo tu resumen matutino más reciente.',
   retry: 'Reintentar',
   reload: 'Recargar',
@@ -57,4 +55,8 @@ export default {
 } satisfies Translation<typeof app>
 
 /** Safety wording a native speaker must check before release (docs/i18n/es-review.md). */
-export const needsReview: (keyof typeof app)[] = ['healthQualifier']
+export const needsReview: (keyof typeof app)[] = [
+  'forecastStale',
+  'offlineWithForecast',
+  'healthQualifier',
+]

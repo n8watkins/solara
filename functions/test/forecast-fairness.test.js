@@ -31,15 +31,19 @@ const HOUR = 60 * 60 * 1000
 const T0 = Date.parse('2026-10-27T14:05:00Z')
 const ORIGIN = 'https://solara-uv.web.app'
 
+// Two days of hours from T0's midnight: an answer without hours for today is a failed one.
+const HOURS = Array.from({ length: 48 }, (_, h) =>
+  new Date(Date.parse('2026-10-27T00:00:00Z') + h * HOUR).toISOString().slice(0, 16),
+)
 const body = () => ({
   timezone: 'UTC',
   current: { time: '2026-10-27T07:00', uv_index: 3, temperature_2m: 18, weathercode: 1 },
   hourly: {
-    time: ['2026-10-27T07:00'],
-    uv_index: [3],
-    temperature_2m: [18],
-    weathercode: [1],
-    cloudcover: [1],
+    time: HOURS,
+    uv_index: HOURS.map(() => 3),
+    temperature_2m: HOURS.map(() => 18),
+    weathercode: HOURS.map(() => 1),
+    cloudcover: HOURS.map(() => 1),
   },
 })
 
@@ -210,7 +214,7 @@ describe('fair forecast budget (REVIEW4 H1)', () => {
     assert.equal(res.code, 200)
     assert.equal(res.body.stale, true)
     assert.equal(res.body.fetchedAt, new Date(T0).toISOString())
-    assert.deepEqual(res.body.hourly.uv_index, [3])
+    assert.deepEqual(res.body.hourly.uv_index, body().hourly.uv_index)
     assert.ok(10 * HOUR > LAST_GOOD_MAX_AGE_MS)
 
     // Past 12 hours there is nothing to serve.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hourlyUV, parseHourlyRows, skyHourFields } from './forecast'
+import { coversRestOfToday, hourlyValues, parseHourlyRows, skyHourFields } from './forecast'
 import { eventUV } from './events'
 import { planActivityDay } from './next-slot'
 import { protectionWindow } from './protection'
@@ -36,16 +36,54 @@ const peakIn = (from: number, to: number) => {
   return peak
 }
 
-describe('hourlyUV', () => {
+describe('hourlyValues', () => {
   it('puts each value on the hour it covers, and leaves the last hour unknown', () => {
-    const uvOf = hourlyUV({ time: [label(9), label(10), label(11)], uv_index: [1, 3, 5] })
+    const uvOf = hourlyValues({ time: [label(9), label(10), label(11)], uv_index: [1, 3, 5] })
     expect(uvOf(0)).toMatchObject({ uv: 3, clearSkyUV: null })
     expect(uvOf(1).uv).toBe(5)
-    expect(uvOf(2)).toEqual({ uv: null, clearSkyUV: null, highUV: null, clearSkyHighUV: null })
+    expect(uvOf(2)).toEqual({
+      uv: null,
+      clearSkyUV: null,
+      highUV: null,
+      clearSkyHighUV: null,
+      rainChance: null,
+      weatherCode: null,
+    })
+  })
+
+  it('puts the chance of rain on the hour it covers, as a whole percent', () => {
+    const at = hourlyValues({
+      time: [9, 10, 11, 12].map(label),
+      precipitation_probability: [70, 10.4, null, 104],
+    })
+    // The 70% labelled 9:00 is for 8:00 to 9:00.
+    expect([0, 1, 2, 3].map(i => at(i).rainChance)).toEqual([10, null, 100, null])
+  })
+
+  it('reads a weather code as the rain of the hour before its label, or the sky at it', () => {
+    // Clear at 9, rain from 9 to 10, cloudy at 11, thunder from 11 to 12.
+    const at = hourlyValues({ time: [9, 10, 11, 12].map(label), weathercode: [0, 61, 3, 95] })
+    // The 10:00 hour starts after that rain and the sky at 10:00 is not given: the next.
+    expect([0, 1, 2, 3].map(i => at(i).weatherCode)).toEqual([61, 3, 95, null])
+    const sky = hourlyValues({ time: [9, 10, 11].map(label), weathercode: [0, 3, null] })
+    expect([0, 1, 2].map(i => sky(i).weatherCode)).toEqual([0, 3, null])
+  })
+
+  it('leaves the temperatures and cloud cover, which are instant, on their own label', () => {
+    const [nine] = parseHourlyRows({
+      hourly: {
+        time: [label(9), label(10)],
+        temperature_2m: [10, 20],
+        apparent_temperature: [11, 21],
+        cloudcover: [30, 60],
+        precipitation_probability: [0, 80],
+      },
+    })
+    expect(nine).toMatchObject({ hour: 9, tempF: 50, feelsC: 11, cloudCover: 30, rainChance: 80 })
   })
 
   it('gives the UV at the higher edge of the hour, rising or falling', () => {
-    const uvOf = hourlyUV({
+    const uvOf = hourlyValues({
       time: [8, 9, 10, 11, 12].map(label),
       uv_index: [0, 1, 3, 2, 1],
       uv_index_clear_sky: [0, 2, 6, 4, 2],
@@ -57,16 +95,44 @@ describe('hourlyUV', () => {
   })
 
   it('finds the next hour by its label, never by position', () => {
-    const uvOf = hourlyUV({ time: [label(9), 'garbage', label(11)], uv_index: [1, 2, 5] })
+    const uvOf = hourlyValues({ time: [label(9), 'garbage', label(11)], uv_index: [1, 2, 5] })
     expect(uvOf(0).uv).toBeNull()
     expect(uvOf(1).uv).toBeNull()
-    const shuffled = hourlyUV({ time: [label(10), label(9)], uv_index: [3, 1] })
+    const shuffled = hourlyValues({ time: [label(10), label(9)], uv_index: [3, 1] })
     expect(shuffled(1).uv).toBe(3)
   })
 
   it('crosses midnight', () => {
-    const uvOf = hourlyUV({ time: ['2026-06-20T23:00', '2026-06-21T00:00'], uv_index: [1, 0.4] })
+    const uvOf = hourlyValues({
+      time: ['2026-06-20T23:00', '2026-06-21T00:00'],
+      uv_index: [1, 0.4],
+    })
     expect(uvOf(0).uv).toBe(0.4)
+  })
+})
+
+describe('coversRestOfToday', () => {
+  const time = Array.from({ length: 24 }, (_, hour) => label(hour))
+  const at = Date.parse(`${DATE}T17:30:00Z`) // 11:30 in Mexico City
+  const covers = (uv_index: (number | null)[], now = at) =>
+    coversRestOfToday({ timezone: 'America/Mexico_City', hourly: { time, uv_index } }, now)
+
+  it('needs a known UV from the hour it is at the place on', () => {
+    expect(covers(time.map(() => 1))).toBe(true)
+    expect(covers(time.map(() => null))).toBe(false)
+    expect(covers([1, 1, 1, 1, 1])).toBe(false)
+    // The noon label is the 11:00 hour's: enough at 11:30, not an hour later.
+    const untilNoon = time.map((_, hour) => (hour <= 12 ? 1 : null))
+    expect(covers(untilNoon)).toBe(true)
+    expect(covers(untilNoon, at + 3_600_000)).toBe(false)
+    // Another day's hours say nothing about today.
+    expect(
+      covers(
+        time.map(() => 1),
+        at + 86_400_000,
+      ),
+    ).toBe(false)
+    expect(coversRestOfToday({ hourly: { time: [], uv_index: [] } }, at)).toBe(false)
   })
 })
 

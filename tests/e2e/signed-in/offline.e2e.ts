@@ -33,7 +33,7 @@ test('a signed-in account opens offline, read-only, and goes live once online', 
   await expect(page.getByRole('button', { name: 'Edit Running' })).toBeVisible()
   const notice = page.getByRole('status').filter({ hasText: "You're offline" })
   await expect(notice).toHaveText(
-    /^You're offline\. Showing the forecast updated at .+\. You can make changes once you're back online\.$/,
+    /^You're offline\. Showing the forecast from .+\. You can make changes once you're back online\.$/,
   )
   expect(await appInert(page)).toBe(true)
   // It stays that way: nothing gives up on the account while offline (Firestore, for

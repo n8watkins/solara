@@ -163,7 +163,7 @@ export const TravelBanner = deferred(
   null,
   { preloaded: false },
 )
-/** The dashboard's empty state when no forecast has loaded and the last request failed. */
+/** The dashboard's empty state without a forecast for today (none loaded, or offline). */
 export const ForecastUnavailable = deferred(() =>
   withMessages(['setup', 'sunscreen'], () => import('./ForecastUnavailable')),
 )

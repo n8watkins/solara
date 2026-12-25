@@ -68,6 +68,26 @@ describe("the forecast store and the proxy's earlier copy", () => {
     expect(getCachedForecast(place.lat, place.lon)).toEqual(newer)
   })
 
+  it('counts an answer without usable hours as a failed refresh and never stores it', async () => {
+    const good = (await load(raw()))!
+    vi.setSystemTime(NOW + 3_600_000)
+    const { hourly } = raw()
+    const broken = [
+      { ...hourly, uv_index: hourly.uv_index.slice(0, 5) },
+      { ...hourly, uv_index: hourly.uv_index.map(() => null) },
+      { ...hourly, time: [] },
+    ]
+    for (const hours of broken) {
+      vi.stubGlobal('fetch', async () => new Response(JSON.stringify(raw({ hourly: hours }))))
+      const store = createForecastStore()
+      const stop = store.subscribe(place, () => {})
+      await vi.waitFor(() => expect(store.getState(place).error).toBe(true), { timeout: 5_000 })
+      stop()
+      expect(store.getState(place).data).toEqual(good)
+      expect(getCachedForecast(place.lat, place.lon)).toEqual(good)
+    }
+  }, 20_000)
+
   it('stores a fresh forecast without a stale flag', async () => {
     const shown = await load(raw())
     expect(shown && 'stale' in shown).toBe(false)

@@ -29,6 +29,7 @@ import {
   type ForecastProvider,
   type OpenMeteoResponse,
   appForecastRequest,
+  coversRestOfToday,
   fetchProviderForecast,
   openMeteoFree,
   parseOpenMeteoResponse,
@@ -270,6 +271,9 @@ export class ForecastCache {
         timeoutMs: UPSTREAM_TIMEOUT_MS,
         fetchImpl: this.options.fetchImpl,
       })
+      // Well formed but without the hours ahead: never cached, and never served in place of
+      // the last good copy.
+      if (!coversRestOfToday(forecast, now)) throw new Error('Forecast has no hours for today')
     } catch (error) {
       return serveLastGood('upstream failed', error)
     }
