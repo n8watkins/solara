@@ -94,6 +94,7 @@ export type LazyNamespace =
   | 'linking'
   | 'pricing'
   | 'profiles'
+  | 'rightNow'
   | 'settings'
   | 'setup'
   | 'share'

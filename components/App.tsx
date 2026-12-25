@@ -59,6 +59,7 @@ import { AccountLoadError, AccountLoading } from './AccountStatus'
 import ScheduledProvider from './ScheduledProvider'
 import SettingsHost from './SettingsHost'
 import { followLanguagePreference, withMessages } from '@/lib/i18n'
+import { preview } from '@/lib/preview-parts'
 import t from '@/messages/app'
 
 // A browser holding a session opens on the signed-in screen, which waits for these
@@ -253,7 +254,12 @@ function SignedInApp() {
 
   if (screen === 'onboarding' || !prefs?.location) {
     return (
-      <Onboarding user={user} onSignedIn={handleSignedIn} onStartAsGuest={handleStartAsGuest} />
+      <Onboarding
+        user={user}
+        short={!!preview.parts}
+        onSignedIn={handleSignedIn}
+        onStartAsGuest={handleStartAsGuest}
+      />
     )
   }
 
