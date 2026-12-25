@@ -164,9 +164,10 @@ export function startAccountSync(
   }
 
   function tryAgainIn(ms: number) {
-    retry = setTimeout(async () => {
-      await catchUp()
-      if (active && !answered) tryAgainIn(Math.min(ms * 2, REFRESH_AFTER_MS))
+    retry = setTimeout(() => {
+      void catchUp().then(() => {
+        if (active && !answered) tryAgainIn(Math.min(ms * 2, REFRESH_AFTER_MS))
+      })
     }, ms)
   }
 
