@@ -22,7 +22,8 @@ async function saveSkinType(page: Page, value: string) {
   await expect(settingsDialog(page)).toBeHidden()
 }
 
-const loadFailed = (page: Page) => page.getByRole('heading', { name: 'Your account could not load' })
+const loadFailed = (page: Page) =>
+  page.getByRole('heading', { name: 'Your account could not load' })
 
 const unreachable = (page: Page) =>
   page.getByRole('alert').filter({ hasText: "Solara can't reach your account" })
