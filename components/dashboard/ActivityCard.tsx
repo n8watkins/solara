@@ -6,7 +6,7 @@ import type { SafeActivityWindow } from '@/lib/types'
 import type { ActivityDayPlan } from '@solara/core/next-slot'
 import type { ScheduledActivity, ScheduledSpan } from '@/lib/scheduled'
 import { recommendSlot, type SlotRecommendation } from '@solara/core/scheduler'
-import { effectiveMaxUV } from '@solara/core/tiers'
+import { effectiveMaxUV } from '@solara/core/recommendation'
 import { PROTECT_FROM_UV } from '@solara/core/protection'
 import {
   activityBodyAreas,

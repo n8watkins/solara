@@ -3,8 +3,7 @@
 // PREFS_LIMITS) and a native client read it; firestore.rules repeat the list caps, and
 // lib/firestore-rules.test.ts checks that they match.
 import { PLAN_FORECAST_DAYS } from './plans'
-import type { Activity, TierLevel } from './prefs'
-import { effectiveMaxUV as sharedEffectiveMaxUV } from './recommendation'
+import type { TierLevel } from './prefs'
 import m from './messages/plans'
 
 /** What each plan includes. Every tier rule in the app reads from here. */
@@ -172,12 +171,6 @@ export function activityLimitNote(
     return offerPro ? m.limitFreeUpgrade(note, TIER_LIMITS.paid.activities) : note
   }
   return null
-}
-
-// With SPF 30+, effective safe UV is ~2.5x higher.
-// This is still an estimate; UI copy should not imply medical precision.
-export function effectiveMaxUV(activity: Activity): number {
-  return sharedEffectiveMaxUV(activity)
 }
 
 // The preset activities, apart so code that only needs their ids or the plan limits does

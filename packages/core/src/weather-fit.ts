@@ -10,11 +10,12 @@
 // Weather Service's "extreme caution" band starts there), and everything else at 38°C
 // (about 100°F, near its "danger" band). An hour without a value (an older cached
 // forecast) is never skipped for it.
+import { RAIN_LIKELY_PERCENT } from './conditions'
 import m from './messages/core'
 import { timeRange } from './time-range'
 
-/** A chance of rain (percent) from which an hour counts as "rain likely". */
-export const RAIN_LIKELY_PERCENT = 50
+export { RAIN_LIKELY_PERCENT, formatTemperature } from './conditions'
+
 /** Feels-like limits (Celsius) for strenuous activities and for everything else. */
 export const HEAT_LIMIT_C = Object.freeze({ strenuous: 32, other: 38 })
 /** The limits the activity dialog offers, in each unit (the stored value is Celsius). */
@@ -147,12 +148,4 @@ export function weatherText(
 ): string {
   const range = timeRange(formatTime(span.from), formatTime(span.to))
   return span.kind === 'rain' ? m.rainLikely(range) : m.tooHot(range, formatTemp(span.feelsC ?? 0))
-}
-
-/** A Celsius reading in a unit, rounded to a whole degree: "29°C", "84°F". */
-export function formatTemperature(celsius: number, unit: 'celsius' | 'fahrenheit'): string {
-  if (!Number.isFinite(celsius)) return '--'
-  const value = Math.round(unit === 'fahrenheit' ? (celsius * 9) / 5 + 32 : celsius)
-  // Never print "-0°".
-  return `${value === 0 ? 0 : value}°${unit === 'fahrenheit' ? 'F' : 'C'}`
 }

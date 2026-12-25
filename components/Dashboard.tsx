@@ -195,6 +195,7 @@ function DashboardView({
     city: prefs.location?.city ?? '',
     formatTime: fmt.time,
     formatTemp: fmt.temp,
+    briefActivities: planner?.briefActivities ?? null,
   })
   const showHero = hasActivities && !(isToday && over)
   const fromHour = (test: (uv: number) => boolean) => {

@@ -2,23 +2,16 @@
 // from the forecast and the person's plan. It is deterministic (the same input
 // always gives the same words) and free of Firebase, browser and Node-only APIs,
 // so the dashboard card, a share and a future morning push all say the same.
+//
+// This module tells the day itself; the sentences about the person's activities come
+// from briefing-activities.ts, which the caller hands to composeBriefing. Importing it
+// here would put the whole planning engine in the web app's first load.
 import { formatClock12 } from './clock'
-import { formatDuration } from './duration'
-import {
-  burnMins,
-  effectiveMaxUV,
-  findWindows,
-  lowestUVWindow,
-  runsOn,
-  summarizeWindow,
-  type PreferredHours,
-  type RecommendationWindow,
-  type SkinType,
-} from './recommendation'
 import type { ExposureSetting } from './exposure'
-import { cloudEffect, planningHours, type CloudEffect } from './forecast-quality'
+import { cloudEffect, type CloudEffect } from './forecast-quality'
 import m from './messages/briefing'
-import { timeRange } from './time-range'
+import type { PreferredHours } from './recommendation'
+import { burnMins, type SkinType } from './skin'
 import { peakHour } from './uv-peak'
 import { formatUV, uvLabel } from './uv-scale'
 import {
@@ -29,16 +22,8 @@ import {
   type ProtectionWindow,
 } from './protection'
 import type { Daylight } from './sun-times'
-import { bestFitIn, type BurnFit } from './sun-safety'
-import {
-  formatTemperature,
-  weatherLimits,
-  weatherSpans,
-  weatherText,
-  type WeatherHour,
-  type WeatherSetting,
-  type WeatherSpan,
-} from './weather-fit'
+import type { BurnFit } from './sun-safety'
+import type { WeatherHour, WeatherSetting, WeatherSpan } from './weather-fit'
 
 /** One forecast hour of the briefed day (local hour, forecast UV, rain and heat). */
 export interface BriefingHour extends Partial<WeatherHour> {
@@ -170,72 +155,21 @@ export interface DailyBriefing {
   text: string
 }
 
+/** What briefing-activities.ts says of the day for the person's activities. */
+export interface ActivityBriefing extends Pick<DailyBriefing, 'window' | 'fit' | 'weather'> {
+  windowLine: string
+  fitLine: string | null
+  weatherLine: string | null
+}
+
+/** Plans the day's activities (briefActivities), or null when none runs that day. */
+export type ActivityBriefer = (
+  input: BriefingInput & Required<Pick<BriefingInput, 'formatTime'>>,
+) => ActivityBriefing | null
+
 /** "6am", "6:45am", "12pm": the default 12-hour clock. */
 export function formatBriefingTime(hours: number): string {
   return formatClock12(hours)
-}
-
-interface ActivityPick {
-  activity: BriefingActivity
-  window: RecommendationWindow
-}
-
-/** The lowest window of each activity that runs on the day, trimmed to `from`; the best wins. */
-function activityWindow(
-  hourly: readonly BriefingHour[],
-  activities: readonly BriefingActivity[],
-  date: string,
-  from: number,
-  daylight: Daylight | null,
-  weather = true,
-): ActivityPick | null {
-  let best: ActivityPick | null = null
-  for (const activity of activities) {
-    if (!runsOn(activity, date)) continue
-    const duration = activity.durationMins ?? 0
-    // Judged like the app's plans (planningHours): clouds counted once, shade and
-    // surface, and the hours its rain and heat limits rule out skipped.
-    const planned = planningHours(hourly, activity, weather)
-    const windows = findWindows(
-      planned,
-      effectiveMaxUV(activity),
-      duration,
-      activity.preferredHours,
-      daylight,
-    ).flatMap(w => {
-      const start = Math.max(w.from, from)
-      if (w.to <= start || (w.to - start) * 60 < duration) return []
-      return [start === w.from ? w : summarizeWindow(hourly, start, w.to)]
-    })
-    const window = lowestUVWindow(windows)
-    if (window && (!best || window.avgUV < best.window.avgUV)) {
-      best = { activity, window }
-    }
-  }
-  return best
-}
-
-/**
- * The rain or heat that moved the lowest-UV window, or took it away: the first weather
- * span inside the window the UV alone would pick. Null when the weather changes nothing.
- */
-function weatherChange(
-  hourly: readonly BriefingHour[],
-  activities: readonly BriefingActivity[],
-  date: string,
-  from: number,
-  daylight: Daylight | null,
-  best: ActivityPick | null,
-) {
-  const uvOnly = activityWindow(hourly, activities, date, from, daylight, false)
-  if (!uvOnly) return null
-  const same =
-    best &&
-    best.activity === uvOnly.activity &&
-    best.window.from === uvOnly.window.from &&
-    best.window.to === uvOnly.window.to
-  if (same) return null
-  return weatherSpans(hourly, weatherLimits(uvOnly.activity), [uvOnly.window])[0] ?? null
 }
 
 /**
@@ -263,19 +197,17 @@ function sentence(text: string): string {
 
 /**
  * A day's briefing: the peak UV and its time (and what a clear sky would bring when
- * clouds lower it), the lowest-UV window for the person's activities (or the low-UV hours when none runs that day), the burn time
- * at the peak for their skin type and one line of advice.
+ * clouds lower it), the lowest-UV window for the person's activities (or the low-UV hours
+ * when none runs that day), the burn time at the peak for their skin type and one line of
+ * advice. `briefActivities` plans the activities; without it (null, while the web app is
+ * still loading it) the briefing tells the low-UV hours, which hold for everyone.
  */
-export function dailyBriefing({
-  day,
-  dayLabel,
-  nowHour,
-  activities,
-  skinType,
-  formatTime = formatBriefingTime,
-  formatTemp = celsius => formatTemperature(celsius, 'fahrenheit'),
-  daylight = null,
-}: BriefingInput): DailyBriefing {
+export function composeBriefing(
+  input: BriefingInput,
+  briefActivities: ActivityBriefer | null,
+): DailyBriefing {
+  const { day, dayLabel, nowHour, skinType, daylight = null } = input
+  const formatTime = input.formatTime ?? formatBriefingTime
   const from = nowHour ?? -1
   const { hourly } = day
   const top = hourly.reduce<BriefingHour | null>(
@@ -290,8 +222,6 @@ export function dailyBriefing({
   // the shared text and the alert get plain spaces back below.
   const fromTo = (span: { from: number; to: number }) =>
     m.fromTo(formatTime(span.from), formatTime(span.to))
-  const range = (span: { from: number; to: number }) =>
-    timeRange(formatTime(span.from), formatTime(span.to))
 
   // Clouds are among the least predictable parts of a forecast, so a coming peak they
   // lower also says what a clear sky would bring; a passed peak is history.
@@ -311,43 +241,11 @@ export function dailyBriefing({
   const ahead = <S extends { to: number }>(span: S | null) => (span && span.to > from ? span : null)
   const shade = ahead(shadeWindow(hourly, daylight))
   const protectAhead = ahead(protect)
-  const running = activities.filter(a => runsOn(a, day.date))
-  let window: BriefingWindow | null = null
+  const activity = briefActivities?.({ ...input, formatTime }) ?? null
+  let window: BriefingWindow | null
   let windowLine: string
-  let weather: WeatherSpan | null = null
-  let fit: BurnFit | null = null
-  let fitLine: string | null = null
-  if (running.length) {
-    const best = activityWindow(hourly, running, day.date, from, daylight)
-    window = best
-      ? { activity: best.activity.name, spans: [{ from: best.window.from, to: best.window.to }] }
-      : null
-    // The window keeps to the activity's UV limit, yet unprotected skin can still burn
-    // before the activity ends (REVIEW10 QA M3): judged where the window's UV is lowest, as
-    // the skin gets it, so the line never speaks of a window the card shows fitting.
-    fit = best
-      ? (bestFitIn(planningHours(hourly, best.activity), best.window, best.activity, skinType)
-          ?.fit ?? null)
-      : null
-    if (best && fit?.verdict === 'sunscreen')
-      fitLine = m.fitSunscreen(
-        best.activity.name,
-        fit.spf,
-        fit.reapplyMins === null ? null : formatDuration(fit.reapplyMins),
-      )
-    else if (best && fit?.verdict === 'too-long')
-      fitLine = m.fitTooLong(best.activity.name, fit.spf)
-    const who = running.length === 1 ? running[0]!.name : m.yourActivities
-    // Rain and heat are told only when they moved the window or took it away.
-    weather = weatherChange(hourly, running, day.date, from, daylight, best)
-    const left = from >= 0
-    windowLine = best
-      ? // "Lowest", not "best": the dashboard's hero names the soonest slot, which can
-        // be another window, and both must read as true at once.
-        m.lowestWindow(best.activity.name, range(best.window))
-      : weather
-        ? (weather.kind === 'rain' ? m.noWindowRain : m.noWindowHeat)(who, left)
-        : m.noWindow(who, left)
+  if (activity) {
+    ;({ window, windowLine } = activity)
   } else {
     const spans = protectAhead ? lowSpans(hourly, protectAhead, from, daylight) : []
     window = spans.length ? { activity: null, spans } : null
@@ -392,7 +290,8 @@ export function dailyBriefing({
         ? m.lowRestOfDay
         : m.littleProtection
 
-  const weatherLine = weather && weatherText(weather, formatTime, formatTemp)
+  const fitLine = activity?.fitLine ?? null
+  const weatherLine = activity?.weatherLine ?? null
   const lines = {
     peak: sentence(peakLine),
     window: sentence(windowLine),
@@ -419,8 +318,8 @@ export function dailyBriefing({
     window,
     burnMins: burn,
     cloud,
-    weather,
-    fit,
+    weather: activity?.weather ?? null,
+    fit: activity?.fit ?? null,
     lines,
     text: `${text}.`,
   }

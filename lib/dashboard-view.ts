@@ -16,7 +16,7 @@ import { isStoreBuild } from './store-build'
 import { getFutureDays } from '@solara/core/tiers'
 import { burnMins, uvBand, vitDMins, type UVBand } from './weather'
 import { peakHour } from '@solara/core/uv-peak'
-import { RAIN_LIKELY_PERCENT } from '@solara/core/weather-fit'
+import { RAIN_LIKELY_PERCENT } from '@solara/core/conditions'
 import m from '@/messages/dashboard'
 
 // Today's state at the place (todayOver, sunDown, when UV returns) is pure and shared

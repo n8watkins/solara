@@ -31,7 +31,7 @@ import {
   TEMPERATURE_UNIT_PREFERENCES,
   UV_ALERT_THRESHOLD,
 } from '@solara/core/prefs-rules'
-import { SKIN_TYPES } from '@solara/core/recommendation'
+import { SKIN_TYPES } from '@solara/core/skin'
 import { ACTIVITY_CATEGORY_NAMES, PRESET_ACTIVITY_IDS } from '@solara/core/preset-names'
 import { TIER_LIMITS } from '@solara/core/tiers'
 import type { UserPreferences } from './types'

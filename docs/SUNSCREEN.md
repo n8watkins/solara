@@ -32,7 +32,7 @@ Each planned activity says whether it fits the burn time, and what makes it fit 
 - **A margin:** an activity fits a burn time only while it lasts at most two thirds of it (`FIT_MARGIN`, default, owner may change).
   Burn times are rough: skin within one type varies, a forecast can be off by a UV unit, and people stay out longer than planned, so an activity that ends right at the estimated burn has no margin left.
   Two thirds keeps a third in hand; the vitamin D estimate stays further below, at 0.3 of the burn time.
-- **Fits unprotected:** the activity lasts at most two thirds of the burn time (`burnMins` in `packages/core/src/recommendation.ts`), or the UV is under 0.5.
+- **Fits unprotected:** the activity lasts at most two thirds of the burn time (`burnMins` in `packages/core/src/skin.ts`), or the UV is under 0.5.
   Under UV 3 the card says "Fits without sunscreen"; from UV 3 it gives one instruction instead ("Use SPF 50+ at this UV: without it you'd burn in about 1 h 10 min."), since the guidance above advises sunscreen whatever the duration.
 - **Fits with sunscreen:** it lasts at most two thirds of the burn time with sunscreen, the burn time at the UV divided by 2.5 (`SUNSCREEN_UV_FACTOR`: SPF 30+ as people really apply it, a quarter to half the tested amount, Neale and others, Br J Dermatol 2019;181:907).
   It names the SPF from the rule above (never less than 30), and the reapply interval when the activity lasts longer than it (every 2 h, or every 1 h 20 min for swimming, surfing and paddleboarding).

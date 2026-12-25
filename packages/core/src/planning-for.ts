@@ -4,7 +4,7 @@
 // Shared by the dashboard, the Pro alerts and the calendar feed so they never disagree:
 // one person, or a group led by its most sensitive member ("Plan for a group", Pro).
 
-import { mostSensitiveSkinType, type SkinType } from './recommendation'
+import { mostSensitiveSkinType, type SkinType } from './skin'
 import type { Profile, UserPreferences } from './prefs'
 
 /** The preferences that decide whom a plan is for. */

@@ -5,7 +5,7 @@ import type { Activity, UserPreferences, WeatherResponse } from '@/lib/types'
 import type { DashboardAccess } from '@/lib/dashboard-view'
 import type { ActivityDayPlan } from '@solara/core/next-slot'
 import type { BusyInterval, SlotRecommendation } from '@solara/core/scheduler'
-import { scheduledOn, type ScheduledActivity } from '@/lib/scheduled-view'
+import type { ScheduledActivity } from '@/lib/scheduled-view'
 import { isCalendarConfigured } from '@/lib/gcal-view'
 import { canAddActivity, canUseCalendar, TIER_LIMITS } from '@solara/core/tiers'
 import { isReturningGuest } from '@/lib/guest'
@@ -152,7 +152,7 @@ export default function ActivitiesSection({
           onBookRecommended={onBook && ((a, r) => onBook(a, r, dateStr))}
           onEditActivity={activity => setEditingId(activity.id)}
           scheduledFor={activityId =>
-            scheduledOn(scheduledItems, activityId, dateStr, weather.timezone)
+            planner?.scheduledOn(scheduledItems, activityId, dateStr, weather.timezone) ?? []
           }
           onOpenScheduled={onOpenScheduled}
           onLogActivity={onLogActivity}

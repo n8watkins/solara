@@ -201,10 +201,14 @@ const activityPlan = () =>
     return module
   })
 
-/** Finds each activity's slots (@solara/core next-slot and planner), with the activity plan. */
+/**
+ * Finds each activity's slots (@solara/core next-slot and planner), what is scheduled for
+ * it (lib/scheduled-view.ts) and the briefing's activity window (briefing-activities), with
+ * the activity plan.
+ */
 export type ActivityPlanning = Pick<
   ActivityPlan,
-  'planActivityDay' | 'soonestPlan' | 'nextSlotAfterToday'
+  'briefActivities' | 'planActivityDay' | 'soonestPlan' | 'nextSlotAfterToday' | 'scheduledOn'
 >
 
 function onActivityPlanLoad(listener: () => void): () => void {
