@@ -1055,12 +1055,13 @@ An exported event said "Planned for no sunscreen." for a run whose card asks for
 - *A view opens at its top* (`components/AppShell.tsx`): the dashboard after setup or the sign-in screen, and the Dashboard and Calendar tabs.
   The focus goes to the new screen's heading only when the button that led there went away with its screen, and focus on the sticky header's controls no longer scrolls the page.
 - *Calendar events repeat the card's sunscreen advice* for their slot and skin type (`slotFit` in `packages/core/src/next-slot.ts`): the .ics export, Google Calendar bookings and the calendar feed.
+  Only a card's suggestion of a better time ("or move it to 6pm–8pm") stays on the card, as the event has its time.
 - *The sunscreen guide* says "under a clear sky" only when the forecast has a clear-sky UV for every hour.
 - *Spanish:* the texts that were still in English in the app, and articles before the times in calendar events; the lint rule `solara/no-literal-ui-text` now also reads text chosen in code (`busy ? 'Saving' : ...`).
 - Known limits, small: at 320 px the profile menu runs past the left edge; in the evening the sunscreen guide still gives midday's UV; after sunset setup's last step still promises today's windows; and before sunrise setup in Spanish says that the sun has set.
 - Left for the owner: a direct "right now" answer and a shorter setup, whose preview is item 61; text that follows the browser's font size, with the 10 and 11 px labels.
 - Not tested: Safari and Firefox, Windows high contrast on a real PC, real screen readers.
-- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/e2e/signed-in/onboarding.e2e.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts` and `functions/test/feed-sun.test.js`.
+- Tests: `tests/e2e/place-lookups.spec.ts`, `tests/e2e/onboarding.spec.ts`, `tests/e2e/offline.spec.ts`, `tests/e2e/signed-in/onboarding.e2e.ts`, `tests/harness/high-contrast.spec.ts`, `tests/harness/scroll-place.spec.ts`, `tests/harness/calendar-file.spec.ts`, `tests/harness/uv-gaps.spec.ts`, `lib/device-position.test.ts`, `lib/gcal.test.ts` and `functions/test/feed-sun.test.js`.
 
 ## Decisions
 
