@@ -149,19 +149,20 @@
 @layer components {
   html {
     font-family: var(--font-inter), system-ui, sans-serif;
-    /* Keeps a focused or scrolled-to element clear of the app's sticky header and
-       view tabs (AppShell), so it is never hidden underneath (WCAG 2.4.11). */
-    scroll-padding-top: 112px;
+    /* The room the app's sticky header and view tabs take (AppShell). Keeps a focused or
+       scrolled-to element clear of them, so it is never hidden underneath (WCAG 2.4.11). */
+    --header-room: 112px;
+    scroll-padding-top: var(--header-room);
   }
 
   /* A menu that hangs from the sticky header, 41 to 47 px down. Scrolling the page never brings
      its end into view, so one taller than the window scrolls inside itself. Its scroll padding
      undoes the header's scroll margins (components/AppShell.tsx), as html's does. */
   .header-menu {
-    max-height: calc(100dvh - 60px);
+    max-height: calc(100dvh - 3.75rem);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scroll-padding: 120px 0 8px;
+    scroll-padding: calc(var(--header-room) + 8px) 0 8px;
   }
 
   body {
